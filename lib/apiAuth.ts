@@ -56,18 +56,23 @@ export function getErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+export interface ApiErrorOptions {
+  status?: number;
+  code?: ApiErrorCode;
+}
+
 export function apiErrorResponse(
   context: string,
   error: unknown,
   fallback: string,
-  status = 500,
-  code?: ApiErrorCode
+  options: ApiErrorOptions = {}
 ) {
+  const status = options.status ?? 500;
   logger.error(`${context}:`, error);
   const safeMessage = status >= 500 ? fallback : getErrorMessage(error, fallback);
-  const resolvedCode: ApiErrorCode =
-    code ?? (status === 400 ? "BAD_REQUEST" : status === 404 ? "NOT_FOUND" : "INTERNAL_ERROR");
-  return errorResponse(resolvedCode, safeMessage, status);
+  const defaultCode: ApiErrorCode =
+    status === 400 ? "BAD_REQUEST" : status === 404 ? "NOT_FOUND" : "INTERNAL_ERROR";
+  return errorResponse(options.code ?? defaultCode, safeMessage, status);
 }
 
 export function rateLimitResponse(retryAfterSeconds: number) {
@@ -82,4 +87,30 @@ export function rateLimitResponse(retryAfterSeconds: number) {
       },
     }
   );
+}
+
+export async function parseBoundedJsonBody(
+  req: Request,
+  maxBytes: number,
+  tooLargeMessage: string
+): Promise<
+  | { ok: true; body: Record<string, unknown> }
+  | { ok: false; response: ReturnType<typeof errorResponse> }
+> {
+  const rawBody = await req.text();
+  if (Buffer.byteLength(rawBody, "utf8") > maxBytes) {
+    return { ok: false, response: errorResponse("BAD_REQUEST", tooLargeMessage, 400) };
+  }
+  try {
+    const parsed: unknown = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {
+        ok: false,
+        response: errorResponse("BAD_REQUEST", "Request body must be an object.", 400),
+      };
+    }
+    return { ok: true, body: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, response: errorResponse("BAD_REQUEST", "Invalid JSON body.", 400) };
+  }
 }

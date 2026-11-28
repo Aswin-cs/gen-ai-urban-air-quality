@@ -6,12 +6,17 @@ import type { OnboardingAction } from "./onboardingReducer";
 
 type OsmAddress = OsmSearchResult["address"];
 
+function pickFirstNonEmpty(values: Array<string | undefined>): string {
+  return values.find(Boolean) || "";
+}
+
 function formatOsmSelectionName(osm: OsmSearchResult): string {
+  const a = osm.address;
   const parts = [
-    osm.address?.suburb || osm.address?.neighbourhood || osm.address?.locality,
-    osm.address?.city || osm.address?.town || osm.address?.state_district,
-    osm.address?.state,
-    osm.address?.postcode ? `PIN ${osm.address.postcode}` : "",
+    pickFirstNonEmpty([a?.suburb, a?.neighbourhood, a?.locality]),
+    pickFirstNonEmpty([a?.city, a?.town, a?.state_district]),
+    a?.state,
+    a?.postcode ? `PIN ${a.postcode}` : "",
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(", ") : osm.display_name.split(",").slice(0, 3).join(", ");
 }
@@ -21,16 +26,17 @@ function formatReverseGeocodeName(
   fallback: string
 ): string {
   if (!data) return fallback;
-  const addr = data.address || {};
+  const addr = data.address ?? {};
   const parts = [
-    addr.suburb ||
-      addr.neighbourhood ||
-      addr.residential ||
-      addr.subdistrict ||
-      addr.locality ||
-      "",
-    addr.city || addr.town || addr.village || addr.county || addr.state_district || "",
-    addr.state || "",
+    pickFirstNonEmpty([
+      addr.suburb,
+      addr.neighbourhood,
+      addr.residential,
+      addr.subdistrict,
+      addr.locality,
+    ]),
+    pickFirstNonEmpty([addr.city, addr.town, addr.village, addr.county, addr.state_district]),
+    addr.state,
     addr.postcode ? `PIN ${addr.postcode}` : "",
   ].filter(Boolean);
   if (parts.length > 0) return parts.join(", ");

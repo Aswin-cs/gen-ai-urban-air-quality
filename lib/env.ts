@@ -5,6 +5,21 @@ export interface EnvValidationResult {
   missing: string[];
 }
 
+const REQUIRED_ENV_VARS = [
+  "NEXTAUTH_SECRET",
+  "MONGODB_URI",
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+] as const;
+
+function collectMissingEnv(env: Record<string, string | undefined>): string[] {
+  const missing: string[] = REQUIRED_ENV_VARS.filter((key) => !env[key]);
+  if (!env.GEMINI_API_KEY && !env.GOOGLE_API_KEY) {
+    missing.push("GEMINI_API_KEY (or GOOGLE_API_KEY)");
+  }
+  return missing;
+}
+
 /**
  * Validates that required production secrets and configuration exist.
  * Skips throwing during `next build` (`NEXT_PHASE=phase-production-build`) so CI
@@ -15,27 +30,16 @@ export function validateProductionEnv(options?: {
   throwOnMissing?: boolean;
 }): EnvValidationResult {
   const env = options?.env ?? process.env;
-  if (env.NODE_ENV !== "production" || env.NEXT_PHASE === "phase-production-build") {
-    return { ok: true, missing: [] };
-  }
+  const skipCheck = env.NODE_ENV !== "production" || env.NEXT_PHASE === "phase-production-build";
+  if (skipCheck) return { ok: true, missing: [] };
 
-  const missing: string[] = [];
-  if (!env.NEXTAUTH_SECRET) missing.push("NEXTAUTH_SECRET");
-  if (!env.MONGODB_URI) missing.push("MONGODB_URI");
-  if (!env.GOOGLE_CLIENT_ID) missing.push("GOOGLE_CLIENT_ID");
-  if (!env.GOOGLE_CLIENT_SECRET) missing.push("GOOGLE_CLIENT_SECRET");
-  if (!env.GEMINI_API_KEY && !env.GOOGLE_API_KEY) {
-    missing.push("GEMINI_API_KEY (or GOOGLE_API_KEY)");
-  }
+  const missing = collectMissingEnv(env);
+  if (missing.length === 0) return { ok: true, missing: [] };
 
-  if (missing.length > 0) {
-    const message = `[Env] Missing required production environment variable(s): ${missing.join(", ")}`;
-    logger.error(message);
-    if (options?.throwOnMissing) {
-      throw new Error(message);
-    }
-    return { ok: false, missing };
+  const message = `[Env] Missing required production environment variable(s): ${missing.join(", ")}`;
+  logger.error(message);
+  if (options?.throwOnMissing) {
+    throw new Error(message);
   }
-
-  return { ok: true, missing: [] };
+  return { ok: false, missing };
 }

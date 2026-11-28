@@ -106,26 +106,81 @@ function SavedTripsList({
   );
 }
 
-export default function PlanningAssistTab({
-  tripSectionRef,
-  userProfile,
+function PlanningWizardPanel(props: PlanningAssistTabProps) {
+  const {
+    userProfile,
+    savedTripPlans,
+    showPlanningWizard,
+    isAddingNewTrip,
+    activeTripPlan,
+    onCancelWizard,
+    onSubmitPlan,
+  } = props;
+  if (savedTripPlans.length > 0 && !showPlanningWizard) return null;
+  const coords = userProfile.coords;
+  return (
+    <PlanningAssistWizard
+      defaultLat={coords?.lat ?? DEFAULT_COORDS.lat}
+      defaultLng={coords?.lng ?? DEFAULT_COORDS.lng}
+      defaultLocationName={userProfile.location || DEFAULT_COORDS.label}
+      initialPlan={isAddingNewTrip ? null : activeTripPlan}
+      compact={false}
+      onCancel={savedTripPlans.length > 0 ? onCancelWizard : undefined}
+      onSubmitPlan={onSubmitPlan}
+    />
+  );
+}
+
+function PlanningResultPanel({
   savedTripPlans,
   openTripPlanId,
-  activeTripPlan,
-  showPlanningWizard,
-  isAddingNewTrip,
   isGeneratingTripPlan,
   tripPlanError,
-  onAddTripClick,
-  onToggleOpenTrip,
-  onDeleteTrip,
-  onCancelWizard,
-  onSubmitPlan,
   onProgressSaved,
   onEditTrip,
   onCloseTripSection,
-}: PlanningAssistTabProps) {
-  const openTripRecord = savedTripPlans.find((t) => t._id === openTripPlanId) || null;
+  onDeleteTrip,
+}: Pick<
+  PlanningAssistTabProps,
+  | "savedTripPlans"
+  | "openTripPlanId"
+  | "isGeneratingTripPlan"
+  | "tripPlanError"
+  | "onProgressSaved"
+  | "onEditTrip"
+  | "onCloseTripSection"
+  | "onDeleteTrip"
+>) {
+  const openTrip = savedTripPlans.find((t) => t._id === openTripPlanId);
+  if (!isGeneratingTripPlan && !openTrip && !tripPlanError) return null;
+  const openId = openTrip ? openTrip._id : null;
+  return (
+    <TripPlanSection
+      key={openId ?? "trip-section"}
+      tripPlanId={openId}
+      plan={openTrip ? openTrip.plan : null}
+      initialProgress={openTrip?.progress ?? null}
+      isLoading={isGeneratingTripPlan}
+      error={tripPlanError}
+      onProgressSaved={onProgressSaved}
+      onEditTrip={onEditTrip}
+      onClose={onCloseTripSection}
+      onDelete={() => {
+        if (openId) onDeleteTrip(openId);
+      }}
+    />
+  );
+}
+
+export default function PlanningAssistTab(props: PlanningAssistTabProps) {
+  const {
+    tripSectionRef,
+    savedTripPlans,
+    openTripPlanId,
+    onAddTripClick,
+    onToggleOpenTrip,
+    onDeleteTrip,
+  } = props;
 
   return (
     <section ref={tripSectionRef} className="flex flex-col gap-6 w-full animate-fade-in">
@@ -162,34 +217,8 @@ export default function PlanningAssistTab({
         />
       </div>
 
-      {(savedTripPlans.length === 0 || showPlanningWizard) && (
-        <PlanningAssistWizard
-          defaultLat={userProfile.coords?.lat ?? DEFAULT_COORDS.lat}
-          defaultLng={userProfile.coords?.lng ?? DEFAULT_COORDS.lng}
-          defaultLocationName={userProfile.location || DEFAULT_COORDS.label}
-          initialPlan={isAddingNewTrip ? null : activeTripPlan}
-          compact={false}
-          onCancel={savedTripPlans.length > 0 ? onCancelWizard : undefined}
-          onSubmitPlan={onSubmitPlan}
-        />
-      )}
-
-      {(isGeneratingTripPlan || openTripRecord || tripPlanError) && (
-        <TripPlanSection
-          key={openTripRecord?._id || "trip-section"}
-          tripPlanId={openTripRecord?._id || null}
-          plan={openTripRecord?.plan || null}
-          initialProgress={openTripRecord?.progress || null}
-          isLoading={isGeneratingTripPlan}
-          error={tripPlanError}
-          onProgressSaved={onProgressSaved}
-          onEditTrip={onEditTrip}
-          onClose={onCloseTripSection}
-          onDelete={() => {
-            if (openTripRecord) onDeleteTrip(openTripRecord._id);
-          }}
-        />
-      )}
+      <PlanningWizardPanel {...props} />
+      <PlanningResultPanel {...props} />
     </section>
   );
 }

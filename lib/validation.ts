@@ -146,6 +146,13 @@ export function sanitizeBooleanMap(input: unknown): Record<string, boolean> | nu
   return out;
 }
 
+const IGNORED_MAP_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function isAllowedProgressKey(key: string, allowedIds?: Set<string>): boolean {
+  if (IGNORED_MAP_KEYS.has(key) || key.length > 120) return false;
+  return !allowedIds || allowedIds.size === 0 || allowedIds.has(key);
+}
+
 /**
  * Strict boolean progress validator: rejects non-plain objects or non-boolean
  * values, and restricts keys to the known `allowedIds` set when provided.
@@ -154,9 +161,7 @@ export function validateProgressBooleanMap(
   input: unknown,
   allowedIds?: Set<string>
 ): { ok: true; value: Record<string, boolean> | undefined } | { ok: false; error: string } {
-  if (input === undefined) {
-    return { ok: true, value: undefined };
-  }
+  if (input === undefined) return { ok: true, value: undefined };
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, error: "Progress map must be an object." };
   }
@@ -166,13 +171,12 @@ export function validateProgressBooleanMap(
   }
   const out: Record<string, boolean> = {};
   for (const [k, v] of entries) {
-    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
     if (typeof v !== "boolean") {
       return { ok: false, error: `Progress value for "${k.slice(0, 40)}" must be a boolean.` };
     }
-    if (k.length > 120) continue;
-    if (allowedIds && allowedIds.size > 0 && !allowedIds.has(k)) continue;
-    out[k] = v;
+    if (isAllowedProgressKey(k, allowedIds)) {
+      out[k] = v;
+    }
   }
   return { ok: true, value: out };
 }

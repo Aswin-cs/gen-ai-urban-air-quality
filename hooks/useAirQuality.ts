@@ -24,6 +24,35 @@ function findTimelineStartIndex(
   );
 }
 
+function pickFixed(primary: number | undefined, secondary: number | undefined, fallback: number) {
+  return Number((primary ?? secondary ?? fallback).toFixed(1));
+}
+
+function buildPoint(
+  time: string,
+  isNow: boolean,
+  current: NonNullable<AirQualityApiResponse["current"]>,
+  raw: { aqi?: number; pm25?: number; pm10?: number }
+): HourlyTimelinePoint {
+  const label = isNow
+    ? "Now"
+    : new Date(time).toLocaleTimeString([], { hour: "numeric", hour12: true });
+  return {
+    time,
+    label,
+    aqi: isNow && current.usAqi != null ? Math.round(current.usAqi) : Math.round(raw.aqi ?? 0),
+    pm25:
+      isNow && current.pm25 != null
+        ? Number(current.pm25.toFixed(1))
+        : Number((raw.pm25 ?? 0).toFixed(1)),
+    pm10:
+      isNow && current.pm10 != null
+        ? Number(current.pm10.toFixed(1))
+        : Number((raw.pm10 ?? 0).toFixed(1)),
+    isNow,
+  };
+}
+
 function buildTimelinePoints(data: AirQualityApiResponse): HourlyTimelinePoint[] {
   const current = data.current || {};
   const times = data.hourly?.time || [];
@@ -33,24 +62,14 @@ function buildTimelinePoints(data: AirQualityApiResponse): HourlyTimelinePoint[]
 
   const startIdx = findTimelineStartIndex(current, times);
   const sliceEnd = Math.min(times.length, startIdx + 12);
-  const points: HourlyTimelinePoint[] = [];
-
-  for (let idx = startIdx; idx < sliceEnd; idx++) {
-    const t = times[idx];
-    const isNow = idx === startIdx;
-    const label = isNow
-      ? "Now"
-      : new Date(t).toLocaleTimeString([], { hour: "numeric", hour12: true });
-    points.push({
-      time: t,
-      label,
-      aqi: isNow && current.usAqi != null ? Math.round(current.usAqi) : Math.round(aqis[idx] ?? 0),
-      pm25: Number(((isNow && current.pm25 != null ? current.pm25 : pm25s[idx]) ?? 0).toFixed(1)),
-      pm10: Number(((isNow && current.pm10 != null ? current.pm10 : pm10s[idx]) ?? 0).toFixed(1)),
-      isNow,
+  return times.slice(startIdx, sliceEnd).map((t, offset) => {
+    const idx = startIdx + offset;
+    return buildPoint(t, offset === 0, current, {
+      aqi: aqis[idx],
+      pm25: pm25s[idx],
+      pm10: pm10s[idx],
     });
-  }
-  return points;
+  });
 }
 
 function mergeTelemetryIntoProfile(
@@ -61,9 +80,9 @@ function mergeTelemetryIntoProfile(
 ): UserProfileState {
   const pollutants: Pollutants = {
     ...prev.pollutants,
-    pm25: Number((current.pm25 ?? nowPoint?.pm25 ?? prev.pollutants?.pm25 ?? 0).toFixed(1)),
-    pm10: Number((current.pm10 ?? nowPoint?.pm10 ?? prev.pollutants?.pm10 ?? 0).toFixed(1)),
-    no2: Number((current.no2 ?? prev.pollutants?.no2 ?? 0).toFixed(1)),
+    pm25: pickFixed(current.pm25, nowPoint?.pm25, prev.pollutants?.pm25 ?? 0),
+    pm10: pickFixed(current.pm10, nowPoint?.pm10, prev.pollutants?.pm10 ?? 0),
+    no2: pickFixed(current.no2, prev.pollutants?.no2, 0),
   };
   const nextProfile = { ...prev, aqi: syncedAqi, pollutants };
   if (typeof window !== "undefined") {

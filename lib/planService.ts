@@ -1,0 +1,218 @@
+import connectToDatabase from "@/lib/mongodb";
+import User from "@/models/User";
+import AiEvaluation from "@/models/AiEvaluation";
+import { fetchLiveTelemetry } from "@/lib/autoUpdatePlan";
+import { errorResponse } from "@/lib/apiAuth";
+import { isAllowedImageMime, validateProgressBooleanMap } from "@/lib/validation";
+import { logger } from "@/lib/logger";
+
+export interface PlanPollutantsInput {
+  pm25?: number;
+  pm10?: number;
+  no2?: number;
+  ozone?: number;
+  co?: number;
+  so2?: number;
+}
+
+export function validatePlanImageInput(image: { data?: string; mimeType?: string } | undefined) {
+  if (!image || typeof image.data !== "string" || image.data.length === 0) return null;
+  if (image.data.length > 7_200_000) {
+    return errorResponse(
+      "BAD_REQUEST",
+      "Uploaded image exceeds the 5 MB maximum file size limit.",
+      400
+    );
+  }
+  if (!isAllowedImageMime(image.mimeType)) {
+    return errorResponse("BAD_REQUEST", "Unsupported image format.", 400);
+  }
+  return null;
+}
+
+function extractPollutantsFromTelemetry(
+  live: Awaited<ReturnType<typeof fetchLiveTelemetry>>
+): PlanPollutantsInput {
+  return {
+    pm25: live.pm25,
+    pm10: live.pm10,
+    no2: live.no2,
+    ozone: live.ozone,
+    co: live.co,
+    so2: live.so2,
+  };
+}
+
+export async function resolvePlanTelemetryInputs(params: {
+  lat: number;
+  lng: number;
+  aqi?: number;
+  pollutants?: PlanPollutantsInput;
+  hourlyForecast?: Array<{ time: string; us_aqi?: number; pm25?: number; ozone?: number }>;
+  refreshTelemetry?: boolean;
+}) {
+  const { lat, lng, refreshTelemetry } = params;
+  const hasPollutants = Boolean(params.pollutants?.pm25);
+  const hasHourly = Boolean(params.hourlyForecast?.length);
+  const needsFetch =
+    Boolean(refreshTelemetry) || params.aqi == null || !hasPollutants || !hasHourly;
+  if (!needsFetch) {
+    return {
+      resolvedAqi: params.aqi,
+      resolvedPollutants: params.pollutants,
+      resolvedHourly: params.hourlyForecast,
+    };
+  }
+
+  const live = await fetchLiveTelemetry(lat, lng);
+  return {
+    resolvedAqi: refreshTelemetry || params.aqi == null ? live.aqi : params.aqi,
+    resolvedPollutants:
+      refreshTelemetry || !hasPollutants ? extractPollutantsFromTelemetry(live) : params.pollutants,
+    resolvedHourly: hasHourly ? params.hourlyForecast : live.hourlyForecast,
+  };
+}
+
+const ALLOWED_EVAL_TYPES = new Set([
+  "onboarding_air_plan",
+  "recalibration",
+  "room_audit",
+  "custom_prompt",
+] as const);
+
+type AllowedEvaluationType =
+  "onboarding_air_plan" | "recalibration" | "room_audit" | "custom_prompt";
+
+function resolveEvaluationType(raw?: string): AllowedEvaluationType {
+  if (raw && ALLOWED_EVAL_TYPES.has(raw as AllowedEvaluationType)) {
+    return raw as AllowedEvaluationType;
+  }
+  return "recalibration";
+}
+
+export async function persistGeneratedAiPlan(params: {
+  userEmail: string;
+  location?: string;
+  safeLat: number;
+  safeLng: number;
+  evaluationType?: string;
+  resolvedAqi?: number;
+  resolvedPollutants?: PlanPollutantsInput;
+  householdProfile?: Record<string, unknown>;
+  parsedJson: Record<string, unknown>;
+  rawText: string;
+  modelUsed: string;
+  promptText: string;
+  attempts: number;
+}): Promise<string | null> {
+  try {
+    await connectToDatabase();
+    const dbUser = await User.findOne({ email: params.userEmail });
+    if (!dbUser) return null;
+
+    await AiEvaluation.deleteMany({
+      $or: [{ user: dbUser._id }, { userEmail: dbUser.email.toLowerCase() }],
+    });
+
+    const evalDoc = await AiEvaluation.create({
+      user: dbUser._id,
+      userEmail: dbUser.email,
+      evaluationType: resolveEvaluationType(params.evaluationType),
+      location: {
+        name: params.location || dbUser.defaultLocation?.name || "Local Area",
+        lat: params.safeLat,
+        lng: params.safeLng,
+      },
+      telemetry: { aqi: params.resolvedAqi, ...params.resolvedPollutants },
+      householdProfileSnapshot: params.householdProfile || dbUser.householdProfile,
+      aiPlan: params.parsedJson,
+      modelUsed: params.modelUsed,
+      rawResponse: params.parsedJson || { text: params.rawText },
+      response: params.parsedJson || { text: params.rawText },
+      promptText: params.promptText,
+      attempts: params.attempts,
+      status: "active",
+    });
+
+    if (params.location) {
+      dbUser.defaultLocation = { name: params.location, lat: params.safeLat, lng: params.safeLng };
+    }
+    dbUser.latestAiEvaluation = evalDoc._id;
+    dbUser.aiEvaluations = [evalDoc._id];
+    dbUser.aiPlan = params.parsedJson;
+    await dbUser.save();
+
+    const savedId = evalDoc._id.toString();
+    logger.info(
+      `[API /ai/plan] AI evaluation complete for ${dbUser.email} using model: "${params.modelUsed}" (ID: ${savedId})`
+    );
+    return savedId;
+  } catch (dbErr) {
+    logger.warn("Could not attach evaluation to user session in /api/ai/plan:", dbErr);
+    return null;
+  }
+}
+
+function collectAllowedPlanIds(plan: {
+  roadmap?: Array<{ phase?: string; steps?: Array<{ id?: string }> }>;
+  indoor_air_plan?: { steps?: unknown[] };
+}) {
+  const allowedRoadmapIds = new Set<string>();
+  for (const phaseGroup of plan.roadmap || []) {
+    (phaseGroup.steps || []).forEach((step, idx) => {
+      allowedRoadmapIds.add(step.id || `${phaseGroup.phase || "step"}-${idx}`);
+    });
+  }
+  const allowedChecklistIds = new Set<string>(
+    (plan.indoor_air_plan?.steps || []).map((_, idx) => `check-${idx}`)
+  );
+  return { allowedRoadmapIds, allowedChecklistIds };
+}
+
+async function findActiveEvaluationDoc(email: string) {
+  const dbUser = await User.findOne({ email }).select("_id email latestAiEvaluation").lean();
+  if (!dbUser) return { error: errorResponse("NOT_FOUND", "User not found.", 404) };
+
+  const evalDoc = dbUser.latestAiEvaluation
+    ? await AiEvaluation.findById(dbUser.latestAiEvaluation)
+    : await AiEvaluation.findOne({
+        $or: [{ user: dbUser._id }, { userEmail: dbUser.email.toLowerCase() }],
+      }).sort({ updatedAt: -1 });
+  if (!evalDoc) {
+    return {
+      error: errorResponse("NOT_FOUND", "No active AI evaluation found to save progress.", 404),
+    };
+  }
+  return { evalDoc };
+}
+
+export async function saveUserPlanProgress(
+  email: string,
+  roadmap: unknown,
+  indoorChecklist: unknown
+) {
+  await connectToDatabase();
+  const lookup = await findActiveEvaluationDoc(email);
+  if ("error" in lookup && lookup.error) return { error: lookup.error };
+
+  const { evalDoc } = lookup;
+  const plan = (evalDoc.aiPlan ?? {}) as {
+    roadmap?: Array<{ phase?: string; steps?: Array<{ id?: string }> }>;
+    indoor_air_plan?: { steps?: unknown[] };
+  };
+  const { allowedRoadmapIds, allowedChecklistIds } = collectAllowedPlanIds(plan);
+  const safeRoadmap = validateProgressBooleanMap(roadmap, allowedRoadmapIds);
+  if (!safeRoadmap.ok) return { error: errorResponse("BAD_REQUEST", safeRoadmap.error, 400) };
+
+  const safeChecklist = validateProgressBooleanMap(indoorChecklist, allowedChecklistIds);
+  if (!safeChecklist.ok) return { error: errorResponse("BAD_REQUEST", safeChecklist.error, 400) };
+
+  const prevProgress = evalDoc.progress ?? {};
+  evalDoc.progress = {
+    roadmap: safeRoadmap.value ?? prevProgress.roadmap ?? {},
+    indoorChecklist: safeChecklist.value ?? prevProgress.indoorChecklist ?? {},
+  };
+  evalDoc.markModified("progress");
+  await evalDoc.save();
+  return { progress: evalDoc.progress };
+}

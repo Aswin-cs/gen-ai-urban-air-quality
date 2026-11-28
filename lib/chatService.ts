@@ -33,74 +33,103 @@ export function classifyAqiCategory(aqi: number): string {
   return "Good";
 }
 
-export async function loadSavedTripContext(selectedTripPlanId: string | null, email: string) {
-  let savedTripContextText = "";
-  let savedTripTag = "";
+interface SavedTripDay {
+  date?: string;
+  place?: string;
+  risk_level?: string;
+  headline?: string;
+}
 
-  if (
-    !selectedTripPlanId ||
-    typeof selectedTripPlanId !== "string" ||
-    !mongoose.Types.ObjectId.isValid(selectedTripPlanId) ||
-    !process.env.MONGODB_URI
-  ) {
-    return { savedTripContextText, savedTripTag };
-  }
+interface SavedTripDoc {
+  startDate?: string;
+  startTime?: string;
+  endDate?: string;
+  destinations?: TripDestinationSummary[];
+  plan?: {
+    trip_summary?: { title?: string; overall_risk?: string; headline?: string };
+    days?: SavedTripDay[];
+  };
+}
+
+function pickLiveMetric(
+  liveVal: number | undefined,
+  cachedVal: number | undefined
+): number | string {
+  if (liveVal !== undefined) return liveVal;
+  return cachedVal !== undefined ? cachedVal : "--";
+}
+
+async function mapDestinationLiveAq(dest: TripDestinationSummary) {
+  const live = await fetchCurrentOpenMeteoAq(dest.lat, dest.lng);
+  return {
+    name: dest.name,
+    liveAqi: pickLiveMetric(live?.usAqi, dest.usAqi),
+    livePm25: pickLiveMetric(live?.pm25, dest.pm25),
+    livePm10: pickLiveMetric(live?.pm10, dest.pm10),
+    liveNo2: pickLiveMetric(live?.no2, dest.no2),
+    liveOzone: pickLiveMetric(live?.ozone, dest.ozone),
+    checkedLive: Boolean(live),
+  };
+}
+
+async function fetchLiveTripPlaces(destinations: TripDestinationSummary[]) {
+  return Promise.all(destinations.map(mapDestinationLiveAq));
+}
+
+function formatLivePlaceLine(
+  p: Awaited<ReturnType<typeof mapDestinationLiveAq>>,
+  index: number
+): string {
+  const status = p.checkedLive ? "LIVE NOW" : "CACHED";
+  return `  ${index + 1}. ${p.name} [${status}]: US AQI ${p.liveAqi}, PM2.5 ${p.livePm25} µg/m³, PM10 ${p.livePm10} µg/m³, NO2 ${p.liveNo2}, Ozone ${p.liveOzone}`;
+}
+
+function formatSavedTripContext(
+  dbTrip: SavedTripDoc,
+  livePlaces: Awaited<ReturnType<typeof fetchLiveTripPlaces>>
+) {
+  const liveSummary = livePlaces.map(formatLivePlaceLine).join("\n");
+  const plan = dbTrip.plan ?? {};
+  const summary = plan.trip_summary ?? {};
+  const daysText = (plan.days ?? [])
+    .map((d) => `${d.date} (${d.place}): ${d.risk_level} risk - ${d.headline}`)
+    .join(" | ");
+  const title = summary.title || dbTrip.destinations?.[0]?.name || "Saved Plan";
+
+  return {
+    savedTripTag: `Trip: ${title} • Live AQI`,
+    savedTripContextText: `\nSAVED TRIP PLAN FROM DATABASE (User is asking specifically about this trip):
+- Trip Title: ${summary.title || "Trip Plan"}
+- Schedule: ${dbTrip.startDate} ${dbTrip.startTime} to ${dbTrip.endDate}
+- Overall Plan Risk: ${summary.overall_risk || "moderate"}
+- Plan Headline: ${summary.headline || ""}
+- CURRENT LIVE AIR QUALITY FOR PLACES IN THIS PLAN (just fetched):
+${liveSummary}
+- Saved Plan Days Summary: ${daysText}
+- Answer the user's question in clear plain text grounded in BOTH the saved trip plan details above and the freshly fetched CURRENT LIVE AIR QUALITY values for each destination.`,
+  };
+}
+
+export async function loadSavedTripContext(selectedTripPlanId: string | null, email: string) {
+  const empty = { savedTripContextText: "", savedTripTag: "" };
+  const validId =
+    typeof selectedTripPlanId === "string" && mongoose.Types.ObjectId.isValid(selectedTripPlanId);
+  if (!validId || !process.env.MONGODB_URI) return empty;
 
   try {
     await connectToDatabase();
-    const dbTrip = await TripPlan.findOne({
+    const dbTrip = (await TripPlan.findOne({
       _id: selectedTripPlanId,
       userEmail: email,
-    }).lean();
+    }).lean()) as SavedTripDoc | null;
+    if (!dbTrip) return empty;
 
-    if (dbTrip) {
-      const livePlaces = await Promise.all(
-        ((dbTrip.destinations || []) as TripDestinationSummary[]).map(async (dest) => {
-          const live = await fetchCurrentOpenMeteoAq(dest.lat, dest.lng);
-          return {
-            name: dest.name,
-            liveAqi: live?.usAqi ?? dest.usAqi ?? "--",
-            livePm25: live?.pm25 ?? dest.pm25 ?? "--",
-            livePm10: live?.pm10 ?? dest.pm10 ?? "--",
-            liveNo2: live?.no2 ?? dest.no2 ?? "--",
-            liveOzone: live?.ozone ?? dest.ozone ?? "--",
-            checkedLive: Boolean(live),
-          };
-        })
-      );
-
-      const liveSummary = livePlaces
-        .map(
-          (p, i) =>
-            `  ${i + 1}. ${p.name} [${p.checkedLive ? "LIVE NOW" : "CACHED"}]: US AQI ${p.liveAqi}, PM2.5 ${p.livePm25} µg/m³, PM10 ${p.livePm10} µg/m³, NO2 ${p.liveNo2}, Ozone ${p.liveOzone}`
-        )
-        .join("\n");
-
-      savedTripTag = `Trip: ${dbTrip.plan?.trip_summary?.title || dbTrip.destinations?.[0]?.name || "Saved Plan"} • Live AQI`;
-      savedTripContextText = `\nSAVED TRIP PLAN FROM DATABASE (User is asking specifically about this trip):
-- Trip Title: ${dbTrip.plan?.trip_summary?.title || "Trip Plan"}
-- Schedule: ${dbTrip.startDate} ${dbTrip.startTime} to ${dbTrip.endDate}
-- Overall Plan Risk: ${dbTrip.plan?.trip_summary?.overall_risk || "moderate"}
-- Plan Headline: ${dbTrip.plan?.trip_summary?.headline || ""}
-- CURRENT LIVE AIR QUALITY FOR PLACES IN THIS PLAN (just fetched):
-${liveSummary}
-- Saved Plan Days Summary: ${(
-        (dbTrip.plan?.days || []) as Array<{
-          date?: string;
-          place?: string;
-          risk_level?: string;
-          headline?: string;
-        }>
-      )
-        .map((d) => `${d.date} (${d.place}): ${d.risk_level} risk - ${d.headline}`)
-        .join(" | ")}
-- Answer the user's question in clear plain text grounded in BOTH the saved trip plan details above and the freshly fetched CURRENT LIVE AIR QUALITY values for each destination.`;
-    }
+    const livePlaces = await fetchLiveTripPlaces(dbTrip.destinations ?? []);
+    return formatSavedTripContext(dbTrip, livePlaces);
   } catch (tripErr) {
     logger.error("Failed to load selectedTripPlanId:", tripErr);
+    return empty;
   }
-
-  return { savedTripContextText, savedTripTag };
 }
 
 export function buildChatSystemInstruction(params: {

@@ -68,58 +68,71 @@ export interface VayuPulsePromptInput {
   customPrompt?: string;
 }
 
+const MEMBER_MATCHERS: Array<[string[], string]> = [
+  [["child", "toddler", "kid"], "young_children"],
+  [["senior", "elder"], "senior_citizens"],
+  [["asthma", "respir"], "asthma_respiratory"],
+];
+
+function classifyVulnerability(raw: string): string {
+  const low = raw.toLowerCase();
+  const matched = MEMBER_MATCHERS.find(([tokens]) => tokens.some((t) => low.includes(t)));
+  return matched ? matched[1] : "working_adult";
+}
+
+function mapHouseholdMembers(vulnerabilities: string[] = []): string[] {
+  const members = new Set(vulnerabilities.map(classifyVulnerability));
+  if (members.size === 0) members.add("working_adult");
+  return Array.from(members);
+}
+
+function resolveIndoorSetup(indoorSetup?: string): "hepa_purifier" | "natural_ventilation" {
+  return indoorSetup === "purifier" || indoorSetup === "hepa_purifier"
+    ? "hepa_purifier"
+    : "natural_ventilation";
+}
+
+function collectTypicalWindows(
+  windows?: NonNullable<VayuPulsePromptInput["householdProfile"]>["windows"]
+): string[] {
+  if (!windows) return [];
+  const list: string[] = [];
+  if (windows.morning) list.push("Morning outdoor walk/commute (6:30 AM - 9:00 AM)");
+  if (windows.commute) list.push("Daytime commute / errands");
+  if (windows.evening) list.push("Evening outdoor play / walk (5:30 PM - 7:30 PM)");
+  if (windows.custom) list.push(windows.custom);
+  if (Array.isArray(windows.customList)) list.push(...windows.customList);
+  return list;
+}
+
+function buildCurrentAirQualityPayload(input: VayuPulsePromptInput) {
+  const p = input.pollutants ?? {};
+  return {
+    us_aqi: input.aqi ?? null,
+    pm25: p.pm25 ?? null,
+    pm10: p.pm10 ?? null,
+    no2: p.no2 ?? null,
+    ozone: p.ozone ?? null,
+    co: p.co ?? null,
+    so2: p.so2 ?? null,
+  };
+}
+
 /**
  * Builds the structured JSON input prompt for VayuPulse generating the air quality plan.
  */
 export function buildVayuPulsePrompt(input: VayuPulsePromptInput): string {
-  const rawVulns = input.householdProfile?.vulnerabilities || [];
-  const membersSet = new Set<string>();
-  rawVulns.forEach((v) => {
-    const low = v.toLowerCase();
-    if (low.includes("child") || low.includes("toddler") || low.includes("kid"))
-      membersSet.add("young_children");
-    else if (low.includes("senior") || low.includes("elder")) membersSet.add("senior_citizens");
-    else if (low.includes("asthma") || low.includes("respir")) membersSet.add("asthma_respiratory");
-    else membersSet.add("working_adult");
-  });
-  if (membersSet.size === 0) membersSet.add("working_adult");
-
-  const indoorSetup =
-    input.householdProfile?.indoorSetup === "purifier" ||
-    input.householdProfile?.indoorSetup === "hepa_purifier"
-      ? "hepa_purifier"
-      : "natural_ventilation";
-
-  const typicalWindows: string[] = [];
-  if (input.householdProfile?.windows?.morning)
-    typicalWindows.push("Morning outdoor walk/commute (6:30 AM - 9:00 AM)");
-  if (input.householdProfile?.windows?.commute) typicalWindows.push("Daytime commute / errands");
-  if (input.householdProfile?.windows?.evening)
-    typicalWindows.push("Evening outdoor play / walk (5:30 PM - 7:30 PM)");
-  if (input.householdProfile?.windows?.custom)
-    typicalWindows.push(input.householdProfile.windows.custom);
-  if (Array.isArray(input.householdProfile?.windows?.customList)) {
-    typicalWindows.push(...input.householdProfile.windows.customList);
-  }
-
+  const hp = input.householdProfile ?? {};
   const inputJson = {
     location: input.location || "Kerala / India",
     language: input.language || "en",
-    current_air_quality: {
-      us_aqi: input.aqi ?? null,
-      pm25: input.pollutants?.pm25 ?? null,
-      pm10: input.pollutants?.pm10 ?? null,
-      no2: input.pollutants?.no2 ?? null,
-      ozone: input.pollutants?.ozone ?? null,
-      co: input.pollutants?.co ?? null,
-      so2: input.pollutants?.so2 ?? null,
-    },
+    current_air_quality: buildCurrentAirQualityPayload(input),
     hourly_forecast: input.hourlyForecast || [],
     household_profile: {
-      members: Array.from(membersSet),
-      commute_mode: input.householdProfile?.commute || "two_wheeler",
-      indoor_setup: indoorSetup,
-      typical_outdoor_windows: typicalWindows,
+      members: mapHouseholdMembers(hp.vulnerabilities),
+      commute_mode: hp.commute || "two_wheeler",
+      indoor_setup: resolveIndoorSetup(hp.indoorSetup),
+      typical_outdoor_windows: collectTypicalWindows(hp.windows),
     },
     ...(input.customPrompt ? { custom_question: input.customPrompt } : {}),
   };

@@ -44,10 +44,78 @@ function handleAutocompleteKeyDown(
   }
 }
 
+function OnboardingStatusLoading() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="w-full max-w-[680px] bg-surface-container-lowest rounded-[28px] border border-outline-variant shadow-[0_4px_24px_rgba(0,0,0,0.04)] p-12 text-center flex flex-col items-center justify-center min-h-[340px] animate-pulse"
+    >
+      <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" aria-hidden="true" />
+      <p className="text-sm text-on-surface-variant font-medium">Checking profile status...</p>
+    </div>
+  );
+}
+
+function OnboardingContentView({
+  authStatus,
+  userEmail,
+  form,
+}: {
+  authStatus: string;
+  userEmail: string | null | undefined;
+  form: ReturnType<typeof useOnboardingForm>;
+}) {
+  const { state, dispatch } = form;
+  if (authStatus === "authenticated" && state.isCheckingUserStatus) {
+    return <OnboardingStatusLoading />;
+  }
+  if (state.isExistingUser && !state.isEditingProfile) {
+    return (
+      <OnboardingProfileActive
+        email={userEmail}
+        locationQuery={state.locationQuery}
+        vulnerabilities={state.vulnerabilities}
+        commute={state.commute}
+        onEdit={() => dispatch({ type: "SET_EDITING_PROFILE", editing: true, step: 1 })}
+      />
+    );
+  }
+  if (state.isSubmitting) {
+    return (
+      <OnboardingSubmitting
+        locationQuery={state.locationQuery}
+        airQualityData={state.airQualityData}
+        vulnerabilities={state.vulnerabilities}
+        indoorSetup={state.indoorSetup}
+        isOnboardingSaved={state.isOnboardingSaved}
+        onCancel={() => dispatch({ type: "SET_SUBMITTING", submitting: false })}
+      />
+    );
+  }
+  return (
+    <OnboardingMainCard
+      state={state}
+      dispatch={dispatch}
+      searchContainerRef={form.searchContainerRef}
+      searchInputRef={form.searchInputRef}
+      onSearchKeyDown={(e) =>
+        handleAutocompleteKeyDown(e, state, dispatch, form.handleSelectOsmPlace)
+      }
+      onDetectLocation={form.handleDetectLocation}
+      onSelectOsmPlace={form.handleSelectOsmPlace}
+      onMapLocationChange={(lat, lng) => void form.handleMapLocationChange(lat, lng)}
+      onRefreshAq={() => void form.fetchOpenMeteoAirQuality(state.coords.lat, state.coords.lng)}
+      onNextStep={() => void form.handleNextStep()}
+      onGeneratePlan={() => void form.handleGeneratePlan()}
+    />
+  );
+}
+
 export default function OnboardingPage() {
   const { data: session, status: authStatus } = useSession();
   const form = useOnboardingForm({ userEmail: session?.user?.email, authStatus });
-  const { state, dispatch } = form;
 
   if (authStatus === "loading") {
     return (
@@ -61,8 +129,8 @@ export default function OnboardingPage() {
   return (
     <div className="bg-surface-container-low text-on-surface font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-primary-fixed selection:text-on-primary-fixed">
       <OnboardingHeader
-        isSubmitting={state.isSubmitting}
-        currentStep={state.currentStep}
+        isSubmitting={form.state.isSubmitting}
+        currentStep={form.state.currentStep}
         session={session}
       />
 
@@ -71,54 +139,7 @@ export default function OnboardingPage() {
         tabIndex={-1}
         className="flex-1 w-full max-w-[1440px] mx-auto px-4 py-8 md:py-12 flex justify-center items-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        {authStatus === "authenticated" && state.isCheckingUserStatus ? (
-          <div
-            role="status"
-            aria-live="polite"
-            aria-busy="true"
-            className="w-full max-w-[680px] bg-surface-container-lowest rounded-[28px] border border-outline-variant shadow-[0_4px_24px_rgba(0,0,0,0.04)] p-12 text-center flex flex-col items-center justify-center min-h-[340px] animate-pulse"
-          >
-            <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" aria-hidden="true" />
-            <p className="text-sm text-on-surface-variant font-medium">
-              Checking profile status...
-            </p>
-          </div>
-        ) : state.isExistingUser && !state.isEditingProfile ? (
-          <OnboardingProfileActive
-            email={session?.user?.email}
-            locationQuery={state.locationQuery}
-            vulnerabilities={state.vulnerabilities}
-            commute={state.commute}
-            onEdit={() => dispatch({ type: "SET_EDITING_PROFILE", editing: true, step: 1 })}
-          />
-        ) : !state.isSubmitting ? (
-          <OnboardingMainCard
-            state={state}
-            dispatch={dispatch}
-            searchContainerRef={form.searchContainerRef}
-            searchInputRef={form.searchInputRef}
-            onSearchKeyDown={(e) =>
-              handleAutocompleteKeyDown(e, state, dispatch, form.handleSelectOsmPlace)
-            }
-            onDetectLocation={form.handleDetectLocation}
-            onSelectOsmPlace={form.handleSelectOsmPlace}
-            onMapLocationChange={(lat, lng) => void form.handleMapLocationChange(lat, lng)}
-            onRefreshAq={() =>
-              void form.fetchOpenMeteoAirQuality(state.coords.lat, state.coords.lng)
-            }
-            onNextStep={() => void form.handleNextStep()}
-            onGeneratePlan={() => void form.handleGeneratePlan()}
-          />
-        ) : (
-          <OnboardingSubmitting
-            locationQuery={state.locationQuery}
-            airQualityData={state.airQualityData}
-            vulnerabilities={state.vulnerabilities}
-            indoorSetup={state.indoorSetup}
-            isOnboardingSaved={state.isOnboardingSaved}
-            onCancel={() => dispatch({ type: "SET_SUBMITTING", submitting: false })}
-          />
-        )}
+        <OnboardingContentView authStatus={authStatus} userEmail={session.user.email} form={form} />
       </main>
 
       <footer className="py-4 border-t border-outline-variant bg-surface-container-low text-center text-xs text-on-surface-variant">

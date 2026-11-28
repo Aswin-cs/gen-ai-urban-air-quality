@@ -12,24 +12,28 @@ import type {
   OpenMeteoAirQuality,
 } from "./onboardingReducer";
 
+function resolvePollutantsWithDefaults(aq: OpenMeteoAirQuality | null) {
+  return {
+    pm25: aq?.pm25 ?? 85,
+    pm10: aq?.pm10 ?? 140,
+    no2: aq?.no2 ?? 40,
+    ozone: aq?.ozone ?? 30,
+    co: aq?.co ?? 600,
+  };
+}
+
 function buildPlanPayload(state: OnboardingFormState) {
   const customTrimmed = state.customWindowInput.trim();
-  const customList =
-    customTrimmed && !state.windows.customList.includes(customTrimmed)
-      ? [...state.windows.customList, customTrimmed]
-      : state.windows.customList;
+  const hasNewCustom = Boolean(customTrimmed && !state.windows.customList.includes(customTrimmed));
+  const customList = hasNewCustom
+    ? [...state.windows.customList, customTrimmed]
+    : state.windows.customList;
 
   return {
     location: state.locationQuery,
     coords: state.coords,
     aqi: state.airQualityData?.usAqi ?? 145,
-    pollutants: {
-      pm25: state.airQualityData?.pm25 ?? 85,
-      pm10: state.airQualityData?.pm10 ?? 140,
-      no2: state.airQualityData?.no2 ?? 40,
-      ozone: state.airQualityData?.ozone ?? 30,
-      co: state.airQualityData?.co ?? 600,
-    },
+    pollutants: resolvePollutantsWithDefaults(state.airQualityData),
     householdProfile: {
       vulnerabilities: state.vulnerabilities,
       commute: state.commute,

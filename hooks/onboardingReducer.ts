@@ -211,52 +211,49 @@ const SIMPLE_FIELD_REDUCERS: Partial<
   SET_CUSTOM_WINDOW_INPUT: (s, a) => ({ ...s, customWindowInput: (a as { value: string }).value }),
   SET_SUBMITTING: (s, a) => ({ ...s, isSubmitting: (a as { submitting: boolean }).submitting }),
   SET_ONBOARDING_SAVED: (s, a) => ({ ...s, isOnboardingSaved: (a as { saved: boolean }).saved }),
+  HYDRATE_EXISTING_USER: (s, a) =>
+    hydrateExistingUser(s, a as Extract<OnboardingAction, { type: "HYDRATE_EXISTING_USER" }>),
+  SET_EDITING_PROFILE: (s, a) => {
+    const act = a as Extract<OnboardingAction, { type: "SET_EDITING_PROFILE" }>;
+    return { ...s, isEditingProfile: act.editing, currentStep: act.step ?? s.currentStep };
+  },
+  SET_LOCATION_QUERY: (s, a) => {
+    const act = a as Extract<OnboardingAction, { type: "SET_LOCATION_QUERY" }>;
+    return {
+      ...s,
+      locationQuery: act.query,
+      osmResults: act.clearResults ? [] : s.osmResults,
+      isSearchingGeocode: act.clearResults ? false : s.isSearchingGeocode,
+    };
+  },
+  SET_AIR_QUALITY: (s, a) => {
+    const act = a as Extract<OnboardingAction, { type: "SET_AIR_QUALITY" }>;
+    return {
+      ...s,
+      airQualityData: act.data,
+      aqSource: act.source,
+      connectedStation: act.station ?? s.connectedStation,
+    };
+  },
+  TOGGLE_VULNERABILITY: (s, a) => {
+    const { key } = a as Extract<OnboardingAction, { type: "TOGGLE_VULNERABILITY" }>;
+    const exists = s.vulnerabilities.includes(key);
+    return {
+      ...s,
+      vulnerabilities: exists
+        ? s.vulnerabilities.filter((v) => v !== key)
+        : [...s.vulnerabilities, key],
+    };
+  },
+  ADD_CUSTOM_WINDOW: (s) => addCustomWindow(s),
+  REMOVE_CUSTOM_WINDOW: (s, a) =>
+    removeCustomWindow(s, (a as Extract<OnboardingAction, { type: "REMOVE_CUSTOM_WINDOW" }>).index),
 };
 
 export function onboardingReducer(
   state: OnboardingFormState,
   action: OnboardingAction
 ): OnboardingFormState {
-  const simpleHandler = SIMPLE_FIELD_REDUCERS[action.type];
-  if (simpleHandler) return simpleHandler(state, action);
-
-  switch (action.type) {
-    case "HYDRATE_EXISTING_USER":
-      return hydrateExistingUser(state, action);
-    case "SET_EDITING_PROFILE":
-      return {
-        ...state,
-        isEditingProfile: action.editing,
-        currentStep: action.step ?? state.currentStep,
-      };
-    case "SET_LOCATION_QUERY":
-      return {
-        ...state,
-        locationQuery: action.query,
-        osmResults: action.clearResults ? [] : state.osmResults,
-        isSearchingGeocode: action.clearResults ? false : state.isSearchingGeocode,
-      };
-    case "SET_AIR_QUALITY":
-      return {
-        ...state,
-        airQualityData: action.data,
-        aqSource: action.source,
-        connectedStation: action.station ?? state.connectedStation,
-      };
-    case "TOGGLE_VULNERABILITY": {
-      const exists = state.vulnerabilities.includes(action.key);
-      return {
-        ...state,
-        vulnerabilities: exists
-          ? state.vulnerabilities.filter((v) => v !== action.key)
-          : [...state.vulnerabilities, action.key],
-      };
-    }
-    case "ADD_CUSTOM_WINDOW":
-      return addCustomWindow(state);
-    case "REMOVE_CUSTOM_WINDOW":
-      return removeCustomWindow(state, action.index);
-    default:
-      return state;
-  }
+  const handler = SIMPLE_FIELD_REDUCERS[action.type];
+  return handler ? handler(state, action) : state;
 }

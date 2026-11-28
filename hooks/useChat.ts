@@ -97,7 +97,7 @@ function useInitialGreeting(
   ]);
 }
 
-async function sendChatPayload(params: {
+function buildChatApiRequest(params: {
   userText: string;
   attachedImage: ChatImageAttachment | null;
   tripContext: TripPlanPayload | null;
@@ -105,37 +105,44 @@ async function sendChatPayload(params: {
   hourlyTimeline: HourlyTimelinePoint[];
   userProfile: UserProfileState;
   aiPlan: AirPlan | null;
-}): Promise<ChatMessageItem> {
+}) {
   const { userText, attachedImage, tripContext, state, hourlyTimeline, userProfile, aiPlan } =
     params;
-  const data = await sendChatMessageApi({
+  const history = state.messages
+    .slice(-6)
+    .map((m) => ({ sender: m.sender, text: m.text, time: m.time }));
+  const safeOutdoorWindow = (aiPlan?.safeOutdoorWindow || aiPlan?.safe_outdoor_window) as
+    AirPlan["safeOutdoorWindow"] | undefined;
+
+  return {
     message: userText,
-    mode: state.planningAssistMode ? "planning_assist" : "standard",
+    mode: (state.planningAssistMode ? "planning_assist" : "standard") as
+      "planning_assist" | "standard",
     hourlyForecast: hourlyTimeline,
     tripPlan: state.planningAssistMode ? tripContext : null,
     selectedTripPlanId: state.selectedChatTrip?._id || null,
     image: attachedImage
       ? { data: attachedImage.data, mimeType: attachedImage.mimeType }
       : undefined,
-    history: state.messages.slice(-6).map((m) => ({
-      sender: m.sender,
-      text: m.text,
-      time: m.time,
-    })),
+    history,
     location: userProfile.location || "Delhi NCR, India",
     aqi: userProfile.aqi ?? 342,
     pollutants: userProfile.pollutants,
     householdProfile: userProfile.householdProfile,
-    safeOutdoorWindow: (aiPlan?.safeOutdoorWindow || aiPlan?.safe_outdoor_window) as
-      AirPlan["safeOutdoorWindow"] | undefined,
-  });
+    safeOutdoorWindow,
+  };
+}
+
+async function sendChatPayload(
+  params: Parameters<typeof buildChatApiRequest>[0]
+): Promise<ChatMessageItem> {
+  const data = await sendChatMessageApi(buildChatApiRequest(params));
+  const fallbackLoc = (params.userProfile.location || "Local").split(",")[0];
   return {
     sender: "ai",
     text: data.reply || "Analysis complete based on local air telemetry.",
     time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    tag:
-      data.tag ||
-      `${(userProfile.location || "Local").split(",")[0]} • AQI ${userProfile.aqi ?? 342}`,
+    tag: data.tag || `${fallbackLoc} • AQI ${params.userProfile.aqi ?? 342}`,
     suggestPlanningMode: Boolean(data.suggestPlanningMode),
   };
 }
@@ -180,6 +187,18 @@ function useChatImageSelect(dispatch: Dispatch<ChatAction>) {
   );
 }
 
+function createUserMessage(
+  userText: string,
+  attachedImage: ChatImageAttachment | null
+): ChatMessageItem {
+  return {
+    sender: "user",
+    text: userText || "Analyze this image",
+    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    imageUrl: attachedImage?.data,
+  };
+}
+
 function useSendChatHandler(params: {
   state: ChatState;
   dispatch: Dispatch<ChatAction>;
@@ -204,15 +223,7 @@ function useSendChatHandler(params: {
       const tripContext = overrideTripPlan !== undefined ? overrideTripPlan : activeTripPlan;
       if ((!userText && !attachedImage && !tripContext) || state.isReplying) return;
 
-      dispatch({
-        type: "APPEND_MESSAGE",
-        message: {
-          sender: "user",
-          text: userText || "Analyze this image",
-          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          imageUrl: attachedImage?.data,
-        },
-      });
+      dispatch({ type: "APPEND_MESSAGE", message: createUserMessage(userText, attachedImage) });
       if (!overrideText && chatTextareaRef.current) {
         chatTextareaRef.current.style.height = "auto";
       }

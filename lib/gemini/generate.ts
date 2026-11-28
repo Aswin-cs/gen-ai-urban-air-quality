@@ -46,76 +46,72 @@ function parseJsonResponse<T>(text: string): T | null {
   }
 }
 
+function resolveCandidateModels(models?: GeminiModel[] | string): GeminiModel[] {
+  const raw = models ? (Array.isArray(models) ? models : [models]) : [...GEMINI_FREE_TIER_MODELS];
+  return Array.from(new Set(raw)) as GeminiModel[];
+}
+
+function buildGeminiConfig(params: GeminiGenerateParams, responseMimeType: string) {
+  const config: Record<string, unknown> = {
+    systemInstruction: params.systemInstruction ?? DEFAULT_SYSTEM_INSTRUCTION,
+    temperature: params.temperature ?? DEFAULT_GEMINI_CONFIG.temperature,
+    topP: params.topP ?? DEFAULT_GEMINI_CONFIG.topP,
+    topK: params.topK ?? DEFAULT_GEMINI_CONFIG.topK,
+    maxOutputTokens: params.maxOutputTokens ?? DEFAULT_GEMINI_CONFIG.maxOutputTokens,
+    responseMimeType: params.responseSchema ? "application/json" : responseMimeType,
+  };
+  if (params.responseSchema) {
+    config.responseSchema = params.responseSchema;
+  }
+  return config;
+}
+
+async function attemptGeminiModel<T>(opts: {
+  client: ReturnType<typeof getGeminiClient>;
+  model: GeminiModel;
+  contents: Array<string | ReturnType<typeof formatImagePart>>;
+  config: Record<string, unknown>;
+  expectJson: boolean;
+}): Promise<{ text: string; parsedJson: T | null }> {
+  const response = await opts.client.models.generateContent({
+    model: opts.model,
+    contents: opts.contents,
+    config: opts.config,
+  });
+  const text = response.text || "";
+  return { text, parsedJson: opts.expectJson ? parseJsonResponse<T>(text) : null };
+}
+
 /**
  * Primary Generation Function with Automated Model Fallback Engine.
  */
 export async function generateWithGeminiFallback<T = Record<string, unknown>>(
   params: GeminiGenerateParams
 ): Promise<GeminiGenerateResult<T>> {
-  const {
-    prompt,
-    systemInstruction = DEFAULT_SYSTEM_INSTRUCTION,
-    image,
-    responseSchema,
-    temperature = DEFAULT_GEMINI_CONFIG.temperature,
-    topP = DEFAULT_GEMINI_CONFIG.topP,
-    topK = DEFAULT_GEMINI_CONFIG.topK,
-    maxOutputTokens = DEFAULT_GEMINI_CONFIG.maxOutputTokens,
-    apiKey,
-  } = params;
-
-  const rawModels = params.models
-    ? Array.isArray(params.models)
-      ? params.models
-      : [params.models]
-    : [...GEMINI_FREE_TIER_MODELS];
-  const candidateModels = Array.from(new Set(rawModels));
-
-  const client = getGeminiClient(apiKey);
-  const contents: Array<string | ReturnType<typeof formatImagePart>> = [prompt];
-  if (image) {
-    contents.push(formatImagePart(image));
-  }
+  const candidateModels = resolveCandidateModels(params.models);
+  const client = getGeminiClient(params.apiKey);
+  const contents: Array<string | ReturnType<typeof formatImagePart>> = [params.prompt];
+  if (params.image) contents.push(formatImagePart(params.image));
 
   const responseMimeType =
-    params.responseMimeType || (responseSchema ? "application/json" : "text/plain");
-
-  const config: Record<string, unknown> = {
-    systemInstruction,
-    temperature,
-    topP,
-    topK,
-    maxOutputTokens,
-  };
-
-  if (responseSchema) {
-    config.responseMimeType = "application/json";
-    config.responseSchema = responseSchema;
-  } else if (responseMimeType) {
-    config.responseMimeType = responseMimeType;
-  }
-
+    params.responseMimeType || (params.responseSchema ? "application/json" : "text/plain");
+  const config = buildGeminiConfig(params, responseMimeType);
+  const expectJson = responseMimeType === "application/json" || Boolean(params.responseSchema);
   const fallbackErrors: Array<{ model: string; error: string }> = [];
 
   for (let i = 0; i < candidateModels.length; i++) {
     const model = candidateModels[i];
     try {
-      const response = await client.models.generateContent({
+      const { text, parsedJson } = await attemptGeminiModel<T>({
+        client,
         model,
         contents,
         config,
+        expectJson,
       });
-
-      const text = response.text || "";
-      const parsedJson =
-        responseMimeType === "application/json" || responseSchema
-          ? parseJsonResponse<T>(text)
-          : null;
-
       logger.info(
         `[GeminiFallback] AI evaluation complete using model: "${model}" (Attempt ${i + 1}/${candidateModels.length})`
       );
-
       return {
         text,
         parsedJson,
@@ -129,7 +125,6 @@ export async function generateWithGeminiFallback<T = Record<string, unknown>>(
         `[GeminiFallback] Model "${model}" failed (Attempt ${i + 1}/${candidateModels.length}): ${errorMsg}`
       );
       fallbackErrors.push({ model, error: errorMsg });
-
       if (i === candidateModels.length - 1) {
         throw new Error(
           `All Gemini fallback models exhausted (${candidateModels.join(" -> ")}). Last error: ${errorMsg}`

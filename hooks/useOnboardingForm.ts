@@ -28,6 +28,23 @@ interface StoredHouseholdProfile {
   };
 }
 
+function parseHydratedCoords(loc?: { lat?: number; lng?: number }) {
+  return typeof loc?.lat === "number" && typeof loc?.lng === "number"
+    ? { lat: loc.lat, lng: loc.lng }
+    : undefined;
+}
+
+function parseHydratedWindows(windows?: StoredHouseholdProfile["windows"]) {
+  if (!windows) return undefined;
+  return {
+    morning: windows.morning ?? true,
+    commute: windows.commute ?? true,
+    evening: windows.evening ?? true,
+    custom: windows.custom || "",
+    customList: Array.isArray(windows.customList) ? windows.customList : [],
+  };
+}
+
 function hydrateFromUserStatus(
   data: Awaited<ReturnType<typeof fetchUserStatus>>,
   dispatch: Dispatch<OnboardingAction>
@@ -38,22 +55,11 @@ function hydrateFromUserStatus(
   dispatch({
     type: "HYDRATE_EXISTING_USER",
     locationQuery: u?.defaultLocation?.name,
-    coords:
-      typeof u?.defaultLocation?.lat === "number" && typeof u?.defaultLocation?.lng === "number"
-        ? { lat: u.defaultLocation.lat, lng: u.defaultLocation.lng }
-        : undefined,
+    coords: parseHydratedCoords(u?.defaultLocation),
     vulnerabilities: hp?.vulnerabilities,
     commute: hp?.commute,
     indoorSetup: hp?.indoorSetup,
-    windows: hp?.windows
-      ? {
-          morning: hp.windows.morning ?? true,
-          commute: hp.windows.commute ?? true,
-          evening: hp.windows.evening ?? true,
-          custom: hp.windows.custom || "",
-          customList: Array.isArray(hp.windows.customList) ? hp.windows.customList : [],
-        }
-      : undefined,
+    windows: parseHydratedWindows(hp?.windows),
   });
 }
 

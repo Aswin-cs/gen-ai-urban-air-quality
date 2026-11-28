@@ -77,26 +77,31 @@ function hydrateFromLocalStorage(
   }
 }
 
-function buildResolvedUserProfile(
-  user: NonNullable<Awaited<ReturnType<typeof fetchUserStatus>>["user"]>
-): UserProfileState {
+type FetchedStatusUser = NonNullable<Awaited<ReturnType<typeof fetchUserStatus>>["user"]>;
+
+function resolveEvalPollutants(
+  evalTel: NonNullable<FetchedStatusUser["latestAiEvaluation"]>["telemetry"]
+) {
+  if (evalTel?.pm25 == null) return undefined;
+  return {
+    pm25: evalTel.pm25,
+    pm10: evalTel.pm10 ?? 0,
+    no2: evalTel.no2 ?? 0,
+    ozone: evalTel.ozone,
+    co: evalTel.co,
+    so2: evalTel.so2,
+  };
+}
+
+function buildResolvedUserProfile(user: FetchedStatusUser): UserProfileState {
   const evalTel = user.latestAiEvaluation?.telemetry;
   const locObj = user.defaultLocation;
+  const coords = locObj?.lat && locObj?.lng ? { lat: locObj.lat, lng: locObj.lng } : undefined;
   return {
     location: locObj?.name || "",
-    coords: locObj?.lat && locObj?.lng ? { lat: locObj.lat, lng: locObj.lng } : undefined,
+    coords,
     aqi: evalTel?.aqi,
-    pollutants:
-      evalTel?.pm25 != null
-        ? {
-            pm25: evalTel.pm25,
-            pm10: evalTel.pm10 ?? 0,
-            no2: evalTel.no2 ?? 0,
-            ozone: evalTel.ozone,
-            co: evalTel.co,
-            so2: evalTel.so2,
-          }
-        : undefined,
+    pollutants: resolveEvalPollutants(evalTel),
     householdProfile: user.householdProfile,
   };
 }

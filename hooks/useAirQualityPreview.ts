@@ -22,46 +22,53 @@ function buildFallbackAirQuality(lat: number): OpenMeteoAirQuality {
   };
 }
 
-async function queryTelemetrySource(lat: number, lng: number) {
-  let aq: Awaited<ReturnType<typeof fetchCurrentOpenMeteoAq>> = null;
-  let source: "CPCB" | "Open-Meteo" = "Open-Meteo";
-  let stationOverride: { name: string; pm25: string; temp: string; distance: string } | undefined;
+function mapCpcbStationOverride(station?: { name?: string; distanceKm?: number } | null) {
+  if (!station?.name) return undefined;
+  return {
+    name: `CPCB: ${station.name}`,
+    pm25: "Live Sync",
+    temp: "Live",
+    distance: `${station.distanceKm} km from pin`,
+  };
+}
 
+function extractTelemetrySnapshot(
+  rawData: Awaited<ReturnType<typeof fetchAirQualityTelemetry>> & {
+    station?: { name?: string; distanceKm?: number } | null;
+  }
+) {
+  const c = rawData?.current;
+  if (!c || c.usAqi == null) return null;
+  const aq: Awaited<ReturnType<typeof fetchCurrentOpenMeteoAq>> = {
+    usAqi: c.usAqi,
+    europeanAqi: Math.round(c.usAqi * 0.5),
+    pm25: c.pm25 ?? 0,
+    pm10: c.pm10 ?? 0,
+    no2: c.no2 ?? 0,
+    ozone: c.ozone ?? 0,
+    co: c.co ?? 0,
+    so2: c.so2 ?? 0,
+  };
+  return {
+    aq,
+    source: (rawData.source === "CPCB" ? "CPCB" : "Open-Meteo") as "CPCB" | "Open-Meteo",
+    stationOverride: mapCpcbStationOverride(rawData.station),
+  };
+}
+
+async function queryTelemetrySource(lat: number, lng: number) {
   try {
     const data = await fetchAirQualityTelemetry(lat, lng);
-    const rawData = data as typeof data & {
-      station?: { name?: string; distanceKm?: number } | null;
-    };
-    if (rawData?.current && rawData.current.usAqi != null) {
-      aq = {
-        usAqi: rawData.current.usAqi,
-        europeanAqi: Math.round(rawData.current.usAqi * 0.5),
-        pm25: rawData.current.pm25 ?? 0,
-        pm10: rawData.current.pm10 ?? 0,
-        no2: rawData.current.no2 ?? 0,
-        ozone: rawData.current.ozone ?? 0,
-        co: rawData.current.co ?? 0,
-        so2: rawData.current.so2 ?? 0,
-      };
-      source = rawData.source === "CPCB" ? "CPCB" : "Open-Meteo";
-      if (rawData.station?.name) {
-        stationOverride = {
-          name: `CPCB: ${rawData.station.name}`,
-          pm25: "Live Sync",
-          temp: "Live",
-          distance: `${rawData.station.distanceKm} km from pin`,
-        };
-      }
-    }
+    const extracted = extractTelemetrySnapshot(data);
+    if (extracted) return extracted;
   } catch {
     // Fallback to direct Open-Meteo helper below
   }
-
-  if (!aq) {
-    source = "Open-Meteo";
-    aq = await fetchCurrentOpenMeteoAq(lat, lng);
-  }
-  return { aq, source, stationOverride };
+  return {
+    aq: await fetchCurrentOpenMeteoAq(lat, lng),
+    source: "Open-Meteo" as const,
+    stationOverride: undefined,
+  };
 }
 
 export function useAirQualityPreview(

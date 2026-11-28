@@ -15,7 +15,7 @@ interface SafeOutdoorWindowCardProps {
   isLoadingTimeline: boolean;
 }
 
-function resolveWindowText(aiPlan: AirPlan): string {
+function resolveWindowText(aiPlan: AirPlan | null): string {
   const modern = aiPlan?.safe_outdoor_window;
   if (modern) {
     return modern.available
@@ -25,6 +25,20 @@ function resolveWindowText(aiPlan: AirPlan): string {
   const start = formatTimeTo12Hour(aiPlan?.safeOutdoorWindow?.startTime) || "1:30 PM";
   const end = formatTimeTo12Hour(aiPlan?.safeOutdoorWindow?.endTime) || "4:00 PM";
   return `${start} – ${end}`;
+}
+
+function extractSafeWindowDisplay(aiPlan: AirPlan | null) {
+  const modern = aiPlan?.safe_outdoor_window;
+  const legacy = aiPlan?.safeOutdoorWindow;
+  return {
+    windowText: resolveWindowText(aiPlan),
+    estPm25: modern?.expected_pm25 ?? legacy?.lowestEstimatedPm25,
+    reasoning:
+      modern?.reason ||
+      legacy?.reasoning ||
+      "Solar irradiation causes planetary boundary layer expansion, dispersing ground particulates.",
+    bestFor: modern?.best_for ?? [],
+  };
 }
 
 export default function SafeOutdoorWindowCard({
@@ -37,13 +51,7 @@ export default function SafeOutdoorWindowCard({
   onHoverHour,
   isLoadingTimeline,
 }: SafeOutdoorWindowCardProps) {
-  const estPm25 =
-    aiPlan?.safe_outdoor_window?.expected_pm25 ?? aiPlan?.safeOutdoorWindow?.lowestEstimatedPm25;
-  const reasoning =
-    aiPlan?.safe_outdoor_window?.reason ||
-    aiPlan?.safeOutdoorWindow?.reasoning ||
-    "Solar irradiation causes planetary boundary layer expansion, dispersing ground particulates.";
-  const bestFor = aiPlan?.safe_outdoor_window?.best_for;
+  const { windowText, estPm25, reasoning, bestFor } = extractSafeWindowDisplay(aiPlan);
 
   return (
     <div className="lg:col-span-8 bg-surface-container-lowest rounded-3xl p-6 shadow-xs border border-outline-variant flex flex-col gap-5">
@@ -66,9 +74,7 @@ export default function SafeOutdoorWindowCard({
             <span aria-hidden="true" className="material-symbols-outlined text-secondary text-3xl">
               schedule
             </span>
-            <span className="text-2xl font-bold text-secondary font-headline">
-              {resolveWindowText(aiPlan)}
-            </span>
+            <span className="text-2xl font-bold text-secondary font-headline">{windowText}</span>
           </div>
           {estPm25 != null && (
             <span className="px-3 py-1 rounded-full bg-secondary text-on-secondary text-xs font-semibold">
@@ -77,7 +83,7 @@ export default function SafeOutdoorWindowCard({
           )}
         </div>
         <p className="text-sm text-on-surface-variant leading-relaxed">{reasoning}</p>
-        {bestFor && bestFor.length > 0 && (
+        {bestFor.length > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-1">
             {bestFor.map((tag, i) => (
               <span

@@ -13,6 +13,22 @@ interface IndoorAirLabTabProps {
   onSaveProgress: () => void;
 }
 
+function getSaveButtonMeta(isSaving: boolean, isSaved: boolean, hasUnsaved: boolean) {
+  if (isSaving) {
+    return { btnClass: "bg-surface-container text-on-surface", icon: "sync", label: "Saving..." };
+  }
+  if (isSaved) {
+    return { btnClass: "bg-secondary text-on-secondary", icon: "check_circle", label: "Saved!" };
+  }
+  return {
+    btnClass: hasUnsaved
+      ? "bg-primary text-on-primary"
+      : "bg-surface-container hover:bg-surface-container-high text-on-surface",
+    icon: "save",
+    label: "Save Progress",
+  };
+}
+
 function IndoorChecklistCard({
   aiPlan,
   completedChecklist,
@@ -24,11 +40,8 @@ function IndoorChecklistCard({
 }: IndoorAirLabTabProps) {
   const steps = aiPlan?.indoor_air_plan?.steps || [];
   const doneCount = steps.filter((_, i) => completedChecklist[`check-${i}`]).length;
-  const saveBtnClass = progressSaved
-    ? "bg-secondary text-on-secondary"
-    : hasUnsavedProgress
-      ? "bg-primary text-on-primary"
-      : "bg-surface-container hover:bg-surface-container-high text-on-surface";
+  const setupLabel = (aiPlan?.indoor_air_plan?.setup || "natural_ventilation").replace("_", " ");
+  const saveMeta = getSaveButtonMeta(isSavingProgress, progressSaved, hasUnsavedProgress);
 
   return (
     <div className="bg-surface-container-lowest rounded-3xl p-6 shadow-xs border border-outline-variant flex flex-col gap-5">
@@ -42,9 +55,7 @@ function IndoorChecklistCard({
           </div>
           <div>
             <h3 className="text-base font-bold text-on-surface">Indoor Air Plan</h3>
-            <p className="text-xs text-on-surface-variant capitalize">
-              Setup: {(aiPlan?.indoor_air_plan?.setup || "natural_ventilation").replace("_", " ")}
-            </p>
+            <p className="text-xs text-on-surface-variant capitalize">Setup: {setupLabel}</p>
           </div>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
@@ -55,17 +66,15 @@ function IndoorChecklistCard({
             type="button"
             onClick={onSaveProgress}
             disabled={isSavingProgress}
-            className={`h-9 px-4 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-2xs ${saveBtnClass}`}
+            className={`h-9 px-4 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-2xs ${saveMeta.btnClass}`}
           >
             <span
               className={`material-symbols-outlined text-base ${isSavingProgress ? "animate-spin" : ""}`}
               aria-hidden="true"
             >
-              {isSavingProgress ? "sync" : progressSaved ? "check_circle" : "save"}
+              {saveMeta.icon}
             </span>
-            <span>
-              {isSavingProgress ? "Saving..." : progressSaved ? "Saved!" : "Save Progress"}
-            </span>
+            <span>{saveMeta.label}</span>
           </button>
           <span className="sr-only" aria-live="polite">
             {progressSaved ? "Checklist progress saved." : ""}

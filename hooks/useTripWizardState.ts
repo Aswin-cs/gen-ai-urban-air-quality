@@ -123,32 +123,58 @@ function buildConfirmedTripPayload(
   };
 }
 
-function useWizardFormFields(
+function resolveInitialCenter(
+  defaultLat: number,
+  defaultLng: number,
+  defaultLocationName: string,
+  firstDest?: TripPlanPayload["destinations"][number]
+) {
+  return {
+    lat: firstDest ? firstDest.lat : defaultLat,
+    lng: firstDest ? firstDest.lng : defaultLng,
+    label: firstDest ? firstDest.name : defaultLocationName.split(",")[0],
+  };
+}
+
+function buildWizardDefaults(
   defaultLat: number,
   defaultLng: number,
   defaultLocationName: string,
   initialPlan?: TripPlanPayload | null
 ) {
   const todayStr = new Date().toISOString().split("T")[0];
-  const nowTimeStr = new Date().toTimeString().slice(0, 5);
+  const nowTimeStr = new Date().toTimeString().slice(0, 5) || "09:00";
+  const firstDest = initialPlan?.destinations?.[0];
+  return {
+    todayStr,
+    initialCenter: resolveInitialCenter(defaultLat, defaultLng, defaultLocationName, firstDest),
+    startDate: initialPlan?.startDate || todayStr,
+    startTime: initialPlan?.startTime || nowTimeStr,
+    endDate: initialPlan?.endDate || todayStr,
+  };
+}
+
+function useWizardFormFields(
+  defaultLat: number,
+  defaultLng: number,
+  defaultLocationName: string,
+  initialPlan?: TripPlanPayload | null
+) {
+  const defaults = buildWizardDefaults(defaultLat, defaultLng, defaultLocationName, initialPlan);
   const [step, setStep] = useState<1 | 2>(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [osmResults, setOsmResults] = useState<OsmSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [mapCenter, setMapCenter] = useState({
-    lat: initialPlan?.destinations?.[0]?.lat ?? defaultLat,
-    lng: initialPlan?.destinations?.[0]?.lng ?? defaultLng,
-    label: initialPlan?.destinations?.[0]?.name ?? defaultLocationName.split(",")[0],
-  });
+  const [mapCenter, setMapCenter] = useState(defaults.initialCenter);
   const [hasCustomPin, setHasCustomPin] = useState(false);
   const [destinations, setDestinations] = useState(() => buildInitialDestinations(initialPlan));
-  const [startDate, setStartDate] = useState(initialPlan?.startDate || todayStr);
-  const [startTime, setStartTime] = useState(initialPlan?.startTime || nowTimeStr || "09:00");
-  const [endDate, setEndDate] = useState(initialPlan?.endDate || todayStr);
+  const [startDate, setStartDate] = useState(defaults.startDate);
+  const [startTime, setStartTime] = useState(defaults.startTime);
+  const [endDate, setEndDate] = useState(defaults.endDate);
 
   return {
-    todayStr,
+    todayStr: defaults.todayStr,
     step,
     setStep,
     searchQuery,
