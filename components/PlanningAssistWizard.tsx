@@ -257,9 +257,7 @@ export default function PlanningAssistWizard({
           </span>
           <div>
             <p className="text-xs font-semibold text-on-surface leading-tight">
-              {step === 1
-                ? "Where is your destination?"
-                : "Trip Start Date, Time & End Date"}
+              {step === 1 ? "Where is your destination?" : "Trip Start Date, Time & End Date"}
             </p>
             <p className="text-xs text-on-surface-variant">
               {step === 1
@@ -311,9 +309,7 @@ export default function PlanningAssistWizard({
             addDestination(mapCenter.label, mapCenter.label, mapCenter.lat, mapCenter.lng)
           }
           onCenterMap={(lat, lng, label) => setMapCenter({ lat, lng, label })}
-          onRemoveDestination={(id) =>
-            setDestinations((prev) => prev.filter((d) => d.id !== id))
-          }
+          onRemoveDestination={(id) => setDestinations((prev) => prev.filter((d) => d.id !== id))}
           onNextStep={() => setStep(2)}
         />
       ) : (

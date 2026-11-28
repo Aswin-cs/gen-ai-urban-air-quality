@@ -10,7 +10,11 @@ import { POST as postChat } from "../app/api/ai/chat/route";
 import { POST as postPlan } from "../app/api/ai/plan/route";
 import { POST as postPlanProgress } from "../app/api/ai/plan/progress/route";
 import { GET as getAutoUpdate } from "../app/api/ai/plan/auto-update/route";
-import { DELETE as deleteTripPlan, GET as getTripPlans, POST as postTripPlan } from "../app/api/ai/trip-plan/route";
+import {
+  DELETE as deleteTripPlan,
+  GET as getTripPlans,
+  POST as postTripPlan,
+} from "../app/api/ai/trip-plan/route";
 import { POST as postTripProgress } from "../app/api/ai/trip-plan/progress/route";
 import { POST as postOnboarding } from "../app/api/user/onboarding/route";
 import { GET as getUserStatus } from "../app/api/user/status/route";
@@ -34,10 +38,9 @@ test("tripPlanService sanitizes fenced JSON and aggregates hourly forecast perio
         { status: 200, headers: { "Content-Type": "application/json" } }
       )) as typeof fetch;
 
-    const forecast = await fetchPlaceForecast(
-      { name: "Delhi", lat: 28.61, lng: 77.2 },
-      ["2026-12-05"]
-    );
+    const forecast = await fetchPlaceForecast({ name: "Delhi", lat: 28.61, lng: 77.2 }, [
+      "2026-12-05",
+    ]);
     assert.equal(forecast.length, 1);
     assert.equal(forecast[0].place, "Delhi");
     assert.equal(forecast[0].periods.length, 2);
@@ -150,7 +153,8 @@ test("Authenticated API routes reject unauthenticated calls with 401 and structu
         })
       ),
     () => getTripPlans(new Request("https://vayupulse.local/api/ai/trip-plan")),
-    () => deleteTripPlan(new Request("https://vayupulse.local/api/ai/trip-plan", { method: "DELETE" })),
+    () =>
+      deleteTripPlan(new Request("https://vayupulse.local/api/ai/trip-plan", { method: "DELETE" })),
     () =>
       postTripProgress(
         new Request("https://vayupulse.local/api/ai/trip-plan/progress", {
@@ -233,12 +237,16 @@ test("GET /api/ai/plan/auto-update protects cron endpoint with CRON_SECRET", asy
   const prevSecret = process.env.CRON_SECRET;
   try {
     delete process.env.CRON_SECRET;
-    const res503 = await getAutoUpdate(new Request("https://vayupulse.local/api/ai/plan/auto-update"));
+    const res503 = await getAutoUpdate(
+      new Request("https://vayupulse.local/api/ai/plan/auto-update")
+    );
     assert.equal(res503.status, 503);
     assert.equal((await res503.json()).error.code, "SERVICE_UNAVAILABLE");
 
     process.env.CRON_SECRET = "super-secret-cron-token";
-    const res401 = await getAutoUpdate(new Request("https://vayupulse.local/api/ai/plan/auto-update"));
+    const res401 = await getAutoUpdate(
+      new Request("https://vayupulse.local/api/ai/plan/auto-update")
+    );
     assert.equal(res401.status, 401);
     assert.equal((await res401.json()).error.code, "UNAUTHORIZED");
 

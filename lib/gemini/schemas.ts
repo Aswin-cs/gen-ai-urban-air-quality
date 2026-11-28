@@ -20,8 +20,14 @@ export const airPlanResponseSchema: Schema = {
       required: ["risk_level", "headline", "plain_explanation", "main_concern"],
       properties: {
         risk_level: { type: Type.STRING, enum: ["low", "moderate", "high", "severe"] },
-        headline: { type: Type.STRING, description: "Max 12 words, e.g. 'Ozone is high this afternoon'" },
-        plain_explanation: { type: Type.STRING, description: "2 short sentences explaining the AQI for a non-expert" },
+        headline: {
+          type: Type.STRING,
+          description: "Max 12 words, e.g. 'Ozone is high this afternoon'",
+        },
+        plain_explanation: {
+          type: Type.STRING,
+          description: "2 short sentences explaining the AQI for a non-expert",
+        },
         main_concern: { type: Type.STRING, enum: ["pm25", "pm10", "ozone", "no2", "mixed"] },
       },
     },
@@ -41,7 +47,10 @@ export const airPlanResponseSchema: Schema = {
         start: { type: Type.STRING, description: "HH:MM 24h, empty if none" },
         end: { type: Type.STRING, description: "HH:MM 24h, empty if none" },
         reason: { type: Type.STRING },
-        expected_pm25: { type: Type.NUMBER, description: "Taken from input forecast; 0 if unknown" },
+        expected_pm25: {
+          type: Type.NUMBER,
+          description: "Taken from input forecast; 0 if unknown",
+        },
         best_for: {
           type: Type.ARRAY,
           items: { type: Type.STRING },
@@ -85,7 +94,15 @@ export const airPlanResponseSchema: Schema = {
       description: "Morning, afternoon, evening, night",
       items: {
         type: Type.OBJECT,
-        required: ["period", "time_range", "risk_level", "instead_of", "do_this", "why_it_matters", "impact"],
+        required: [
+          "period",
+          "time_range",
+          "risk_level",
+          "instead_of",
+          "do_this",
+          "why_it_matters",
+          "impact",
+        ],
         properties: {
           period: { type: Type.STRING, enum: ["morning", "afternoon", "evening", "night"] },
           time_range: { type: Type.STRING, description: "e.g. '6:30 AM - 9:00 AM'" },
@@ -135,7 +152,8 @@ export const airPlanResponseSchema: Schema = {
     },
     roadmap: {
       type: Type.ARRAY,
-      description: "Ordered checklist the user can follow. Four phases: now, today, this_week, this_month.",
+      description:
+        "Ordered checklist the user can follow. Four phases: now, today, this_week, this_month.",
       items: {
         type: Type.OBJECT,
         required: ["phase", "title", "goal", "steps"],
@@ -172,7 +190,10 @@ export const airPlanResponseSchema: Schema = {
         properties: {
           from_habit: { type: Type.STRING },
           to_habit: { type: Type.STRING },
-          benefit_to_air: { type: Type.STRING, description: "Community-level effect, in plain words" },
+          benefit_to_air: {
+            type: Type.STRING,
+            description: "Community-level effect, in plain words",
+          },
           benefit_to_family: { type: Type.STRING },
           effort: { type: Type.STRING, enum: ["easy", "medium", "hard"] },
         },
@@ -184,10 +205,14 @@ export const airPlanResponseSchema: Schema = {
       properties: {
         headline: {
           type: Type.STRING,
-          description: "e.g. 'Following this plan could cut your family's pollution exposure by about 35% today'",
+          description:
+            "e.g. 'Following this plan could cut your family's pollution exposure by about 35% today'",
         },
         estimated_exposure_reduction_pct: { type: Type.NUMBER },
-        assumptions: { type: Type.STRING, description: "What the estimate assumes; note it is approximate" },
+        assumptions: {
+          type: Type.STRING,
+          description: "What the estimate assumes; note it is approximate",
+        },
         community_note: { type: Type.STRING, description: "What happens if neighbours follow too" },
       },
     },

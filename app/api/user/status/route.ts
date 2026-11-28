@@ -72,11 +72,11 @@ export const GET = withAuthApiHandler(
     }
 
     const latestEvalDoc = (fallbackEvalObj || finalUser?.latestAiEvaluation) as
-      | { aiPlan?: unknown }
-      | null
-      | undefined;
+      { aiPlan?: unknown } | null | undefined;
     const hasAiEvaluation = Boolean(latestEvalDoc);
-    let resolvedAiPlan = hasAiEvaluation ? latestEvalDoc?.aiPlan || finalUser?.aiPlan || null : null;
+    let resolvedAiPlan = hasAiEvaluation
+      ? latestEvalDoc?.aiPlan || finalUser?.aiPlan || null
+      : null;
     if (typeof resolvedAiPlan === "string") {
       try {
         resolvedAiPlan = JSON.parse(resolvedAiPlan);

@@ -87,8 +87,7 @@ export default function PlanningAssistTab({
             {savedTripPlans.map((item) => {
               const isOpen = item._id === openTripPlanId;
               const title =
-                item.plan?.trip_summary?.title ||
-                item.destinations.map((d) => d.name).join(" → ");
+                item.plan?.trip_summary?.title || item.destinations.map((d) => d.name).join(" → ");
               const risk = item.plan?.trip_summary?.overall_risk || "plan";
               return (
                 <div

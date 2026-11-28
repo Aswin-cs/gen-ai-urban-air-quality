@@ -73,9 +73,7 @@ export function enumerateDates(startDate: string, endDate: string): string[] {
   return dates.length > 0 ? dates : [startDate];
 }
 
-export function getPeriodName(
-  hour: number
-): "morning" | "afternoon" | "evening" | "night" {
+export function getPeriodName(hour: number): "morning" | "afternoon" | "evening" | "night" {
   if (hour >= 6 && hour < 12) return "morning";
   if (hour >= 12 && hour < 17) return "afternoon";
   if (hour >= 17 && hour < 21) return "evening";
@@ -155,9 +153,7 @@ export function sanitizeBooleanMap(input: unknown): Record<string, boolean> | nu
 export function validateProgressBooleanMap(
   input: unknown,
   allowedIds?: Set<string>
-):
-  | { ok: true; value: Record<string, boolean> | undefined }
-  | { ok: false; error: string } {
+): { ok: true; value: Record<string, boolean> | undefined } | { ok: false; error: string } {
   if (input === undefined) {
     return { ok: true, value: undefined };
   }
@@ -256,11 +252,7 @@ export function sanitizeChatHistory(history: unknown): string {
   return lines.length > 0 ? `RECENT CONVERSATION HISTORY:\n${lines.join("\n")}\n\n` : "";
 }
 
-export function sanitizeTextField(
-  input: unknown,
-  maxLength: number,
-  fallback: string
-): string {
+export function sanitizeTextField(input: unknown, maxLength: number, fallback: string): string {
   if (typeof input !== "string") return fallback;
   const cleaned = input.replace(/[\r\n\t\u0000-\u001F\u007F]+/g, " ").trim();
   if (!cleaned) return fallback;
@@ -278,9 +270,7 @@ export interface SanitizedHouseholdProfile {
   };
 }
 
-export function sanitizeHouseholdProfile(
-  input: unknown
-): SanitizedHouseholdProfile | undefined {
+export function sanitizeHouseholdProfile(input: unknown): SanitizedHouseholdProfile | undefined {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return undefined;
   }

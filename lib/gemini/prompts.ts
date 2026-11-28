@@ -76,7 +76,8 @@ export function buildVayuPulsePrompt(input: VayuPulsePromptInput): string {
   const membersSet = new Set<string>();
   rawVulns.forEach((v) => {
     const low = v.toLowerCase();
-    if (low.includes("child") || low.includes("toddler") || low.includes("kid")) membersSet.add("young_children");
+    if (low.includes("child") || low.includes("toddler") || low.includes("kid"))
+      membersSet.add("young_children");
     else if (low.includes("senior") || low.includes("elder")) membersSet.add("senior_citizens");
     else if (low.includes("asthma") || low.includes("respir")) membersSet.add("asthma_respiratory");
     else membersSet.add("working_adult");
@@ -85,15 +86,18 @@ export function buildVayuPulsePrompt(input: VayuPulsePromptInput): string {
 
   const indoorSetup =
     input.householdProfile?.indoorSetup === "purifier" ||
-      input.householdProfile?.indoorSetup === "hepa_purifier"
+    input.householdProfile?.indoorSetup === "hepa_purifier"
       ? "hepa_purifier"
       : "natural_ventilation";
 
   const typicalWindows: string[] = [];
-  if (input.householdProfile?.windows?.morning) typicalWindows.push("Morning outdoor walk/commute (6:30 AM - 9:00 AM)");
+  if (input.householdProfile?.windows?.morning)
+    typicalWindows.push("Morning outdoor walk/commute (6:30 AM - 9:00 AM)");
   if (input.householdProfile?.windows?.commute) typicalWindows.push("Daytime commute / errands");
-  if (input.householdProfile?.windows?.evening) typicalWindows.push("Evening outdoor play / walk (5:30 PM - 7:30 PM)");
-  if (input.householdProfile?.windows?.custom) typicalWindows.push(input.householdProfile.windows.custom);
+  if (input.householdProfile?.windows?.evening)
+    typicalWindows.push("Evening outdoor play / walk (5:30 PM - 7:30 PM)");
+  if (input.householdProfile?.windows?.custom)
+    typicalWindows.push(input.householdProfile.windows.custom);
   if (Array.isArray(input.householdProfile?.windows?.customList)) {
     typicalWindows.push(...input.householdProfile.windows.customList);
   }

@@ -27,15 +27,8 @@ export const POST = withAuthApiHandler(
       return errorResponse(validation.code, validation.error, validation.status);
     }
 
-    const {
-      locationName,
-      lat,
-      lng,
-      householdProfile,
-      airQualityData,
-      aiPlan,
-      modelUsed,
-    } = validation.data;
+    const { locationName, lat, lng, householdProfile, airQualityData, aiPlan, modelUsed } =
+      validation.data;
 
     await connectToDatabase();
 

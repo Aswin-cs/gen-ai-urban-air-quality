@@ -1,4 +1,8 @@
-import { sanitizeHouseholdProfile, sanitizeTextField, type SanitizedHouseholdProfile } from "./validation";
+import {
+  sanitizeHouseholdProfile,
+  sanitizeTextField,
+  type SanitizedHouseholdProfile,
+} from "./validation";
 
 export const MAX_ONBOARDING_BODY_BYTES = 200 * 1024;
 
@@ -72,14 +76,15 @@ export function validateAirQualityData(
     return { ok: false, error: "airQualityData.usAqi must be a number between 0 and 1000." };
   }
 
-  const optionalRanges: Array<[keyof Omit<ValidatedAirQualityData, "usAqi" | "category">, number]> = [
-    ["pm25", 2000],
-    ["pm10", 5000],
-    ["no2", 2000],
-    ["ozone", 2000],
-    ["co", 100_000],
-    ["so2", 2000],
-  ];
+  const optionalRanges: Array<[keyof Omit<ValidatedAirQualityData, "usAqi" | "category">, number]> =
+    [
+      ["pm25", 2000],
+      ["pm10", 5000],
+      ["no2", 2000],
+      ["ozone", 2000],
+      ["co", 100_000],
+      ["so2", 2000],
+    ];
 
   const data: ValidatedAirQualityData = { usAqi, category: "" };
   for (const [key, maxVal] of optionalRanges) {
@@ -98,7 +103,8 @@ export function validateAirQualityData(
     data.category = c;
   } else if (isPlainObject(input.category) && input.category.label !== undefined) {
     const label = cleanStr(input.category.label, 120);
-    if (label === null) return { ok: false, error: "airQualityData.category.label must be a string." };
+    if (label === null)
+      return { ok: false, error: "airQualityData.category.label must be a string." };
     data.category = label;
   } else if (input.category !== undefined && input.category !== null) {
     return { ok: false, error: "airQualityData.category has an invalid format." };
@@ -120,14 +126,18 @@ export function validateAiPlanPayload(
   const explanation = cleanStr(input.status.plain_explanation, 800);
   const concern = cleanStr(input.status.main_concern, 20);
   if (
-    !risk || !RISK_LEVELS.has(risk) ||
-    !headline || !explanation ||
-    !concern || !MAIN_CONCERNS.has(concern)
+    !risk ||
+    !RISK_LEVELS.has(risk) ||
+    !headline ||
+    !explanation ||
+    !concern ||
+    !MAIN_CONCERNS.has(concern)
   ) {
     return { ok: false, error: "aiPlan.status contains invalid or missing fields." };
   }
 
-  if (!isPlainObject(input.do_this_now)) return { ok: false, error: "aiPlan.do_this_now is required." };
+  if (!isPlainObject(input.do_this_now))
+    return { ok: false, error: "aiPlan.do_this_now is required." };
   const nowAction = cleanStr(input.do_this_now.action, 400);
   const nowReason = cleanStr(input.do_this_now.reason, 600);
   if (!nowAction || !nowReason) {
@@ -145,8 +155,11 @@ export function validateAiPlanPayload(
   const bestFor = readStrArray(win.best_for, 10, 120);
   if (
     typeof win.available !== "boolean" ||
-    winStart === null || winEnd === null || !winReason ||
-    expectedPm25 === null || !bestFor
+    winStart === null ||
+    winEnd === null ||
+    !winReason ||
+    expectedPm25 === null ||
+    !bestFor
   ) {
     return { ok: false, error: "aiPlan.safe_outdoor_window contains invalid fields." };
   }
@@ -161,9 +174,14 @@ export function validateAiPlanPayload(
     const limit = cleanStr(m.outdoor_limit, 240);
     const mask = cleanStr(m.mask_advice, 300);
     const tips = readStrArray(m.key_tips, 15, 300);
-    const warnings = m.warning_signs === undefined ? undefined : readStrArray(m.warning_signs, 15, 300);
+    const warnings =
+      m.warning_signs === undefined ? undefined : readStrArray(m.warning_signs, 15, 300);
     if (
-      !member || !MEMBERS.has(member) || !limit || !mask || !tips ||
+      !member ||
+      !MEMBERS.has(member) ||
+      !limit ||
+      !mask ||
+      !tips ||
       (m.warning_signs !== undefined && !warnings)
     ) {
       return { ok: false, error: "aiPlan.member_guidance entry has invalid fields." };
@@ -211,9 +229,15 @@ export function validateAiPlanPayload(
     const why = cleanStr(d.why_it_matters, 500);
     const badge = cleanStr(d.impact.badge, 120);
     if (
-      !period || !PERIODS.has(period) || !timeRange ||
-      !dRisk || !RISK_LEVELS.has(dRisk) ||
-      insteadOf === null || !doThis || !why || !badge ||
+      !period ||
+      !PERIODS.has(period) ||
+      !timeRange ||
+      !dRisk ||
+      !RISK_LEVELS.has(dRisk) ||
+      insteadOf === null ||
+      !doThis ||
+      !why ||
+      !badge ||
       typeof d.impact.estimated !== "boolean"
     ) {
       return { ok: false, error: "Invalid daily_routine entry fields." };
@@ -231,7 +255,11 @@ export function validateAiPlanPayload(
 
   let indoorAirPlan: Record<string, unknown> | undefined;
   if (input.indoor_air_plan !== undefined) {
-    if (!isPlainObject(input.indoor_air_plan) || !Array.isArray(input.indoor_air_plan.steps) || input.indoor_air_plan.steps.length > 20) {
+    if (
+      !isPlainObject(input.indoor_air_plan) ||
+      !Array.isArray(input.indoor_air_plan.steps) ||
+      input.indoor_air_plan.steps.length > 20
+    ) {
       return { ok: false, error: "aiPlan.indoor_air_plan is invalid." };
     }
     const setup = cleanStr(input.indoor_air_plan.setup, 40);
@@ -293,8 +321,16 @@ export function validateAiPlanPayload(
       const effort = cleanStr(s.effort, 20);
       const cost = cleanStr(s.cost, 20);
       if (
-        !id || !action || !when || !who || !why || impactBadge === null ||
-        !effort || !EFFORTS.has(effort) || !cost || !COSTS.has(cost)
+        !id ||
+        !action ||
+        !when ||
+        !who ||
+        !why ||
+        impactBadge === null ||
+        !effort ||
+        !EFFORTS.has(effort) ||
+        !cost ||
+        !COSTS.has(cost)
       ) {
         return { ok: false, error: "Invalid roadmap step fields." };
       }
@@ -314,7 +350,14 @@ export function validateAiPlanPayload(
     const airBenefit = cleanStr(sw.benefit_to_air, 400);
     const familyBenefit = cleanStr(sw.benefit_to_family, 400);
     const effort = cleanStr(sw.effort, 20);
-    if (!fromHabit || !toHabit || !airBenefit || !familyBenefit || !effort || !EFFORTS.has(effort)) {
+    if (
+      !fromHabit ||
+      !toHabit ||
+      !airBenefit ||
+      !familyBenefit ||
+      !effort ||
+      !EFFORTS.has(effort)
+    ) {
       return { ok: false, error: "Invalid sustainable_swaps fields." };
     }
     swaps.push({
@@ -416,11 +459,21 @@ export function validateOnboardingPayload(rawBody: string): OnboardingValidation
   }
 
   if (!isPlainObject(parsed)) {
-    return { ok: false, status: 400, code: "BAD_REQUEST", error: "Request body must be an object." };
+    return {
+      ok: false,
+      status: 400,
+      code: "BAD_REQUEST",
+      error: "Request body must be an object.",
+    };
   }
 
   if (parsed.locationQuery !== undefined && typeof parsed.locationQuery !== "string") {
-    return { ok: false, status: 400, code: "BAD_REQUEST", error: "locationQuery must be a string." };
+    return {
+      ok: false,
+      status: 400,
+      code: "BAD_REQUEST",
+      error: "locationQuery must be a string.",
+    };
   }
   const locationName = sanitizeTextField(parsed.locationQuery, 160, "Custom Location");
 
@@ -449,7 +502,12 @@ export function validateOnboardingPayload(rawBody: string): OnboardingValidation
     parsed.householdProfile !== null &&
     !isPlainObject(parsed.householdProfile)
   ) {
-    return { ok: false, status: 400, code: "BAD_REQUEST", error: "householdProfile must be an object." };
+    return {
+      ok: false,
+      status: 400,
+      code: "BAD_REQUEST",
+      error: "householdProfile must be an object.",
+    };
   }
   const householdProfile = sanitizeHouseholdProfile(parsed.householdProfile);
 
@@ -467,7 +525,11 @@ export function validateOnboardingPayload(rawBody: string): OnboardingValidation
     validatedPlan = planCheck.plan;
   }
 
-  if (parsed.modelUsed !== undefined && parsed.modelUsed !== null && typeof parsed.modelUsed !== "string") {
+  if (
+    parsed.modelUsed !== undefined &&
+    parsed.modelUsed !== null &&
+    typeof parsed.modelUsed !== "string"
+  ) {
     return { ok: false, status: 400, code: "BAD_REQUEST", error: "modelUsed must be a string." };
   }
   const modelUsed = sanitizeTextField(parsed.modelUsed, 80, "gemini");

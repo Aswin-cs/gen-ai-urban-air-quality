@@ -10,9 +10,7 @@ export default function GlobalError({
     <html lang="en">
       <body className="min-h-screen bg-surface text-on-surface flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-3xl p-8 text-center space-y-4">
-          <h1 className="text-xl font-bold font-headline">
-            Application Error
-          </h1>
+          <h1 className="text-xl font-bold font-headline">Application Error</h1>
           <p className="text-sm text-on-surface-variant">
             VayuPulse encountered a critical error. Please reload to continue.
           </p>

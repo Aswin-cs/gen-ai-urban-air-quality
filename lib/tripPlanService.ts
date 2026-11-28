@@ -19,7 +19,10 @@ export async function fetchPlaceForecast(place: TripDestinationInput, dates: str
     const pm25s: number[] = data?.hourly?.pm2_5 || [];
     const ozones: number[] = data?.hourly?.ozone || [];
 
-    const byDate: Record<string, Array<{ hour: number; aqi: number; pm25: number; ozone: number }>> = {};
+    const byDate: Record<
+      string,
+      Array<{ hour: number; aqi: number; pm25: number; ozone: number }>
+    > = {};
     for (let i = 0; i < times.length; i++) {
       const [dStr, tStr] = times[i].split("T");
       if (!dStr || !tStr) continue;
@@ -97,7 +100,11 @@ export async function fetchPlaceForecast(place: TripDestinationInput, dates: str
 }
 
 export function sanitizeTripJsonText(rawText: string): ITripPlanOutput {
-  const cleaned = rawText.trim().replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+  const cleaned = rawText
+    .trim()
+    .replace(/^```json\s*/i, "")
+    .replace(/```$/i, "")
+    .trim();
   const parsed: unknown = JSON.parse(cleaned);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error("Invalid trip plan JSON structure returned by AI.");

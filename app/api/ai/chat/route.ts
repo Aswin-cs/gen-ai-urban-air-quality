@@ -136,8 +136,8 @@ export const POST = withAuthApiHandler(
       (hasTripPlan
         ? "Create an outdoor & trip air-quality protection plan for my selected destinations, start time, and end date."
         : isPlanningAssist
-        ? "Help me plan my day's outdoor activities, commute, and indoor ventilation around today's air quality."
-        : "Analyze this image for air quality, smoke, dust, ventilation, or indoor pollution risks based on my location's air quality.");
+          ? "Help me plan my day's outdoor activities, commute, and indoor ventilation around today's air quality."
+          : "Analyze this image for air quality, smoke, dust, ventilation, or indoor pollution risks based on my location's air quality.");
 
     const tripDestinationsSummary = hasTripPlan
       ? tripPlan.destinations

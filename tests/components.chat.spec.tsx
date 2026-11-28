@@ -35,7 +35,12 @@ describe("Chat Components & Accessibility", () => {
         onDismissImageError={onDismissImageError}
         onRemoveImage={onRemoveImage}
         onSelectFile={vi.fn()}
-        selectedChatTrip={{ _id: "t1", title: "Jaipur Trip", places: "Jaipur", dates: "2026-12-05" }}
+        selectedChatTrip={{
+          _id: "t1",
+          title: "Jaipur Trip",
+          places: "Jaipur",
+          dates: "2026-12-05",
+        }}
         onClearSelectedTrip={vi.fn()}
         planningAssistMode={false}
         isAiReplying={false}
@@ -121,7 +126,9 @@ describe("Chat Components & Accessibility", () => {
 
     rerender(
       <ChatMessageList
-        messages={[{ sender: "user", text: "", time: "10:02 AM", imageUrl: "data:image/png;base64,AAA=" }]}
+        messages={[
+          { sender: "user", text: "", time: "10:02 AM", imageUrl: "data:image/png;base64,AAA=" },
+        ]}
         planningAssistMode={true}
         onOpenPlanningAssist={onOpenPlanningAssist}
         isAiReplying={false}
@@ -180,9 +187,7 @@ describe("Chat Components & Accessibility", () => {
     const openState: ChatState = {
       ...initialChatState,
       chatOpen: true,
-      messages: [
-        { sender: "ai", text: "Namaste! AQI is 220.", time: "10:00 AM", tag: "Live" },
-      ],
+      messages: [{ sender: "ai", text: "Namaste! AQI is 220.", time: "10:00 AM", tag: "Live" }],
       showSavedTripsPicker: true,
       paginatedTrips: [
         {
@@ -240,7 +245,11 @@ describe("Chat Components & Accessibility", () => {
       <ChatWidget
         state={openState}
         dispatch={dispatch}
-        userProfile={{ location: "Delhi, India", aqi: 220, pollutants: { pm25: 120, pm10: 190, no2: 40 } }}
+        userProfile={{
+          location: "Delhi, India",
+          aqi: 220,
+          pollutants: { pm25: 120, pm10: 190, no2: 40 },
+        }}
         aiPlan={null}
         isGeneratingTripPlan={false}
         chatFileInputRef={{ current: null }}
@@ -272,9 +281,7 @@ describe("Chat Components & Accessibility", () => {
     expect(dispatch).toHaveBeenCalledWith({ type: "SET_SAVED_TRIPS_PICKER_OPEN", open: false });
 
     fireEvent.click(screen.getByRole("button", { name: /Manali Clean Air Trip/i }));
-    expect(dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "SELECT_CHAT_TRIP" })
-    );
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: "SELECT_CHAT_TRIP" }));
 
     fireEvent.click(screen.getByRole("button", { name: /Reset conversation/i }));
     fireEvent.click(screen.getByRole("button", { name: /Expand chat view/i }));
@@ -444,7 +451,12 @@ describe("Chat Components & Accessibility", () => {
           chatOpen: true,
           planningAssistMode: false,
           showSavedTripsPicker: false,
-          selectedChatTrip: { _id: "t-untitled", title: "Agra → Mathura", places: "Agra, Mathura", dates: "2026-12-10" },
+          selectedChatTrip: {
+            _id: "t-untitled",
+            title: "Agra → Mathura",
+            places: "Agra, Mathura",
+            dates: "2026-12-10",
+          },
           messages: [
             { sender: "ai", text: "Need a trip check?", time: "09:00", suggestPlanningMode: true },
           ],
@@ -499,12 +511,28 @@ describe("Chat Components & Accessibility", () => {
           planningAssistMode: true,
           showPlanningWizard: true,
           showSavedTripsPicker: true,
-          selectedChatTrip: { _id: "t-untitled", title: "Agra → Mathura", places: "Agra, Mathura", dates: "2026-12-10" },
+          selectedChatTrip: {
+            _id: "t-untitled",
+            title: "Agra → Mathura",
+            places: "Agra, Mathura",
+            dates: "2026-12-10",
+          },
           paginatedTrips: [
             {
               _id: "t-untitled",
               destinations: [
-                { name: "Agra", fullName: "Agra, UP", lat: 27.17, lng: 78.0, usAqi: 180, pm25: 90, pm10: 140, no2: 30, ozone: 25, categoryLabel: "Unhealthy" },
+                {
+                  name: "Agra",
+                  fullName: "Agra, UP",
+                  lat: 27.17,
+                  lng: 78.0,
+                  usAqi: 180,
+                  pm25: 90,
+                  pm10: 140,
+                  no2: 30,
+                  ozone: 25,
+                  categoryLabel: "Unhealthy",
+                },
               ],
               startDate: "2026-12-10",
               startTime: "08:00",

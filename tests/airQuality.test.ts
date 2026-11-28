@@ -149,7 +149,10 @@ test("searchOsmPlaces and reverseGeocodeOsm handle success and errors gracefully
     }
     return {
       ok: true,
-      json: async () => ({ display_name: "Indiranagar, Bengaluru", address: { suburb: "Indiranagar", city: "Bengaluru" } }),
+      json: async () => ({
+        display_name: "Indiranagar, Bengaluru",
+        address: { suburb: "Indiranagar", city: "Bengaluru" },
+      }),
     } as unknown as Response;
   }) as typeof fetch;
 

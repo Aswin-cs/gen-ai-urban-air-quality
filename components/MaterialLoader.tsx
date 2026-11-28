@@ -13,7 +13,13 @@ interface MaterialLoaderProps {
  * Google Material Design 3 (Material You) Indeterminate Progress Loader
  * Combines M3 Circular Progress Indicator + M3 Two-Bar Linear Indeterminate Track.
  */
-export function MaterialCircularProgress({ size = 48, strokeWidth = 4 }: { size?: number; strokeWidth?: number }) {
+export function MaterialCircularProgress({
+  size = 48,
+  strokeWidth = 4,
+}: {
+  size?: number;
+  strokeWidth?: number;
+}) {
   return (
     <div
       className="relative inline-flex items-center justify-center"
@@ -101,9 +107,7 @@ export default function MaterialLoader({
         <h2 className="text-xl font-semibold text-on-surface tracking-tight font-headline">
           {title}
         </h2>
-        <p className="text-xs text-on-surface-variant leading-relaxed">
-          {subtitle}
-        </p>
+        <p className="text-xs text-on-surface-variant leading-relaxed">{subtitle}</p>
       </div>
 
       {/* Material 3 Linear Indeterminate Bar */}
@@ -130,8 +134,8 @@ export default function MaterialLoader({
                   step.active
                     ? "font-medium text-on-surface"
                     : step.done
-                    ? "text-on-surface-variant"
-                    : "text-on-surface-variant/70"
+                      ? "text-on-surface-variant"
+                      : "text-on-surface-variant/70"
                 }
               >
                 {step.label}

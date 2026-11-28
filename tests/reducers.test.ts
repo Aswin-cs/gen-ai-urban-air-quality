@@ -56,7 +56,10 @@ test("onboardingReducer manages hydration, vulnerabilities, and custom windows",
   state = onboardingReducer(state, { type: "TOGGLE_VULNERABILITY", key: "children" });
   assert.deepEqual(state.vulnerabilities, ["seniors"]);
 
-  state = onboardingReducer(state, { type: "SET_CUSTOM_WINDOW_INPUT", value: "Evening gym (6-7 PM)" });
+  state = onboardingReducer(state, {
+    type: "SET_CUSTOM_WINDOW_INPUT",
+    value: "Evening gym (6-7 PM)",
+  });
   state = onboardingReducer(state, { type: "ADD_CUSTOM_WINDOW" });
   assert.deepEqual(state.windows.customList, ["Evening gym (6-7 PM)"]);
   assert.equal(state.customWindowInput, "");

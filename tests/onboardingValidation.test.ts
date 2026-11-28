@@ -4,10 +4,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { authStubState } from "./testAlias";
 import { clearRateLimitStoreForTests } from "../lib/rateLimit";
-import {
-  MAX_ONBOARDING_BODY_BYTES,
-  validateOnboardingPayload,
-} from "../lib/onboardingValidation";
+import { MAX_ONBOARDING_BODY_BYTES, validateOnboardingPayload } from "../lib/onboardingValidation";
 import {
   validateChatHistoryInput,
   validateKnownProgressIds,
@@ -99,7 +96,12 @@ test("validateOnboardingPayload validates valid, invalid, oversized, and extra-k
     locationQuery: "Indiranagar, Bengaluru",
     coords: { lat: 12.97, lng: 77.64 },
     householdProfile: { vulnerabilities: ["children"], commute: "metro", indoorSetup: "purifier" },
-    airQualityData: { usAqi: 132, pm25: 54.2, category: { label: "Sensitive" }, unexpectedField: "strip" },
+    airQualityData: {
+      usAqi: 132,
+      pm25: 54.2,
+      category: { label: "Sensitive" },
+      unexpectedField: "strip",
+    },
     aiPlan: { ...buildValidAiPlan(), injectedKey: "evil" },
     modelUsed: "gemini-3.8-flash",
     rawResponse: "ignored blob",
@@ -151,7 +153,10 @@ test("validateOnboardingPayload validates valid, invalid, oversized, and extra-k
 
 test("progress validators and chat history reject invalid types and filter unknown step IDs", () => {
   const allowedRoadmap = new Set(["now-1", "today-0"]);
-  const validProg = validateProgressBooleanMap({ "now-1": true, "unknown-step": true }, allowedRoadmap);
+  const validProg = validateProgressBooleanMap(
+    { "now-1": true, "unknown-step": true },
+    allowedRoadmap
+  );
   assert.equal(validProg.ok, true);
   if (validProg.ok) assert.deepEqual(validProg.value, { "now-1": true });
 
@@ -159,7 +164,10 @@ test("progress validators and chat history reject invalid types and filter unkno
   assert.equal(nonBool.ok, false);
 
   const allowedPacking = new Set(["N95 Masks"]);
-  const tripIds = validateKnownProgressIds(["N95 Masks", "Forged Item", "N95 Masks"], allowedPacking);
+  const tripIds = validateKnownProgressIds(
+    ["N95 Masks", "Forged Item", "N95 Masks"],
+    allowedPacking
+  );
   assert.equal(tripIds.ok, true);
   if (tripIds.ok) assert.deepEqual(tripIds.ids, ["N95 Masks"]);
 
@@ -189,7 +197,12 @@ test("POST /api/user/onboarding and /api/ai/chat enforce payload validation and 
   let savedUserDoc: Record<string, unknown> | null = null;
 
   const setStub = (id: string, exportsObj: unknown) => {
-    require.cache[id] = { id, filename: id, loaded: true, exports: exportsObj } as unknown as NodeModule;
+    require.cache[id] = {
+      id,
+      filename: id,
+      loaded: true,
+      exports: exportsObj,
+    } as unknown as NodeModule;
   };
   setStub(mongodbId, { __esModule: true, default: async () => ({}) });
   setStub(userId, {

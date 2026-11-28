@@ -77,9 +77,7 @@ export default function HourlyForecastChart({
         </div>
       ) : hourlyTimeline.length > 0 ? (
         (() => {
-          const values = hourlyTimeline.map((pt) =>
-            timelineMetric === "aqi" ? pt.aqi : pt.pm25
-          );
+          const values = hourlyTimeline.map((pt) => (timelineMetric === "aqi" ? pt.aqi : pt.pm25));
           const maxVal = Math.max(...values, timelineMetric === "aqi" ? 150 : 60);
           const minVal = Math.max(0, Math.min(...values) - maxVal * 0.15);
           const range = Math.max(1, maxVal - minVal);
@@ -143,13 +141,19 @@ export default function HourlyForecastChart({
                   >
                     {ptRisk.label}
                   </span>
-                  <span aria-hidden="true" className="text-on-surface-variant">•</span>
+                  <span aria-hidden="true" className="text-on-surface-variant">
+                    •
+                  </span>
                   <span className="font-semibold text-primary">AQI {activePoint.pt.aqi}</span>
-                  <span aria-hidden="true" className="text-on-surface-variant">•</span>
+                  <span aria-hidden="true" className="text-on-surface-variant">
+                    •
+                  </span>
                   <span className="text-on-surface-variant font-medium">
                     PM2.5: {activePoint.pt.pm25} µg/m³
                   </span>
-                  <span aria-hidden="true" className="text-on-surface-variant hidden sm:inline">•</span>
+                  <span aria-hidden="true" className="text-on-surface-variant hidden sm:inline">
+                    •
+                  </span>
                   <span className="text-on-surface-variant font-medium hidden sm:inline">
                     PM10: {activePoint.pt.pm10} µg/m³
                   </span>

@@ -25,10 +25,7 @@ test("checkRateLimit enforces window limit and resets after window expires", () 
 
 test("sanitizeTextField strips control chars and truncates to maxLength", () => {
   assert.equal(sanitizeTextField(null, 50, "Default"), "Default");
-  assert.equal(
-    sanitizeTextField("Delhi\n\r\tNCR\u0000", 100, "Default"),
-    "Delhi NCR"
-  );
+  assert.equal(sanitizeTextField("Delhi\n\r\tNCR\u0000", 100, "Default"), "Delhi NCR");
   assert.equal(sanitizeTextField("ABCDEFGHIJ", 5, "Default"), "ABCDE");
 });
 

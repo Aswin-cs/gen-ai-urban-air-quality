@@ -21,18 +21,13 @@ export default function AppError({
       className="min-h-screen bg-surface flex items-center justify-center p-6"
     >
       <div className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-3xl p-8 text-center shadow-sm space-y-4">
-        <span
-          aria-hidden="true"
-          className="material-symbols-outlined text-4xl text-error"
-        >
+        <span aria-hidden="true" className="material-symbols-outlined text-4xl text-error">
           error
         </span>
-        <h1 className="text-xl font-bold text-on-surface font-headline">
-          Something went wrong
-        </h1>
+        <h1 className="text-xl font-bold text-on-surface font-headline">Something went wrong</h1>
         <p className="text-sm text-on-surface-variant leading-relaxed">
-          We ran into an unexpected problem loading this page. Your saved profile
-          and plans are safe.
+          We ran into an unexpected problem loading this page. Your saved profile and plans are
+          safe.
         </p>
         <div className="flex items-center justify-center gap-3 pt-2">
           <button

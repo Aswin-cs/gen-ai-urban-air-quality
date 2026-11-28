@@ -8,10 +8,7 @@ const THEME_EVENT = "vayupulse-theme-change";
 function getPreferredTheme(): boolean {
   if (typeof window === "undefined") return false;
   const saved = localStorage.getItem(STORAGE_KEYS.theme);
-  return (
-    saved === "dark" ||
-    (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)
-  );
+  return saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
 }
 
 function subscribeTheme(callback: () => void) {
@@ -24,11 +21,7 @@ function subscribeTheme(callback: () => void) {
 }
 
 export function useTheme() {
-  const isDark = useSyncExternalStore(
-    subscribeTheme,
-    getPreferredTheme,
-    () => false
-  );
+  const isDark = useSyncExternalStore(subscribeTheme, getPreferredTheme, () => false);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);

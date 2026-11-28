@@ -119,7 +119,15 @@ test("POST /api/ai/plan/auto-update enforces auth, body validation, cooldown, Ge
   globalThis.fetch = (async () =>
     new Response(
       JSON.stringify({
-        current: { us_aqi: 140, pm2_5: 55, pm10: 90, nitrogen_dioxide: 25, ozone: 32, carbon_monoxide: 500, sulphur_dioxide: 10 },
+        current: {
+          us_aqi: 140,
+          pm2_5: 55,
+          pm10: 90,
+          nitrogen_dioxide: 25,
+          ozone: 32,
+          carbon_monoxide: 500,
+          sulphur_dioxide: 10,
+        },
         hourly: { time: ["2026-12-05T10:00"], us_aqi: [140], pm2_5: [55], ozone: [32] },
       }),
       { status: 200, headers: { "Content-Type": "application/json" } }
@@ -153,12 +161,20 @@ test("POST /api/ai/plan/auto-update enforces auth, body validation, cooldown, Ge
 
     // 3. Forced update inside 15-minute cooldown returns existing evaluation with updated=false & Retry-After without calling Gemini
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    harness.setLatestEval({ _id: "eval-1", updatedAt: fiveMinAgo, location: { name: "Delhi", lat: 28.61, lng: 77.2 } });
+    harness.setLatestEval({
+      _id: "eval-1",
+      updatedAt: fiveMinAgo,
+      location: { name: "Delhi", lat: 28.61, lng: 77.2 },
+    });
     harness.setUser({
       _id: "user-1",
       email: "autoupdate@vayupulse.local",
       defaultLocation: { name: "Delhi", lat: 28.61, lng: 77.2 },
-      latestAiEvaluation: { _id: "eval-1", updatedAt: fiveMinAgo, location: { name: "Delhi", lat: 28.61, lng: 77.2 } },
+      latestAiEvaluation: {
+        _id: "eval-1",
+        updatedAt: fiveMinAgo,
+        location: { name: "Delhi", lat: 28.61, lng: 77.2 },
+      },
     });
 
     const cooldownRes = await harness.POST(
@@ -179,13 +195,23 @@ test("POST /api/ai/plan/auto-update enforces auth, body validation, cooldown, Ge
     assert.equal(harness.getGeminiCalls(), 0);
 
     // 4. Forced update after cooldown expires calls Gemini and creates new evaluation
-    const twentyMinAgo = new Date(Date.now() - (PLAN_FORCE_COOLDOWN_MS + 5 * 60 * 1000)).toISOString();
-    harness.setLatestEval({ _id: "eval-1", updatedAt: twentyMinAgo, location: { name: "Delhi", lat: 28.61, lng: 77.2 } });
+    const twentyMinAgo = new Date(
+      Date.now() - (PLAN_FORCE_COOLDOWN_MS + 5 * 60 * 1000)
+    ).toISOString();
+    harness.setLatestEval({
+      _id: "eval-1",
+      updatedAt: twentyMinAgo,
+      location: { name: "Delhi", lat: 28.61, lng: 77.2 },
+    });
     harness.setUser({
       _id: "user-1",
       email: "autoupdate@vayupulse.local",
       defaultLocation: { name: "Delhi", lat: 28.61, lng: 77.2 },
-      latestAiEvaluation: { _id: "eval-1", updatedAt: twentyMinAgo, location: { name: "Delhi", lat: 28.61, lng: 77.2 } },
+      latestAiEvaluation: {
+        _id: "eval-1",
+        updatedAt: twentyMinAgo,
+        location: { name: "Delhi", lat: 28.61, lng: 77.2 },
+      },
     });
 
     const refreshedRes = await harness.POST(

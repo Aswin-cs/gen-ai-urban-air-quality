@@ -96,7 +96,9 @@ describe("Core Client Lib Utilities", () => {
       }
       return Promise.resolve(
         new Response(
-          JSON.stringify([{ place_id: 1, display_name: "Jaipur, India", lat: "26.9", lon: "75.7" }]),
+          JSON.stringify([
+            { place_id: 1, display_name: "Jaipur, India", lat: "26.9", lon: "75.7" },
+          ]),
           { status: 200 }
         )
       );
@@ -109,7 +111,9 @@ describe("Core Client Lib Utilities", () => {
     const rev = await reverseGeocodeOsm(26.9, 75.7);
     expect(rev).toBeTruthy();
 
-    globalThis.fetch = vi.fn().mockResolvedValue(new Response("err", { status: 500 })) as unknown as typeof fetch;
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response("err", { status: 500 })) as unknown as typeof fetch;
     expect(await searchOsmPlaces("x")).toEqual([]);
     expect(await reverseGeocodeOsm(0, 0)).toBeNull();
     expect(await fetchCurrentOpenMeteoAq(12.34, 56.78)).toBeNull();
@@ -154,17 +158,21 @@ describe("Core Client Lib Utilities", () => {
     await saveTripProgressApi({ tripPlanId: "t1", roadmapSteps: [], packingItems: [] });
     expect(globalThis.fetch).toHaveBeenCalledTimes(12);
 
-    globalThis.fetch = vi.fn().mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({ success: false, error: { code: "BAD_REQUEST", message: "Bad coords" } }),
-        { status: 400 }
-      )
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: false, error: { code: "BAD_REQUEST", message: "Bad coords" } }),
+          { status: 400 }
+        )
+      ) as unknown as typeof fetch;
     await expect(fetchUserStatus()).rejects.toThrow("Bad coords");
 
-    globalThis.fetch = vi.fn().mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: "Legacy fail" }), { status: 500 })
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "Legacy fail" }), { status: 500 })
+      ) as unknown as typeof fetch;
     await expect(fetchUserStatus()).rejects.toThrow("Legacy fail");
   });
 
@@ -188,25 +196,14 @@ describe("Core Client Lib Utilities", () => {
     ).toBe(true);
     expect(validateTripPlanRequest([], "2026-12-01", "2026-12-02").ok).toBe(false);
     expect(
-      validateTripPlanRequest(
-        [{ name: "Bad", lat: 120, lng: 75 }],
-        "2026-12-01",
-        "2026-12-02"
-      ).ok
+      validateTripPlanRequest([{ name: "Bad", lat: 120, lng: 75 }], "2026-12-01", "2026-12-02").ok
     ).toBe(false);
     expect(
-      validateTripPlanRequest(
-        [{ name: "Rev", lat: 26.9, lng: 75.7 }],
-        "2026-12-10",
-        "2026-12-02"
-      ).ok
+      validateTripPlanRequest([{ name: "Rev", lat: 26.9, lng: 75.7 }], "2026-12-10", "2026-12-02")
+        .ok
     ).toBe(false);
     expect(
-      validateTripPlanRequest(
-        [{ name: "Fmt", lat: 26.9, lng: 75.7 }],
-        "invalid",
-        "2026-12-02"
-      ).ok
+      validateTripPlanRequest([{ name: "Fmt", lat: 26.9, lng: 75.7 }], "invalid", "2026-12-02").ok
     ).toBe(false);
 
     expect(sanitizeBooleanMap({ ok: true, off: 0 })).toEqual({ ok: true, off: false });
@@ -219,10 +216,22 @@ describe("Core Client Lib Utilities", () => {
     expect(normalizeLanguage("unknown")).toBe("en");
     expect(sanitizeTextField(undefined, 20, "fallback")).toBe("fallback");
     expect(sanitizeTextField("  hello\nworld  ", 20, "fallback")).toBe("hello world");
-    expect(sanitizeChatHistory([{ sender: "user", text: "hi" }, { sender: "ai", text: "ok" }])).toContain("Resident: hi");
+    expect(
+      sanitizeChatHistory([
+        { sender: "user", text: "hi" },
+        { sender: "ai", text: "ok" },
+      ])
+    ).toContain("Resident: hi");
     expect(sanitizeChatHistory("not-array")).toBe("");
     expect(sanitizeHouseholdProfile("bad")).toBeUndefined();
-    expect(sanitizeHouseholdProfile({ vulnerabilities: ["children"], commute: "metro", indoorSetup: "purifier", windows: { morning: false, commute: true, evening: false } })).toBeTruthy();
+    expect(
+      sanitizeHouseholdProfile({
+        vulnerabilities: ["children"],
+        commute: "metro",
+        indoorSetup: "purifier",
+        windows: { morning: false, commute: true, evening: false },
+      })
+    ).toBeTruthy();
 
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});

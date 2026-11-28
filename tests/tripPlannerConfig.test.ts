@@ -43,16 +43,15 @@ test("TRIP_PLAN_RESPONSE_SCHEMA defines valid enums for risk levels and phases",
   const riskEnum = ["low", "moderate", "high", "severe"];
   const props = TRIP_PLAN_RESPONSE_SCHEMA.properties;
   assert.ok(props);
-  assert.deepEqual(
-    props.trip_summary?.properties?.overall_risk?.enum,
-    riskEnum
-  );
-  assert.deepEqual(
-    props.roadmap?.items?.properties?.phase?.enum,
-    ["before_trip", "during_trip", "after_trip"]
-  );
-  assert.deepEqual(
-    props.packing_list?.items?.properties?.priority?.enum,
-    ["must", "recommended", "optional"]
-  );
+  assert.deepEqual(props.trip_summary?.properties?.overall_risk?.enum, riskEnum);
+  assert.deepEqual(props.roadmap?.items?.properties?.phase?.enum, [
+    "before_trip",
+    "during_trip",
+    "after_trip",
+  ]);
+  assert.deepEqual(props.packing_list?.items?.properties?.priority?.enum, [
+    "must",
+    "recommended",
+    "optional",
+  ]);
 });

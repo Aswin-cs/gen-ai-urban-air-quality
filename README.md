@@ -6,29 +6,31 @@
 
 ## Problem Statement Alignment Check
 
-> *"Create a GenAI-powered assistant that helps families and communities navigate severe winter smog and urban air pollution. The application should suggest low-emission daily routines, indoor air quality hacks, and sustainable alternatives tailored to their location and lifestyle, while clearly explaining the direct impact of their choices."*
+> _"Create a GenAI-powered assistant that helps families and communities navigate severe winter smog and urban air pollution. The application should suggest low-emission daily routines, indoor air quality hacks, and sustainable alternatives tailored to their location and lifestyle, while clearly explaining the direct impact of their choices."_
 
-| Requirement | How VayuPulse Meets It | Implementation |
-| --- | --- | --- |
-| **GenAI-powered assistant** | Structured JSON daily & trip planning plus conversational Q&A powered by `@google/genai` with automatic multi-model free-tier fallback across Gemini 4 / 3 / 2.5 and Gemma 4 models. | `lib/gemini/client.ts`, `lib/gemini/generate.ts`, `lib/gemini/prompts.ts`, `lib/gemini/schemas.ts`, `app/api/ai/plan/route.ts`, `app/api/ai/chat/route.ts`, `app/api/ai/trip-plan/route.ts` |
-| **Navigate severe winter smog & urban air pollution** | Hyperlocal CPCB & Open-Meteo telemetry (`us_aqi`, `pm2_5`, `pm10`, `no2`, `ozone`, `co`, `so2`), 12-hour hourly AQI/PM2.5 timeline, inversion/smog risk alerts, safe outdoor windows, and automatic 6-hour background plan refresh. | `lib/airQuality.ts`, `lib/cpcb.ts`, `lib/autoUpdatePlan.ts`, `hooks/useAirQuality.ts`, `components/dashboard/HeroStatusBanner.tsx`, `components/dashboard/HourlyForecastChart.tsx` |
-| **Tailored to location & lifestyle (families & communities)** | Interactive `/onboarding` wizard using dynamic Leaflet + OpenStreetMap Nominatim search to pin exact locality coordinates, household vulnerability profiling, commute mode, indoor setup, and multilingual guidance across 6 languages (`en`, `hi`, `ta`, `te`, `ml`, `kn`). | `app/onboarding/page.tsx`, `app/onboarding/components/LocationStep.tsx`, `app/onboarding/components/LifestyleStep.tsx`, `app/onboarding/components/LeafletMap.tsx`, `hooks/useOnboardingForm.ts`, `models/User.ts` |
-| **Low-emission daily routines** | Time-blocked `daily_routine` (`morning`, `afternoon`, `evening`, `night`) with `instead_of` vs `do_this` guidance, `outdoor_window_review` (`keep` / `shift` / `cancel`), commute protection plans, and checkable `now / today / this_week / this_month` roadmaps saved in MongoDB. | `components/dashboard/DailyPlanTab.tsx`, `components/dashboard/RoadmapTab.tsx`, `hooks/usePlan.ts`, `lib/api.ts`, `lib/apiHandler.ts`, `app/api/ai/plan/progress/route.ts` |
-| **Indoor air quality hacks** | Dedicated `Family & Home` tab with `indoor_air_plan` tailored to HEPA purifier vs. natural ventilation homes, checkable indoor air actions, and ventilation window timing. | `components/dashboard/IndoorAirLabTab.tsx`, `models/AiEvaluation.ts` |
-| **Sustainable alternatives & direct impact of choices** | Dedicated `Swaps & Impact` tab with sustainable lifestyle swaps, conservative estimated exposure reduction badges (`estimated: true`), trip alternatives, and clear `"why_it_matters"` explanations for every action. | `components/dashboard/SwapsImpactTab.tsx`, `components/trip/TripDaysPanel.tsx`, `components/trip/TripRoadmapPacking.tsx`, `components/chat/ChatWidget.tsx` |
+| Requirement                                                   | How VayuPulse Meets It                                                                                                                                                                                                                                                              | Implementation                                                                                                                                                                                                     |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **GenAI-powered assistant**                                   | Structured JSON daily & trip planning plus conversational Q&A powered by `@google/genai` with automatic multi-model free-tier fallback across Gemini 4 / 3 / 2.5 and Gemma 4 models.                                                                                                | `lib/gemini/client.ts`, `lib/gemini/generate.ts`, `lib/gemini/prompts.ts`, `lib/gemini/schemas.ts`, `app/api/ai/plan/route.ts`, `app/api/ai/chat/route.ts`, `app/api/ai/trip-plan/route.ts`                        |
+| **Navigate severe winter smog & urban air pollution**         | Hyperlocal CPCB & Open-Meteo telemetry (`us_aqi`, `pm2_5`, `pm10`, `no2`, `ozone`, `co`, `so2`), 12-hour hourly AQI/PM2.5 timeline, inversion/smog risk alerts, safe outdoor windows, and automatic 6-hour background plan refresh.                                                 | `lib/airQuality.ts`, `lib/cpcb.ts`, `lib/autoUpdatePlan.ts`, `hooks/useAirQuality.ts`, `components/dashboard/HeroStatusBanner.tsx`, `components/dashboard/HourlyForecastChart.tsx`                                 |
+| **Tailored to location & lifestyle (families & communities)** | Interactive `/onboarding` wizard using dynamic Leaflet + OpenStreetMap Nominatim search to pin exact locality coordinates, household vulnerability profiling, commute mode, indoor setup, and multilingual guidance across 6 languages (`en`, `hi`, `ta`, `te`, `ml`, `kn`).        | `app/onboarding/page.tsx`, `app/onboarding/components/LocationStep.tsx`, `app/onboarding/components/LifestyleStep.tsx`, `app/onboarding/components/LeafletMap.tsx`, `hooks/useOnboardingForm.ts`, `models/User.ts` |
+| **Low-emission daily routines**                               | Time-blocked `daily_routine` (`morning`, `afternoon`, `evening`, `night`) with `instead_of` vs `do_this` guidance, `outdoor_window_review` (`keep` / `shift` / `cancel`), commute protection plans, and checkable `now / today / this_week / this_month` roadmaps saved in MongoDB. | `components/dashboard/DailyPlanTab.tsx`, `components/dashboard/RoadmapTab.tsx`, `hooks/usePlan.ts`, `lib/api.ts`, `lib/apiHandler.ts`, `app/api/ai/plan/progress/route.ts`                                         |
+| **Indoor air quality hacks**                                  | Dedicated `Family & Home` tab with `indoor_air_plan` tailored to HEPA purifier vs. natural ventilation homes, checkable indoor air actions, and ventilation window timing.                                                                                                          | `components/dashboard/IndoorAirLabTab.tsx`, `models/AiEvaluation.ts`                                                                                                                                               |
+| **Sustainable alternatives & direct impact of choices**       | Dedicated `Swaps & Impact` tab with sustainable lifestyle swaps, conservative estimated exposure reduction badges (`estimated: true`), trip alternatives, and clear `"why_it_matters"` explanations for every action.                                                               | `components/dashboard/SwapsImpactTab.tsx`, `components/trip/TripDaysPanel.tsx`, `components/trip/TripRoadmapPacking.tsx`, `components/chat/ChatWidget.tsx`                                                         |
 
 ---
 
 ## Key Features
 
 ### 1. Google OAuth Gate & Location Onboarding (`/onboarding`)
+
 - Protected routes (`/` and `/onboarding`) via NextAuth Google OAuth (`components/GoogleAuthGate.tsx`).
 - Interactive **Leaflet + OpenStreetMap** map with Nominatim place search, GPS geolocation, and draggable pin.
 - Live **CPCB / Open-Meteo Air Quality** fetch (`US AQI`, `European AQI`, `PM2.5`, `PM10`, `NO₂`, `O₃`, `CO`, `SO₂`) for the selected coordinates.
 - Household profile calibration: vulnerable groups, commute mode, indoor air setup, and routine outdoor windows.
 
 ### 2. Schema-Driven Dashboard (`/`)
-- **Daily Plan**: Current risk banner, *Do This Right Now* action card, *Safe Outdoor Window*, interactive **12-Hour Air Quality Timeline** (US AQI / PM2.5 toggle with screen-reader summary), and period-by-period routine cards.
+
+- **Daily Plan**: Current risk banner, _Do This Right Now_ action card, _Safe Outdoor Window_, interactive **12-Hour Air Quality Timeline** (US AQI / PM2.5 toggle with screen-reader summary), and period-by-period routine cards.
 - **Unified Risk & Live AQI Sync**: Consistent 4-tier risk badges (`Low Risk`, `Moderate Risk`, `High Risk`, `Severe Risk`) and live telemetry synchronized across the Hero Banner, Header, 12-Hour Timeline, and Chatbot (`getHeroRiskMeta`).
 - **Day / Night Mode**: Material Design 3 Light & Dark theme toggle in the top navbar (`components/ThemeToggle.tsx`) using `useSyncExternalStore` and `localStorage` persistence.
 - **Action Roadmap**: Filterable (`Now`, `Today`, `This Week`, `This Month`), keyboard-accessible checkable actions with **Save Progress** persistence to MongoDB.
@@ -38,6 +40,7 @@
 - **Responsive & Accessible**: Mobile/tablet slide-over navigation drawer, keyboard-accessible controls, and Web Audio API alert chimes (`lib/sound.ts`) when AI routes respond.
 
 ### 3. Dedicated Trip & Outdoor Planning Assist (`Planning Assist` Tab)
+
 - Multi-destination planner supporting **up to 3 destinations** searched via OpenStreetMap Nominatim or pinned on Leaflet, with live Open-Meteo air quality fetched per stop.
 - Accepts **Start Date**, **Start Time**, and **End Date** (up to 14 days), plus the user's saved household profile.
 - Generates a structured JSON trip plan (`/api/ai/trip-plan`) persisted in MongoDB (`models/TripPlan.ts`):
@@ -48,6 +51,7 @@
 - Supports **multiple saved trip plans** with **Add Trip Plan**, **Open / Close Window**, and **Delete Plan** actions.
 
 ### 4. VayuPulse AI Chatbot Widget
+
 - Expandable Material 3 chat drawer (`Compact` and `Expanded` view) with an auto-expanding `<textarea>` (`Enter` to send, `Shift+Enter` for newline) and drag-to-slide Assist Chips bar.
 - **Smart Plan Routing & Cover Screen**: Short-plan queries output directly in plain text, while multi-day trip requests prompt a one-click **Open Planning Assist Mode** button that opens the trip wizard inside the chat drawer.
 - **Image Upload (< 5 MB, 1 image at a time, JPG/PNG/WebP/GIF)** with AI-generated image detection before real-world air-quality/indoor hazard analysis.
@@ -77,7 +81,7 @@
   - `POST /api/ai/plan/progress` and `POST /api/ai/trip-plan/progress` enforce `32 KB` body caps, strict types (booleans/strings), and filter IDs against the user's persisted plan roadmap/checklist/packing items.
   - `POST /api/ai/chat` bounds message length (`<= 2000` chars), array length/size of `history` (`<= 50` entries, sanitized to single-line entries), and validates image uploads (`JPG`, `PNG`, `WebP`, `GIF` only, `< 5 MB`).
 - **Cron Endpoint Protection**: `GET /api/ai/plan/auto-update` requires `Authorization: Bearer <CRON_SECRET>` validated via constant-time `crypto.timingSafeEqual` (returning `503` when `CRON_SECRET` is unconfigured).
-- **Security Headers & CSP (`next.config.ts`)**: Disables `X-Powered-By` and sets `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `X-Permitted-Cross-Domain-Policies: none`, `X-DNS-Prefetch-Control: on`, and `Content-Security-Policy` (`default-src 'self'`, `base-uri 'self'`, `object-src 'none'`, `frame-ancestors 'self'`, `form-action 'self'`, OpenStreetMap & Google avatar `img-src`, Open-Meteo & Nominatim `connect-src`). *Tradeoff*: Next.js 16 `cacheComponents` and `partialPrefetching` pre-render static shells incompatible with per-request nonces, so `script-src`/`style-src` retain `'unsafe-inline'`, with `'unsafe-eval'` strictly limited to development.
+- **Security Headers & CSP (`next.config.ts`)**: Disables `X-Powered-By` and sets `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `X-Permitted-Cross-Domain-Policies: none`, `X-DNS-Prefetch-Control: on`, and `Content-Security-Policy` (`default-src 'self'`, `base-uri 'self'`, `object-src 'none'`, `frame-ancestors 'self'`, `form-action 'self'`, OpenStreetMap & Google avatar `img-src`, Open-Meteo & Nominatim `connect-src`). _Tradeoff_: Next.js 16 `cacheComponents` and `partialPrefetching` pre-render static shells incompatible with per-request nonces, so `script-src`/`style-src` retain `'unsafe-inline'`, with `'unsafe-eval'` strictly limited to development.
 - **Startup Env & Dependency Audit**: `validateProductionEnv()` (`lib/env.ts`, called from `lib/auth.ts`) logs clear missing-variable errors in production runtime while keeping builds clean (`NEXT_PHASE=phase-production-build`). Production dependencies (`npm audit --omit=dev`) report **0 vulnerabilities**.
 
 ---
@@ -188,12 +192,14 @@ npm run build                    # Next.js production build
 ## Getting Started
 
 ### 1. Prerequisites
+
 - Node.js `>=22` (see `.nvmrc`)
 - MongoDB connection URI
 - Google OAuth credentials (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`)
 - Google Gemini API key (`GEMINI_API_KEY` or `GOOGLE_API_KEY`)
 
 ### 2. Environment Variables
+
 Copy `.env.example` to `.env.local` and fill in your credentials (never commit `.env.local`). Generate random secrets for `NEXTAUTH_SECRET` and `CRON_SECRET` using `openssl rand -base64 32`:
 
 ```bash

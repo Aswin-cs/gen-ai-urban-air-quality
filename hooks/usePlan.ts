@@ -111,8 +111,7 @@ export function usePlan(authStatus: "loading" | "authenticated" | "unauthenticat
           const locObj = data.user.defaultLocation;
           const resolvedProfile: UserProfileState = {
             location: locObj?.name || "",
-            coords:
-              locObj?.lat && locObj?.lng ? { lat: locObj.lat, lng: locObj.lng } : undefined,
+            coords: locObj?.lat && locObj?.lng ? { lat: locObj.lat, lng: locObj.lng } : undefined,
             aqi: evalTel?.aqi,
             pollutants:
               evalTel?.pm25 != null

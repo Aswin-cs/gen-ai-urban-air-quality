@@ -84,7 +84,14 @@ export async function loadSavedTripContext(selectedTripPlanId: string | null, em
 - Plan Headline: ${dbTrip.plan?.trip_summary?.headline || ""}
 - CURRENT LIVE AIR QUALITY FOR PLACES IN THIS PLAN (just fetched):
 ${liveSummary}
-- Saved Plan Days Summary: ${((dbTrip.plan?.days || []) as Array<{ date?: string; place?: string; risk_level?: string; headline?: string }>)
+- Saved Plan Days Summary: ${(
+        (dbTrip.plan?.days || []) as Array<{
+          date?: string;
+          place?: string;
+          risk_level?: string;
+          headline?: string;
+        }>
+      )
         .map((d) => `${d.date} (${d.place}): ${d.risk_level} risk - ${d.headline}`)
         .join(" | ")}
 - Answer the user's question in clear plain text grounded in BOTH the saved trip plan details above and the freshly fetched CURRENT LIVE AIR QUALITY values for each destination.`;

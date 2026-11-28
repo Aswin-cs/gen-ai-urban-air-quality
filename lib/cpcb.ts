@@ -118,7 +118,13 @@ export async function fetchNearestCpcbAq(
     const avg = Number(rec.avg_value);
     const pid = (rec.pollutant_id || "").trim().toUpperCase();
     const stationName = (rec.station || "").trim();
-    if (!stationName || !Number.isFinite(sLat) || !Number.isFinite(sLng) || !Number.isFinite(avg) || avg <= 0) {
+    if (
+      !stationName ||
+      !Number.isFinite(sLat) ||
+      !Number.isFinite(sLng) ||
+      !Number.isFinite(avg) ||
+      avg <= 0
+    ) {
       continue;
     }
 

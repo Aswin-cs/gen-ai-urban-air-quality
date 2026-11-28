@@ -204,11 +204,7 @@ export default function TripPlanSection({
         onClose={onClose}
       />
 
-      <TripDaysPanel
-        plan={plan}
-        selectedDayIdx={safeDayIdx}
-        onSelectDay={setSelectedDayIdx}
-      />
+      <TripDaysPanel plan={plan} selectedDayIdx={safeDayIdx} onSelectDay={setSelectedDayIdx} />
 
       <TripRoadmapPacking
         plan={plan}

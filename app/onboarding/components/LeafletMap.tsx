@@ -88,8 +88,7 @@ export default function LeafletMap({
       // Add OpenStreetMap tile layer
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
 
       // Add small custom zoom control on top right
@@ -98,7 +97,9 @@ export default function LeafletMap({
       // Add custom OpenStreetMap attribution on bottom left
       L.control
         .attribution({ position: "bottomleft", prefix: false })
-        .addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>')
+        .addAttribution(
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        )
         .addTo(map);
 
       const sensorIcon = createSensorIcon(L, initialStation);

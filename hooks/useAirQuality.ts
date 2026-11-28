@@ -45,9 +45,7 @@ export function useAirQuality(
         typeof current.pm25 === "number" && typeof (current as { time?: string }).time === "string"
           ? ((current as { time?: string }).time as string).slice(0, 13)
           : "";
-      let startIdx = currentIsoPrefix
-        ? times.findIndex((t) => t.startsWith(currentIsoPrefix))
-        : -1;
+      let startIdx = currentIsoPrefix ? times.findIndex((t) => t.startsWith(currentIsoPrefix)) : -1;
       if (startIdx < 0) {
         const nowMs = Date.now() - 30 * 60 * 1000;
         startIdx = times.findIndex((t) => new Date(t).getTime() >= nowMs);
@@ -60,17 +58,13 @@ export function useAirQuality(
         const t = times[idx];
         const isNow = idx === startIdx;
         const d = new Date(t);
-        const label = isNow
-          ? "Now"
-          : d.toLocaleTimeString([], { hour: "numeric", hour12: true });
+        const label = isNow ? "Now" : d.toLocaleTimeString([], { hour: "numeric", hour12: true });
 
         points.push({
           time: t,
           label,
           aqi:
-            isNow && current.usAqi != null
-              ? Math.round(current.usAqi)
-              : Math.round(aqis[idx] ?? 0),
+            isNow && current.usAqi != null ? Math.round(current.usAqi) : Math.round(aqis[idx] ?? 0),
           pm25:
             isNow && current.pm25 != null
               ? Number(Number(current.pm25).toFixed(1))
@@ -84,19 +78,14 @@ export function useAirQuality(
       }
 
       const nowPoint = points[0];
-      const syncedAqi =
-        current.usAqi != null ? Math.round(current.usAqi) : nowPoint?.aqi;
+      const syncedAqi = current.usAqi != null ? Math.round(current.usAqi) : nowPoint?.aqi;
       if (syncedAqi != null) {
         liveTelemetrySyncedRef.current = true;
         onSyncRef.current((prev) => {
           const pollutants: Pollutants = {
             ...prev.pollutants,
-            pm25: Number(
-              (current.pm25 ?? nowPoint?.pm25 ?? prev.pollutants?.pm25 ?? 0).toFixed(1)
-            ),
-            pm10: Number(
-              (current.pm10 ?? nowPoint?.pm10 ?? prev.pollutants?.pm10 ?? 0).toFixed(1)
-            ),
+            pm25: Number((current.pm25 ?? nowPoint?.pm25 ?? prev.pollutants?.pm25 ?? 0).toFixed(1)),
+            pm10: Number((current.pm10 ?? nowPoint?.pm10 ?? prev.pollutants?.pm10 ?? 0).toFixed(1)),
             no2: Number((current.no2 ?? prev.pollutants?.no2 ?? 0).toFixed(1)),
           };
           const nextProfile = { ...prev, aqi: syncedAqi, pollutants };

@@ -48,10 +48,7 @@ export function checkRateLimit(
 
   if (recent.length >= limit) {
     const oldestInWindow = recent[0] ?? now;
-    const retryAfterSeconds = Math.max(
-      1,
-      Math.ceil((oldestInWindow + windowMs - now) / 1000)
-    );
+    const retryAfterSeconds = Math.max(1, Math.ceil((oldestInWindow + windowMs - now) / 1000));
     rateLimitStore.set(key, { timestamps: recent });
     return { allowed: false, remaining: 0, retryAfterSeconds };
   }

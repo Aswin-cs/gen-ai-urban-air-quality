@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Activity, ArrowRight, CheckCircle2, MapPin, RotateCcw, Sparkles, User } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  CheckCircle2,
+  MapPin,
+  RotateCcw,
+  Sparkles,
+  User,
+} from "lucide-react";
 
 interface OnboardingProfileActiveProps {
   email?: string | null;
@@ -58,10 +66,8 @@ export default function OnboardingProfileActive({
           <Activity className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
           <span className="capitalize">
             Household:{" "}
-            <strong className="text-on-surface">
-              {vulnerabilities.join(", ") || "Adult"}
-            </strong>{" "}
-            • <strong className="text-on-surface">{commute.replace("_", " ")}</strong>
+            <strong className="text-on-surface">{vulnerabilities.join(", ") || "Adult"}</strong> •{" "}
+            <strong className="text-on-surface">{commute.replace("_", " ")}</strong>
           </span>
         </div>
       </div>

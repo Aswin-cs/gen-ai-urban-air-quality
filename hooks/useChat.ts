@@ -180,8 +180,7 @@ export function useChat(params: {
           pollutants: userProfile.pollutants,
           householdProfile: userProfile.householdProfile,
           safeOutdoorWindow: (aiPlan?.safeOutdoorWindow || aiPlan?.safe_outdoor_window) as
-            | AirPlan["safeOutdoorWindow"]
-            | undefined,
+            AirPlan["safeOutdoorWindow"] | undefined,
         });
 
         playAiResponseSound();

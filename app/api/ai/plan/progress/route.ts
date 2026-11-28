@@ -61,11 +61,7 @@ export const POST = withAuthApiHandler(
     }
 
     if (!evalDoc) {
-      return errorResponse(
-        "NOT_FOUND",
-        "No active AI evaluation found to save progress.",
-        404
-      );
+      return errorResponse("NOT_FOUND", "No active AI evaluation found to save progress.", 404);
     }
 
     const plan = evalDoc.aiPlan as

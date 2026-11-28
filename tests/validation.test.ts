@@ -41,19 +41,23 @@ test("getPeriodName maps 24-hour clock to morning, afternoon, evening, night", (
 test("validateTripPlanRequest rejects invalid dates, reversed ranges, and bad coordinates", () => {
   assert.equal(validateTripPlanRequest([], "2026-12-05", "2026-12-06").ok, false);
   assert.equal(
-    validateTripPlanRequest([{ name: "Delhi", lat: 28.6, lng: 77.2 }], "2026-12-10", "2026-12-05").ok,
+    validateTripPlanRequest([{ name: "Delhi", lat: 28.6, lng: 77.2 }], "2026-12-10", "2026-12-05")
+      .ok,
     false
   );
   assert.equal(
-    validateTripPlanRequest([{ name: "Delhi", lat: 28.6, lng: 77.2 }], "12/05/2026", "2026-12-06").ok,
+    validateTripPlanRequest([{ name: "Delhi", lat: 28.6, lng: 77.2 }], "12/05/2026", "2026-12-06")
+      .ok,
     false
   );
   assert.equal(
-    validateTripPlanRequest([{ name: "BadLat", lat: 95, lng: 77.2 }], "2026-12-05", "2026-12-06").ok,
+    validateTripPlanRequest([{ name: "BadLat", lat: 95, lng: 77.2 }], "2026-12-05", "2026-12-06")
+      .ok,
     false
   );
   assert.equal(
-    validateTripPlanRequest([{ name: "BadLng", lat: 28.6, lng: -200 }], "2026-12-05", "2026-12-06").ok,
+    validateTripPlanRequest([{ name: "BadLng", lat: 28.6, lng: -200 }], "2026-12-05", "2026-12-06")
+      .ok,
     false
   );
 
@@ -79,7 +83,9 @@ test("sanitizeBooleanMap blocks prototype pollution, non-objects, and caps at 10
   assert.equal(sanitizeBooleanMap(["a"]), null);
   assert.equal(sanitizeBooleanMap("string"), null);
 
-  const malicious = JSON.parse('{"__proto__": {"polluted": true}, "constructor": true, "step-1": 1, "step-2": 0}');
+  const malicious = JSON.parse(
+    '{"__proto__": {"polluted": true}, "constructor": true, "step-1": 1, "step-2": 0}'
+  );
   const cleaned = sanitizeBooleanMap(malicious);
   assert.ok(cleaned);
   assert.equal(cleaned["step-1"], true);

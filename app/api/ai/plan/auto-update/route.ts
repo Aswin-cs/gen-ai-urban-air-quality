@@ -15,11 +15,7 @@ function verifyCronBearerToken(req: Request): NextResponse | null {
   const authHeader = req.headers.get("authorization") || "";
   const prefix = "Bearer ";
   if (!authHeader.startsWith(prefix)) {
-    return errorResponse(
-      "UNAUTHORIZED",
-      "Unauthorized. Valid cron bearer token required.",
-      401
-    );
+    return errorResponse("UNAUTHORIZED", "Unauthorized. Valid cron bearer token required.", 401);
   }
   const provided = Buffer.from(authHeader.slice(prefix.length), "utf8");
   const expected = Buffer.from(secret, "utf8");

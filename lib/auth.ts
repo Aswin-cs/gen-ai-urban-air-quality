@@ -103,7 +103,5 @@ export const authOptions: NextAuthOptions = {
   },
   secret:
     process.env.NEXTAUTH_SECRET ||
-    (process.env.NODE_ENV !== "production"
-      ? "vayupulse-dev-only-nextauth-secret"
-      : undefined),
+    (process.env.NODE_ENV !== "production" ? "vayupulse-dev-only-nextauth-secret" : undefined),
 };

@@ -1,9 +1,11 @@
 # VayuPulse Architecture
 
 ## Overview
+
 VayuPulse is a Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4 air-quality health assistant that combines real-time Indian CPCB / Open-Meteo telemetry with Google Gemini structured planning and MongoDB persistence.
 
 ## Directory Structure
+
 - `app/`: App Router pages (`/`, `/onboarding`, `/auth-check`), error boundaries (`error.tsx`, `global-error.tsx`, `not-found.tsx`), and REST API route handlers (`app/api/**`).
 - `components/`: Reusable UI modules organized by feature:
   - `components/dashboard/`: `DashboardSidebar.tsx`, `DashboardHeader.tsx`, `HeroStatusBanner.tsx`, `HourlyForecastChart.tsx`, `PlanningAssistTab.tsx`, `DailyPlanTab.tsx`, `RoadmapTab.tsx`, `IndoorAirLabTab.tsx`, `SwapsImpactTab.tsx`, `OnboardingLockScreen.tsx`.
@@ -24,6 +26,7 @@ VayuPulse is a Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4 air
 - `tests/`: Node.js built-in test runner suite (`npm test`, `npm run test:coverage`).
 
 ## Key Data Flows
+
 1. **Authentication & Onboarding Gate:** NextAuth (Google OAuth + JWT) checks `User` and `AiEvaluation` in MongoDB via `/api/user/status`. Users without an active `AiEvaluation` are routed to `/onboarding` and locked out of `/`.
 2. **Telemetry Calibration:** `/api/air-quality` and `lib/autoUpdatePlan.ts` query CPCB (`data.gov.in` resource `3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69`) and Open-Meteo in parallel, preferring CPCB ground readings when a station is within 35 km.
 3. **AI Plan & Chat Generation:** Authenticated requests pass through `withAuthApiHandler` (session check + sliding-window rate limit + safe 5xx error masking), validate inputs (`lib/validation.ts`), and invoke `generateWithGeminiFallback` across the configured Gemini/Gemma model chain.

@@ -3,11 +3,7 @@
 import type { RefObject } from "react";
 import dynamic from "next/dynamic";
 import { ArrowRight, Loader2, MapPin, Plus, Search, X } from "lucide-react";
-import {
-  formatOsmPlaceShortName,
-  getAqiMeta,
-  type OsmSearchResult,
-} from "@/lib/airQuality";
+import { formatOsmPlaceShortName, getAqiMeta, type OsmSearchResult } from "@/lib/airQuality";
 import type { TripDestination } from "@/components/PlanningAssistWizard";
 
 const LeafletMap = dynamic(() => import("@/app/onboarding/components/LeafletMap"), {
@@ -64,8 +60,7 @@ export default function TripDestinationStep({
   onNextStep,
 }: TripDestinationStepProps) {
   const matchedDest = destinations.find(
-    (d) =>
-      Math.abs(d.lat - mapCenter.lat) < 0.002 && Math.abs(d.lng - mapCenter.lng) < 0.002
+    (d) => Math.abs(d.lat - mapCenter.lat) < 0.002 && Math.abs(d.lng - mapCenter.lng) < 0.002
   );
   const pm25Display =
     matchedDest?.pm25 !== undefined ? `${matchedDest.pm25} µg/m³` : "Tap map or search";
@@ -94,7 +89,10 @@ export default function TripDestinationStep({
             className="flex-1 min-w-0 bg-transparent text-xs text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:rounded placeholder:text-on-surface-variant disabled:cursor-not-allowed"
           />
           {isSearching && (
-            <Loader2 className="w-3.5 h-3.5 text-primary animate-spin shrink-0" aria-hidden="true" />
+            <Loader2
+              className="w-3.5 h-3.5 text-primary animate-spin shrink-0"
+              aria-hidden="true"
+            />
           )}
           {searchQuery && (
             <button

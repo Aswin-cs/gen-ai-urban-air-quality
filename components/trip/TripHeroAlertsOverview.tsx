@@ -163,7 +163,9 @@ export default function TripHeroAlertsOverview({
                     </div>
                     <div className="flex flex-col gap-1 flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${cardTheme.badge}`}>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${cardTheme.badge}`}
+                        >
                           {alert.severity}
                         </span>
                         <span className={`text-xs font-semibold ${cardTheme.dateText}`}>
@@ -175,7 +177,9 @@ export default function TripHeroAlertsOverview({
                       </p>
                     </div>
                   </div>
-                  <div className={`px-3.5 py-2.5 rounded-2xl border text-xs text-on-surface-variant leading-relaxed ${cardTheme.actionBox}`}>
+                  <div
+                    className={`px-3.5 py-2.5 rounded-2xl border text-xs text-on-surface-variant leading-relaxed ${cardTheme.actionBox}`}
+                  >
                     <strong className="font-semibold text-on-surface">Action: </strong>
                     {alert.action}
                   </div>
@@ -212,14 +216,17 @@ export default function TripHeroAlertsOverview({
                         {p.place}
                       </span>
                     </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold border shrink-0 ${badge.bg} ${badge.text} ${badge.border}`}>
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-bold border shrink-0 ${badge.bg} ${badge.text} ${badge.border}`}
+                    >
                       {badge.shortLabel}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap gap-1.5 text-xs">
                     <span className="px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant">
-                      Concern: <strong className="uppercase text-on-surface">{p.main_concern}</strong>
+                      Concern:{" "}
+                      <strong className="uppercase text-on-surface">{p.main_concern}</strong>
                     </span>
                     <span className="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-medium">
                       Best: <strong>{formatShortDate(p.best_day)}</strong>

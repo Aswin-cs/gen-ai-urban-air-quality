@@ -173,7 +173,9 @@ describe("Dashboard Components & Accessibility", () => {
 
   it("OnboardingLockScreen renders setup link and passes axe", async () => {
     const { container } = render(<OnboardingLockScreen />);
-    expect(screen.getByRole("heading", { name: /Complete the Onboarding Setup/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /Complete the Onboarding Setup/i })
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Go to Onboarding Setup/i })).toHaveAttribute(
       "href",
       "/onboarding"
@@ -273,7 +275,11 @@ describe("Dashboard Components & Accessibility", () => {
         userProfile={{ location: "Rohini, Delhi" }}
         session={{
           expires: "2026-12-31",
-          user: { name: "Asha", email: "asha@example.com", image: "https://lh3.googleusercontent.com/a/avatar" },
+          user: {
+            name: "Asha",
+            email: "asha@example.com",
+            image: "https://lh3.googleusercontent.com/a/avatar",
+          },
         }}
       />
     );
@@ -356,7 +362,14 @@ describe("Dashboard Components & Accessibility", () => {
             { usual_activity: "Dawn sprint", verdict: "cancel", suggestion: "Stay indoors" },
           ],
           daily_routine: [
-            { period: "afternoon", time_range: "12:00 - 16:00", risk_level: "moderate", instead_of: "", do_this: "Short walk", why_it_matters: "" } as NonNullable<AirPlan["daily_routine"]>[number],
+            {
+              period: "afternoon",
+              time_range: "12:00 - 16:00",
+              risk_level: "moderate",
+              instead_of: "",
+              do_this: "Short walk",
+              why_it_matters: "",
+            } as NonNullable<AirPlan["daily_routine"]>[number],
             { ...SAMPLE_PLAN.daily_routine![0], period: "evening", risk_level: "severe" },
             { ...SAMPLE_PLAN.daily_routine![0], period: "night", risk_level: "low" },
           ],
@@ -381,7 +394,12 @@ describe("Dashboard Components & Accessibility", () => {
         aiPlan={{
           status: SAMPLE_PLAN.status,
           do_this_now: SAMPLE_PLAN.do_this_now,
-          safeOutdoorWindow: { startTime: "14:00", endTime: "16:30", lowestEstimatedPm25: 48, reasoning: "Afternoon sun" },
+          safeOutdoorWindow: {
+            startTime: "14:00",
+            endTime: "16:30",
+            lowestEstimatedPm25: 48,
+            reasoning: "Afternoon sun",
+          },
           data_confidence: "medium",
         }}
         locationName={undefined}
@@ -414,19 +432,52 @@ describe("Dashboard Components & Accessibility", () => {
               phase: "today",
               title: "Afternoon Routine",
               goal: "Ventilate safely",
-              steps: [{ id: "", action: "Air bedrooms", when: "15:00", who: "Family", why: "Lower CO2", impact_badge: "", effort: "easy", cost: "free" }],
+              steps: [
+                {
+                  id: "",
+                  action: "Air bedrooms",
+                  when: "15:00",
+                  who: "Family",
+                  why: "Lower CO2",
+                  impact_badge: "",
+                  effort: "easy",
+                  cost: "free",
+                },
+              ],
             },
             {
               phase: "this_week",
               title: "Weekly Prep",
               goal: "Stock filters",
-              steps: [{ id: "step-w", action: "Check HEPA indicator", when: "Weekend", who: "Home", why: "Maintain CADR", impact_badge: "", effort: "easy", cost: "low" }],
+              steps: [
+                {
+                  id: "step-w",
+                  action: "Check HEPA indicator",
+                  when: "Weekend",
+                  who: "Home",
+                  why: "Maintain CADR",
+                  impact_badge: "",
+                  effort: "easy",
+                  cost: "low",
+                },
+              ],
             },
             {
               phase: "this_month",
               title: "Monthly Check",
               goal: "Seal gaps",
-              steps: [{ id: "step-m", action: "Inspect door weatherstrips", when: "Month end", who: "Home", why: "Block infiltration", impact_badge: "", effort: "medium", cost: "low" }],
+              steps: [
+                {
+                  id: "step-m",
+                  action: "Inspect door weatherstrips",
+                  when: "Month end",
+                  who: "Home",
+                  why: "Block infiltration",
+                  impact_badge: "",
+                  effort: "medium",
+                  cost: "low",
+                },
+              ],
             },
           ],
         }}
@@ -507,11 +558,7 @@ describe("Dashboard Components & Accessibility", () => {
 
     const onCopy = vi.fn();
     const { container: c4, rerender: r4 } = render(
-      <SwapsImpactTab
-        aiPlan={SAMPLE_PLAN}
-        copiedNotice={false}
-        onCopyCommunityNote={onCopy}
-      />
+      <SwapsImpactTab aiPlan={SAMPLE_PLAN} copiedNotice={false} onCopyCommunityNote={onCopy} />
     );
     fireEvent.click(screen.getByRole("button", { name: /Copy Community Note/i }));
     expect(onCopy).toHaveBeenCalled();

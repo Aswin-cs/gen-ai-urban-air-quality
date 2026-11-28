@@ -148,9 +148,15 @@ export default function TripRoadmapPacking({
                           }`}
                         >
                           {done ? (
-                            <CheckCircle2 className="w-4 h-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
+                            <CheckCircle2
+                              className="w-4 h-4 text-secondary shrink-0 mt-0.5"
+                              aria-hidden="true"
+                            />
                           ) : (
-                            <Circle className="w-4 h-4 text-on-surface-variant shrink-0 mt-0.5" aria-hidden="true" />
+                            <Circle
+                              className="w-4 h-4 text-on-surface-variant shrink-0 mt-0.5"
+                              aria-hidden="true"
+                            />
                           )}
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -165,10 +171,16 @@ export default function TripRoadmapPacking({
                                 {s.impact_badge}
                               </span>
                             </div>
-                            <p className="text-xs text-on-surface-variant mt-1 leading-snug">{s.why}</p>
+                            <p className="text-xs text-on-surface-variant mt-1 leading-snug">
+                              {s.why}
+                            </p>
                             <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs text-on-surface-variant">
-                              <span className="px-2 py-0.5 rounded-md bg-surface-container">{s.when}</span>
-                              <span className="px-2 py-0.5 rounded-md bg-surface-container">{s.who}</span>
+                              <span className="px-2 py-0.5 rounded-md bg-surface-container">
+                                {s.when}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-md bg-surface-container">
+                                {s.who}
+                              </span>
                               <span className="px-2 py-0.5 rounded-md bg-surface-container capitalize">
                                 {s.effort} effort
                               </span>
@@ -218,9 +230,15 @@ export default function TripRoadmapPacking({
                   }`}
                 >
                   {checked ? (
-                    <CheckCircle2 className="w-4 h-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
+                    <CheckCircle2
+                      className="w-4 h-4 text-secondary shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Circle className="w-4 h-4 text-on-surface-variant shrink-0 mt-0.5" aria-hidden="true" />
+                    <Circle
+                      className="w-4 h-4 text-on-surface-variant shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1.5">
@@ -243,7 +261,9 @@ export default function TripRoadmapPacking({
                         {pkg.priority}
                       </span>
                     </div>
-                    <p className="text-xs text-on-surface-variant mt-0.5 leading-snug">{pkg.reason}</p>
+                    <p className="text-xs text-on-surface-variant mt-0.5 leading-snug">
+                      {pkg.reason}
+                    </p>
                   </div>
                 </button>
               );

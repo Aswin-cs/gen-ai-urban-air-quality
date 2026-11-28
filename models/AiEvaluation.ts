@@ -228,7 +228,6 @@ const AiEvaluationSchema: Schema<IAiEvaluation> = new Schema(
 
 // Prevent model recompilation during Next.js hot reload
 const AiEvaluation: Model<IAiEvaluation> =
-  mongoose.models.AiEvaluation ||
-  mongoose.model<IAiEvaluation>("AiEvaluation", AiEvaluationSchema);
+  mongoose.models.AiEvaluation || mongoose.model<IAiEvaluation>("AiEvaluation", AiEvaluationSchema);
 
 export default AiEvaluation;

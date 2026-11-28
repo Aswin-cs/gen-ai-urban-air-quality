@@ -27,18 +27,16 @@ export const GET = withPublicApiHandler(
       lng < -180 ||
       lng > 180
     ) {
-      return errorResponse(
-        "BAD_REQUEST",
-        "Valid lat and lng query parameters are required.",
-        400
-      );
+      return errorResponse("BAD_REQUEST", "Valid lat and lng query parameters are required.", 400);
     }
 
     const openMeteoUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=us_aqi,european_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone&hourly=pm2_5,pm10,us_aqi&forecast_days=2&timezone=auto`;
 
     const [cpcb, omRes] = await Promise.all([
       fetchNearestCpcbAq(lat, lng).catch(() => null),
-      fetch(openMeteoUrl, { cache: "no-store", signal: AbortSignal.timeout(8000) }).catch(() => null),
+      fetch(openMeteoUrl, { cache: "no-store", signal: AbortSignal.timeout(8000) }).catch(
+        () => null
+      ),
     ]);
 
     let omData: Record<string, unknown> | null = null;
@@ -59,11 +57,7 @@ export const GET = withPublicApiHandler(
     };
 
     if (!cpcb && !omData) {
-      return errorResponse(
-        "UPSTREAM_ERROR",
-        "Unable to fetch air quality telemetry.",
-        502
-      );
+      return errorResponse("UPSTREAM_ERROR", "Unable to fetch air quality telemetry.", 502);
     }
 
     const resolvedAqi = cpcb?.aqi ?? Math.round(Number(omCurrent.us_aqi ?? 100));

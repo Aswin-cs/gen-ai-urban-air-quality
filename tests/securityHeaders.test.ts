@@ -45,5 +45,8 @@ test("next.config.ts configures Content-Security-Policy and baseline security he
   assert.ok(!prodCsp.includes("'unsafe-eval'"), "Production CSP must not allow unsafe-eval");
 
   const devCsp = buildContentSecurityPolicy(true);
-  assert.ok(devCsp.includes("'unsafe-eval'"), "Dev CSP includes unsafe-eval for React dev stacktraces");
+  assert.ok(
+    devCsp.includes("'unsafe-eval'"),
+    "Dev CSP includes unsafe-eval for React dev stacktraces"
+  );
 });

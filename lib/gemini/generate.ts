@@ -78,8 +78,7 @@ export async function generateWithGeminiFallback<T = Record<string, unknown>>(
   }
 
   const responseMimeType =
-    params.responseMimeType ||
-    (responseSchema ? "application/json" : "text/plain");
+    params.responseMimeType || (responseSchema ? "application/json" : "text/plain");
 
   const config: Record<string, unknown> = {
     systemInstruction,

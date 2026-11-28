@@ -47,7 +47,15 @@ export const TRIP_PLAN_RESPONSE_SCHEMA: Schema = {
   properties: {
     trip_summary: {
       type: Type.OBJECT,
-      required: ["title", "start", "end", "duration_days", "overall_risk", "headline", "top_advice"],
+      required: [
+        "title",
+        "start",
+        "end",
+        "duration_days",
+        "overall_risk",
+        "headline",
+        "top_advice",
+      ],
       properties: {
         title: { type: Type.STRING },
         start: { type: Type.STRING },

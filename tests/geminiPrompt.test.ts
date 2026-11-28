@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  AIR_PLAN_RESPONSE_SCHEMA,
-  buildVayuPulsePrompt,
-} from "../lib/gemini";
+import { AIR_PLAN_RESPONSE_SCHEMA, buildVayuPulsePrompt } from "../lib/gemini";
 
 test("buildVayuPulsePrompt normalizes household vulnerabilities, setup, and custom windows", () => {
   const prompt = buildVayuPulsePrompt({
@@ -31,9 +28,7 @@ test("buildVayuPulsePrompt normalizes household vulnerabilities, setup, and cust
     "senior_citizens",
     "asthma_respiratory",
   ]);
-  assert.ok(
-    parsed.household_profile.typical_outdoor_windows.includes("Afternoon school pickup")
-  );
+  assert.ok(parsed.household_profile.typical_outdoor_windows.includes("Afternoon school pickup"));
   assert.equal(parsed.custom_question, "Is a 20-minute evening walk okay?");
 });
 

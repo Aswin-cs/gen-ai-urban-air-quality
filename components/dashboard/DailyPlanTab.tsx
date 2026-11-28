@@ -50,7 +50,10 @@ export default function DailyPlanTab({
           <div className="p-5 rounded-2xl bg-secondary-container/30 border border-secondary/25 flex flex-col gap-3">
             <div className="flex items-center gap-4 flex-wrap">
               <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="material-symbols-outlined text-secondary text-3xl">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-secondary text-3xl"
+                >
                   schedule
                 </span>
                 <span className="text-2xl font-bold text-secondary font-headline">
@@ -251,7 +254,10 @@ export default function DailyPlanTab({
 
               {routine.impact?.badge && (
                 <div className="mt-4 p-2.5 rounded-2xl bg-surface-container flex items-center gap-2">
-                  <span aria-hidden="true" className="material-symbols-outlined text-primary text-base shrink-0">
+                  <span
+                    aria-hidden="true"
+                    className="material-symbols-outlined text-primary text-base shrink-0"
+                  >
                     insights
                   </span>
                   <span className="text-xs font-semibold text-on-surface">
@@ -269,7 +275,10 @@ export default function DailyPlanTab({
 
       {aiPlan?.safety_note && (
         <div className="p-4 rounded-2xl bg-error-container/40 border border-error/20 flex items-start gap-3 text-xs text-on-surface">
-          <span aria-hidden="true" className="material-symbols-outlined text-error text-xl shrink-0">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-error text-xl shrink-0"
+          >
             medical_services
           </span>
           <p className="leading-relaxed">{aiPlan.safety_note}</p>

@@ -38,9 +38,14 @@ export default function DashboardPage() {
     chat.dispatch({ type: "SET_SHOW_WIZARD", show: false });
     chat.dispatch({ type: "SET_ADDING_TRIP", adding: false });
     ui.setActiveTab("planning-assist");
-    setTimeout(() => tripSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+    setTimeout(
+      () => tripSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      100
+    );
 
-    const placesLabel = tripPayload.destinations.map((d) => `${d.name} (AQI ${d.usAqi})`).join(", ");
+    const placesLabel = tripPayload.destinations
+      .map((d) => `${d.name} (AQI ${d.usAqi})`)
+      .join(", ");
     if (fromChat) {
       chat.dispatch({
         type: "APPEND_MESSAGE",
@@ -99,7 +104,9 @@ export default function DashboardPage() {
         onToggleUserMenu={() => ui.setUserMenuOpen((prev) => !prev)}
         onCloseUserMenu={() => ui.setUserMenuOpen(false)}
         isRecalibrating={plan.isRecalibrating}
-        onRecalibrate={() => void plan.handleRecalibratePlan(aq.hourlyTimeline, aq.fetch12HrTimeline)}
+        onRecalibrate={() =>
+          void plan.handleRecalibratePlan(aq.hourlyTimeline, aq.fetch12HrTimeline)
+        }
         userProfile={plan.userProfile}
         session={session}
       />
@@ -116,10 +123,16 @@ export default function DashboardPage() {
             void plan.handleRecalibratePlan(aq.hourlyTimeline, aq.fetch12HrTimeline, nextLang);
           }}
           isRecalibrating={plan.isRecalibrating}
-          onRecalibrate={() => void plan.handleRecalibratePlan(aq.hourlyTimeline, aq.fetch12HrTimeline)}
+          onRecalibrate={() =>
+            void plan.handleRecalibratePlan(aq.hourlyTimeline, aq.fetch12HrTimeline)
+          }
         />
 
-        <main id="main-content" tabIndex={-1} className="w-full pt-[72px] min-h-screen bg-surface-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="w-full pt-[72px] min-h-screen bg-surface-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
           <div className="max-w-[1280px] w-full mx-auto px-6 py-6 flex flex-col gap-6">
             {plan.isLoading && !plan.aiPlan && (
               <div className="flex flex-col items-center justify-center py-16 animate-fade-in">
@@ -137,27 +150,43 @@ export default function DashboardPage() {
 
             {!plan.isLoading && !plan.aiPlan && ui.activeTab !== "planning-assist" && (
               <div className="flex flex-col items-center justify-center gap-6 py-24 animate-fade-in">
-                <div aria-hidden="true" className="w-20 h-20 rounded-3xl bg-primary-fixed flex items-center justify-center">
+                <div
+                  aria-hidden="true"
+                  className="w-20 h-20 rounded-3xl bg-primary-fixed flex items-center justify-center"
+                >
                   <span className="material-symbols-outlined text-4xl text-primary">eco</span>
                 </div>
                 <div className="text-center max-w-md">
                   <h1 className="text-xl font-bold text-on-surface">Welcome to VayuPulse</h1>
                   <p className="text-sm text-on-surface-variant mt-2 leading-relaxed">
-                    Set up your household profile to generate a personalized air quality protection plan powered by Gemini AI.
+                    Set up your household profile to generate a personalized air quality protection
+                    plan powered by Gemini AI.
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Link href="/onboarding" className="h-11 px-6 rounded-full bg-primary text-on-primary text-sm font-semibold flex items-center gap-2 shadow-sm hover:opacity-90 transition-opacity">
-                    <span aria-hidden="true" className="material-symbols-outlined text-xl">tune</span>
+                  <Link
+                    href="/onboarding"
+                    className="h-11 px-6 rounded-full bg-primary text-on-primary text-sm font-semibold flex items-center gap-2 shadow-sm hover:opacity-90 transition-opacity"
+                  >
+                    <span aria-hidden="true" className="material-symbols-outlined text-xl">
+                      tune
+                    </span>
                     Set Up Profile
                   </Link>
                   <button
-                    onClick={() => void plan.handleRecalibratePlan(aq.hourlyTimeline, aq.fetch12HrTimeline)}
+                    onClick={() =>
+                      void plan.handleRecalibratePlan(aq.hourlyTimeline, aq.fetch12HrTimeline)
+                    }
                     disabled={plan.isRecalibrating}
                     className="h-11 px-6 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface text-sm font-semibold flex items-center gap-2 shadow-2xs cursor-pointer disabled:opacity-60"
                     type="button"
                   >
-                    <span aria-hidden="true" className={`material-symbols-outlined text-xl ${plan.isRecalibrating ? "animate-spin" : ""}`}>refresh</span>
+                    <span
+                      aria-hidden="true"
+                      className={`material-symbols-outlined text-xl ${plan.isRecalibrating ? "animate-spin" : ""}`}
+                    >
+                      refresh
+                    </span>
                     {plan.isRecalibrating ? "Generating..." : "Generate Plan"}
                   </button>
                 </div>
@@ -199,7 +228,9 @@ export default function DashboardPage() {
                 }}
                 onSubmitPlan={(tripPayload) => void handleSubmitTripPlan(tripPayload, false)}
                 onProgressSaved={(id, progress) =>
-                  plan.setSavedTripPlans((prev) => prev.map((p) => (p._id === id ? { ...p, progress } : p)))
+                  plan.setSavedTripPlans((prev) =>
+                    prev.map((p) => (p._id === id ? { ...p, progress } : p))
+                  )
                 }
                 onEditTrip={() => {
                   chat.dispatch({ type: "SET_ADDING_TRIP", adding: false });
@@ -276,7 +307,12 @@ export default function DashboardPage() {
                 )}
                 {plan.aiPlan.safety_note && ui.activeTab !== "daily-plan" && (
                   <div className="p-4 rounded-2xl bg-error-container/40 border border-error/20 flex items-start gap-3 text-xs text-on-surface">
-                    <span aria-hidden="true" className="material-symbols-outlined text-error text-xl shrink-0">medical_services</span>
+                    <span
+                      aria-hidden="true"
+                      className="material-symbols-outlined text-error text-xl shrink-0"
+                    >
+                      medical_services
+                    </span>
                     <p className="leading-relaxed">{plan.aiPlan.safety_note}</p>
                   </div>
                 )}
@@ -291,7 +327,9 @@ export default function DashboardPage() {
             <span aria-hidden="true">•</span>
             <span>Hyperlocal Environmental Monitoring</span>
           </div>
-          <Link href="/onboarding" className="hover:text-primary transition-colors">Calibrate Household Profile</Link>
+          <Link href="/onboarding" className="hover:text-primary transition-colors">
+            Calibrate Household Profile
+          </Link>
         </footer>
       </div>
 
@@ -308,12 +346,20 @@ export default function DashboardPage() {
         chipsDragStateRef={chat.chipsDragStateRef}
         onFetchPaginatedTrips={(page) => void chat.fetchPaginatedTrips(page)}
         onSelectImage={chat.handleChatImageSelect}
-        onSendChat={(e, overrideText, overrideTrip) => void chat.handleSendChat(e, overrideText, overrideTrip)}
+        onSendChat={(e, overrideText, overrideTrip) =>
+          void chat.handleSendChat(e, overrideText, overrideTrip)
+        }
         onSubmitTripPlanFromChat={(tripPayload) => void handleSubmitTripPlan(tripPayload, true)}
       />
 
-      {(plan.isRecalibrating || (plan.isGeneratingTripPlan && ui.activeTab === "planning-assist")) && (
-        <div role="status" aria-live="assertive" aria-busy="true" className="fixed inset-0 bg-surface-bright/80 backdrop-blur-md z-[100] flex items-center justify-center p-6 animate-fade-in select-none">
+      {(plan.isRecalibrating ||
+        (plan.isGeneratingTripPlan && ui.activeTab === "planning-assist")) && (
+        <div
+          role="status"
+          aria-live="assertive"
+          aria-busy="true"
+          className="fixed inset-0 bg-surface-bright/80 backdrop-blur-md z-[100] flex items-center justify-center p-6 animate-fade-in select-none"
+        >
           {plan.isGeneratingTripPlan && ui.activeTab === "planning-assist" ? (
             <MaterialLoader
               title="Building Trip & Outdoor Plan"

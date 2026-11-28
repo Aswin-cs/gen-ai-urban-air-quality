@@ -80,9 +80,7 @@ describe("Custom React Hooks", () => {
     );
 
     const onSync = vi.fn();
-    const { result, unmount } = renderHook(() =>
-      useAirQuality({ lat: 28.61, lng: 77.2 }, onSync)
-    );
+    const { result, unmount } = renderHook(() => useAirQuality({ lat: 28.61, lng: 77.2 }, onSync));
 
     await waitFor(() => {
       expect(result.current.hourlyTimeline.length).toBe(2);
@@ -115,12 +113,21 @@ describe("Custom React Hooks", () => {
           name: "Riya",
           email: "riya@example.com",
           defaultLocation: { name: "Delhi, India", lat: 28.61, lng: 77.2 },
-          householdProfile: { vulnerabilities: ["children"], commute: "metro", indoorSetup: "purifier" },
+          householdProfile: {
+            vulnerabilities: ["children"],
+            commute: "metro",
+            indoorSetup: "purifier",
+          },
           latestAiEvaluation: {
             modelUsed: "gemini-3.8-flash",
             telemetry: { aqi: 205, pm25: 110, pm10: 170, no2: 38 },
             aiPlan: {
-              status: { risk_level: "high", headline: "Poor morning air", plain_explanation: "Limit rush hour", main_concern: "pm25" },
+              status: {
+                risk_level: "high",
+                headline: "Poor morning air",
+                plain_explanation: "Limit rush hour",
+                main_concern: "pm25",
+              },
             },
             progress: { roadmap: { s1: true }, indoorChecklist: {} },
           },
@@ -151,7 +158,14 @@ describe("Custom React Hooks", () => {
     });
     apiMocks.recalibrateAirPlanApi.mockResolvedValueOnce({
       success: true,
-      data: { status: { risk_level: "high", headline: "Recalibrated", plain_explanation: "Updated", main_concern: "pm25" } },
+      data: {
+        status: {
+          risk_level: "high",
+          headline: "Recalibrated",
+          plain_explanation: "Updated",
+          main_concern: "pm25",
+        },
+      },
       telemetry: { aqi: 180, pollutants: { pm25: 90, pm10: 140, no2: 32 } },
     });
     await act(async () => {
@@ -162,12 +176,49 @@ describe("Custom React Hooks", () => {
     apiMocks.generateTripPlanApi.mockResolvedValueOnce({
       success: true,
       tripPlanId: "trip-new",
-      plan: { trip_summary: { title: "Manali", start: "2026-12-05", end: "2026-12-06", duration_days: 2, overall_risk: "low", headline: "Ok", top_advice: [] }, places_overview: [], days: [], alerts: [], better_options: [], packing_list: [], roadmap: [], impact_summary: { headline: "Ok", estimated_exposure_reduction_pct: 30, assumptions_note: "Test" }, assumptions: [], safety_note: "Note", data_confidence: "medium" },
+      plan: {
+        trip_summary: {
+          title: "Manali",
+          start: "2026-12-05",
+          end: "2026-12-06",
+          duration_days: 2,
+          overall_risk: "low",
+          headline: "Ok",
+          top_advice: [],
+        },
+        places_overview: [],
+        days: [],
+        alerts: [],
+        better_options: [],
+        packing_list: [],
+        roadmap: [],
+        impact_summary: {
+          headline: "Ok",
+          estimated_exposure_reduction_pct: 30,
+          assumptions_note: "Test",
+        },
+        assumptions: [],
+        safety_note: "Note",
+        data_confidence: "medium",
+      },
     });
     apiMocks.deleteTripPlanApi.mockResolvedValueOnce({ success: true });
     await act(async () => {
       const tripRes = await result.current.submitTripPlan({
-        destinations: [{ name: "Manali", fullName: "Manali, HP", lat: 32.2, lng: 77.1, usAqi: 45, pm25: 12, pm10: 20, no2: 10, ozone: 25, categoryLabel: "Good" }],
+        destinations: [
+          {
+            name: "Manali",
+            fullName: "Manali, HP",
+            lat: 32.2,
+            lng: 77.1,
+            usAqi: 45,
+            pm25: 12,
+            pm10: 20,
+            no2: 10,
+            ozone: 25,
+            categoryLabel: "Good",
+          },
+        ],
         startDate: "2026-12-05",
         startTime: "09:00",
         endDate: "2026-12-06",
@@ -183,7 +234,20 @@ describe("Custom React Hooks", () => {
     apiMocks.generateTripPlanApi.mockRejectedValueOnce(new Error("AI quota exceeded"));
     await act(async () => {
       const failRes = await result.current.submitTripPlan({
-        destinations: [{ name: "Jaipur", fullName: "Jaipur, RJ", lat: 26.9, lng: 75.7, usAqi: 120, pm25: 40, pm10: 70, no2: 20, ozone: 28, categoryLabel: "Moderate" }],
+        destinations: [
+          {
+            name: "Jaipur",
+            fullName: "Jaipur, RJ",
+            lat: 26.9,
+            lng: 75.7,
+            usAqi: 120,
+            pm25: 40,
+            pm10: 70,
+            no2: 20,
+            ozone: 28,
+            categoryLabel: "Moderate",
+          },
+        ],
         startDate: "2026-12-05",
         startTime: "09:00",
         endDate: "2026-12-06",
@@ -227,11 +291,28 @@ describe("Custom React Hooks", () => {
 
     const { result } = renderHook(() =>
       useChat({
-        userProfile: { location: "Delhi, India", aqi: 280, pollutants: { pm25: 140, pm10: 210, no2: 40 } },
+        userProfile: {
+          location: "Delhi, India",
+          aqi: 280,
+          pollutants: { pm25: 140, pm10: 210, no2: 40 },
+        },
         aiPlan: null,
         hourlyTimeline: [],
         activeTripPlan: {
-          destinations: [{ name: "Jaipur", fullName: "Jaipur, India", lat: 26.9, lng: 75.7, usAqi: 130, pm25: 45, pm10: 80, no2: 20, ozone: 30, categoryLabel: "Sensitive" }],
+          destinations: [
+            {
+              name: "Jaipur",
+              fullName: "Jaipur, India",
+              lat: 26.9,
+              lng: 75.7,
+              usAqi: 130,
+              pm25: 45,
+              pm10: 80,
+              no2: 20,
+              ozone: 30,
+              categoryLabel: "Sensitive",
+            },
+          ],
           startDate: "2026-12-05",
           startTime: "09:00",
           endDate: "2026-12-06",
@@ -247,7 +328,12 @@ describe("Custom React Hooks", () => {
       result.current.dispatch({ type: "SET_PLANNING_MODE", enabled: true });
       result.current.dispatch({
         type: "SET_IMAGE",
-        image: { data: "data:image/png;base64,AA==", mimeType: "image/png", name: "smog.png", size: 120 },
+        image: {
+          data: "data:image/png;base64,AA==",
+          mimeType: "image/png",
+          name: "smog.png",
+          size: 120,
+        },
       });
     });
     await act(async () => {
@@ -257,7 +343,13 @@ describe("Custom React Hooks", () => {
     expect(result.current.state.messages[2].text).toContain("wear an N95");
     expect(result.current.state.messages[2].suggestPlanningMode).toBe(true);
 
-    apiMocks.fetchTripPlansApi.mockResolvedValueOnce({ success: true, tripPlans: [], page: 1, totalPages: 1, total: 0 });
+    apiMocks.fetchTripPlansApi.mockResolvedValueOnce({
+      success: true,
+      tripPlans: [],
+      page: 1,
+      totalPages: 1,
+      total: 0,
+    });
     await act(async () => {
       await result.current.fetchPaginatedTrips(1);
     });
@@ -338,7 +430,14 @@ describe("Custom React Hooks", () => {
     });
     apiMocks.generateOnboardingPlanApi.mockResolvedValue({
       success: true,
-      data: { status: { risk_level: "moderate", headline: "Moderate air", plain_explanation: "Fine", main_concern: "pm25" } },
+      data: {
+        status: {
+          risk_level: "moderate",
+          headline: "Moderate air",
+          plain_explanation: "Fine",
+          main_concern: "pm25",
+        },
+      },
       modelUsed: "gemini-3.8-flash",
     });
     apiMocks.saveOnboardingProfileApi.mockResolvedValue({ success: true });
@@ -393,7 +492,12 @@ describe("Custom React Hooks", () => {
     Object.assign(navigator, {
       geolocation: {
         getCurrentPosition: (_ok: PositionCallback, err: PositionErrorCallback) =>
-          err({ code: 1, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError),
+          err({
+            code: 1,
+            PERMISSION_DENIED: 1,
+            POSITION_UNAVAILABLE: 2,
+            TIMEOUT: 3,
+          } as GeolocationPositionError),
       },
     });
     act(() => {
@@ -404,7 +508,12 @@ describe("Custom React Hooks", () => {
     Object.assign(navigator, {
       geolocation: {
         getCurrentPosition: (_ok: PositionCallback, err: PositionErrorCallback) =>
-          err({ code: 2, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError),
+          err({
+            code: 2,
+            PERMISSION_DENIED: 1,
+            POSITION_UNAVAILABLE: 2,
+            TIMEOUT: 3,
+          } as GeolocationPositionError),
       },
     });
     act(() => {
@@ -415,7 +524,12 @@ describe("Custom React Hooks", () => {
     Object.assign(navigator, {
       geolocation: {
         getCurrentPosition: (_ok: PositionCallback, err: PositionErrorCallback) =>
-          err({ code: 3, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError),
+          err({
+            code: 3,
+            PERMISSION_DENIED: 1,
+            POSITION_UNAVAILABLE: 2,
+            TIMEOUT: 3,
+          } as GeolocationPositionError),
       },
     });
     act(() => {
@@ -487,25 +601,46 @@ describe("Custom React Hooks", () => {
     // chatReducer transitions
     let cs = chatReducer(initialChatState, { type: "TOGGLE_OPEN" });
     cs = chatReducer(cs, { type: "TOGGLE_EXPANDED" });
-    cs = chatReducer(cs, { type: "SET_IMAGE", image: { data: "x", mimeType: "image/png", name: "a.png", size: 10 } });
+    cs = chatReducer(cs, {
+      type: "SET_IMAGE",
+      image: { data: "x", mimeType: "image/png", name: "a.png", size: 10 },
+    });
     cs = chatReducer(cs, { type: "SET_IMAGE_ERROR", error: "Too big" });
-    cs = chatReducer(cs, { type: "APPEND_MESSAGE", message: { sender: "user", text: "Hi", time: "Now" } });
-    cs = chatReducer(cs, { type: "INIT_GREETING", message: { sender: "ai", text: "Ignored", time: "Now" } });
+    cs = chatReducer(cs, {
+      type: "APPEND_MESSAGE",
+      message: { sender: "user", text: "Hi", time: "Now" },
+    });
+    cs = chatReducer(cs, {
+      type: "INIT_GREETING",
+      message: { sender: "ai", text: "Ignored", time: "Now" },
+    });
     cs = chatReducer(cs, { type: "START_REPLY", clearDraft: false });
     cs = chatReducer(cs, { type: "FINISH_REPLY" });
     cs = chatReducer(cs, { type: "SET_SHOW_WIZARD", show: true });
     cs = chatReducer(cs, { type: "SET_ADDING_TRIP", adding: false });
     cs = chatReducer(cs, { type: "START_LOADING_TRIP_PICKER" });
-    cs = chatReducer(cs, { type: "SET_TRIP_PICKER_DATA", trips: [], page: 1, totalPages: 1, total: 0 });
+    cs = chatReducer(cs, {
+      type: "SET_TRIP_PICKER_DATA",
+      trips: [],
+      page: 1,
+      totalPages: 1,
+      total: 0,
+    });
     cs = chatReducer(cs, { type: "FINISH_LOADING_TRIP_PICKER" });
-    cs = chatReducer(cs, { type: "SELECT_CHAT_TRIP", trip: { _id: "1", title: "T", places: "P", dates: "D" } });
+    cs = chatReducer(cs, {
+      type: "SELECT_CHAT_TRIP",
+      trip: { _id: "1", title: "T", places: "P", dates: "D" },
+    });
     expect(cs.chatOpen).toBe(true);
     expect(cs.chatExpanded).toBe(true);
     expect(cs.selectedChatTrip?._id).toBe("1");
 
     // onboardingReducer transitions
     let os = onboardingReducer(initialOnboardingState, { type: "SET_STEP", step: 2 });
-    os = onboardingReducer(os, { type: "SET_STATION", station: { name: "CPCB", pm25: "50", temp: "22", distance: "1km" } });
+    os = onboardingReducer(os, {
+      type: "SET_STATION",
+      station: { name: "CPCB", pm25: "50", temp: "22", distance: "1km" },
+    });
     os = onboardingReducer(os, { type: "SET_SEARCHING_GEOCODE", searching: true });
     os = onboardingReducer(os, { type: "SET_OSM_RESULTS", results: [] });
     os = onboardingReducer(os, { type: "SET_GPS_ERROR", error: "Err" });
@@ -603,7 +738,9 @@ describe("Custom React Hooks", () => {
     expect(result.current.hourlyTimeline[0].aqi).toBe(76);
 
     // AbortError branch is swallowed silently
-    apiMocks.fetchAirQualityTelemetry.mockRejectedValueOnce(new DOMException("Aborted", "AbortError"));
+    apiMocks.fetchAirQualityTelemetry.mockRejectedValueOnce(
+      new DOMException("Aborted", "AbortError")
+    );
     await act(async () => {
       await result.current.fetch12HrTimeline(22.57, 88.36);
     });
@@ -612,7 +749,20 @@ describe("Custom React Hooks", () => {
 
   it("usePlan hydrates localStorage cache, handles recalibration fallbacks, trip mutations, and error paths", async () => {
     localStorage.setItem("vayupulse_user_profile", "{bad json");
-    localStorage.setItem("vayupulse_active_plan", JSON.stringify({ data: { safeOutdoorWindow: { startTime: "13:00", endTime: "15:00" }, status: { risk_level: "moderate", headline: "Cached", plain_explanation: "Ok", main_concern: "pm25" } } }));
+    localStorage.setItem(
+      "vayupulse_active_plan",
+      JSON.stringify({
+        data: {
+          safeOutdoorWindow: { startTime: "13:00", endTime: "15:00" },
+          status: {
+            risk_level: "moderate",
+            headline: "Cached",
+            plain_explanation: "Ok",
+            main_concern: "pm25",
+          },
+        },
+      })
+    );
 
     apiMocks.fetchUserStatus.mockResolvedValueOnce({
       authenticated: true,
@@ -631,7 +781,12 @@ describe("Custom React Hooks", () => {
           aiPlan: JSON.stringify({
             data: {
               priorityAdvisory: { headline: "Check haze" },
-              status: { risk_level: "moderate", headline: "String plan", plain_explanation: "Ok", main_concern: "pm10" },
+              status: {
+                risk_level: "moderate",
+                headline: "String plan",
+                plain_explanation: "Ok",
+                main_concern: "pm10",
+              },
             },
           }),
           progress: { roadmap: { r1: true }, indoorChecklist: { "check-0": true } },
@@ -642,7 +797,20 @@ describe("Custom React Hooks", () => {
       success: true,
       tripPlan: {
         _id: "legacy-trip",
-        destinations: [{ name: "Lonavala", fullName: "Lonavala, MH", lat: 18.75, lng: 73.4, usAqi: 60, pm25: 18, pm10: 30, no2: 12, ozone: 24, categoryLabel: "Moderate" }],
+        destinations: [
+          {
+            name: "Lonavala",
+            fullName: "Lonavala, MH",
+            lat: 18.75,
+            lng: 73.4,
+            usAqi: 60,
+            pm25: 18,
+            pm10: 30,
+            no2: 12,
+            ozone: 24,
+            categoryLabel: "Moderate",
+          },
+        ],
         startDate: "2026-12-10",
         startTime: "08:00",
         endDate: "2026-12-11",
@@ -679,7 +847,14 @@ describe("Custom React Hooks", () => {
     });
     apiMocks.recalibrateAirPlanApi.mockResolvedValueOnce({
       success: true,
-      data: { status: { risk_level: "high", headline: "OpenMeteo fallback", plain_explanation: "Ok", main_concern: "pm25" } },
+      data: {
+        status: {
+          risk_level: "high",
+          headline: "OpenMeteo fallback",
+          plain_explanation: "Ok",
+          main_concern: "pm25",
+        },
+      },
     });
     await act(async () => {
       await result.current.handleRecalibratePlan(
@@ -702,7 +877,20 @@ describe("Custom React Hooks", () => {
     apiMocks.generateTripPlanApi.mockRejectedValueOnce("string error");
     await act(async () => {
       const res = await result.current.submitTripPlan({
-        destinations: [{ name: "Goa", fullName: "Goa", lat: 15.29, lng: 74.12, usAqi: 45, pm25: 12, pm10: 22, no2: 10, ozone: 20, categoryLabel: "Good" }],
+        destinations: [
+          {
+            name: "Goa",
+            fullName: "Goa",
+            lat: 15.29,
+            lng: 74.12,
+            usAqi: 45,
+            pm25: 12,
+            pm10: 22,
+            no2: 10,
+            ozone: 20,
+            categoryLabel: "Good",
+          },
+        ],
         startDate: "2026-12-20",
         startTime: "10:00",
         endDate: "2026-12-22",
@@ -753,7 +941,11 @@ describe("Custom React Hooks", () => {
       onload: (() => void) | null = null;
       onerror: (() => void) | null = null;
       readAsDataURL() {
-        lastReader = this as unknown as { onload?: () => void; onerror?: () => void; result?: string };
+        lastReader = this as unknown as {
+          onload?: () => void;
+          onerror?: () => void;
+          result?: string;
+        };
       }
     }
     vi.stubGlobal("FileReader", MockFileReader);
@@ -786,7 +978,9 @@ describe("Custom React Hooks", () => {
       await result.current.handleSendChat(undefined, undefined, null);
     });
     expect(result.current.state.messages[0].text).toBe("Analyze this image");
-    expect(result.current.state.messages[1].text).toContain("Analysis complete based on local air telemetry");
+    expect(result.current.state.messages[1].text).toContain(
+      "Analysis complete based on local air telemetry"
+    );
 
     // Moderate AQI fallback (< 250) on API error
     const { result: modResult } = renderHook(() =>
@@ -802,9 +996,15 @@ describe("Custom React Hooks", () => {
     });
     apiMocks.sendChatMessageApi.mockRejectedValueOnce(new Error("Down"));
     await act(async () => {
-      await modResult.current.handleSendChat({ preventDefault: vi.fn() } as unknown as React.FormEvent, "Jog?", null);
+      await modResult.current.handleSendChat(
+        { preventDefault: vi.fn() } as unknown as React.FormEvent,
+        "Jog?",
+        null
+      );
     });
-    expect(modResult.current.state.messages[modResult.current.state.messages.length - 1].text).toContain("within moderate limits");
+    expect(
+      modResult.current.state.messages[modResult.current.state.messages.length - 1].text
+    ).toContain("within moderate limits");
 
     // Non-array tripPlans and fetch error
     apiMocks.fetchTripPlansApi.mockRejectedValueOnce(new Error("Trip list error"));
@@ -839,7 +1039,13 @@ describe("Custom React Hooks", () => {
           vulnerabilities: ["children"],
           commute: "bike",
           indoorSetup: "ac",
-          windows: { morning: false, commute: true, evening: false, custom: "Park", customList: ["Park"] },
+          windows: {
+            morning: false,
+            commute: true,
+            evening: false,
+            custom: "Park",
+            customList: ["Park"],
+          },
         },
       },
     });
@@ -908,7 +1114,12 @@ describe("Custom React Hooks", () => {
     Object.defineProperty(navigator, "geolocation", {
       value: {
         getCurrentPosition: (_ok: PositionCallback, err: PositionErrorCallback) =>
-          err({ code: 99, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError),
+          err({
+            code: 99,
+            PERMISSION_DENIED: 1,
+            POSITION_UNAVAILABLE: 2,
+            TIMEOUT: 3,
+          } as GeolocationPositionError),
       },
       configurable: true,
     });
@@ -917,7 +1128,9 @@ describe("Custom React Hooks", () => {
     });
     expect(result.current.state.gpsError).toContain("Unable to retrieve device GPS location");
 
-    aqLibMocks.reverseGeocodeOsm.mockResolvedValueOnce({ display_name: "MG Road, Pune, MH, India" });
+    aqLibMocks.reverseGeocodeOsm.mockResolvedValueOnce({
+      display_name: "MG Road, Pune, MH, India",
+    });
     Object.defineProperty(navigator, "geolocation", {
       value: {
         getCurrentPosition: (ok: PositionCallback) =>

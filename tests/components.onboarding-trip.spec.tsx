@@ -59,7 +59,11 @@ describe("Onboarding & Trip Components + Accessibility", () => {
         currentStep={1}
         session={{
           expires: "2026-12-31",
-          user: { name: "Kiran", email: "kiran@example.com", image: "https://lh3.googleusercontent.com/a/k" },
+          user: {
+            name: "Kiran",
+            email: "kiran@example.com",
+            image: "https://lh3.googleusercontent.com/a/k",
+          },
         }}
       />
     );

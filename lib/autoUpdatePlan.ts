@@ -151,7 +151,9 @@ export async function checkAndUpdateStalePlan(
   ) {
     latestEval = user.latestAiEvaluation as StalePlanEvaluation;
   } else if (user.latestAiEvaluation) {
-    latestEval = (await AiEvaluation.findById(user.latestAiEvaluation)) as StalePlanEvaluation | null;
+    latestEval = (await AiEvaluation.findById(
+      user.latestAiEvaluation
+    )) as StalePlanEvaluation | null;
   } else {
     latestEval = (await AiEvaluation.findOne({
       $or: [{ user: user._id as mongoose.Types.ObjectId }, { userEmail: user.email.toLowerCase() }],
@@ -199,12 +201,13 @@ export async function checkAndUpdateStalePlan(
   // Fetch real-time telemetry
   const telemetry = await fetchLiveTelemetry(lat, lng);
 
-  const householdProfile = user.householdProfile || latestEval?.householdProfileSnapshot || {
-    vulnerabilities: ["children", "seniors"],
-    commute: "two_wheeler",
-    indoorSetup: "purifier",
-    windows: { morning: true, commute: true, evening: true },
-  };
+  const householdProfile = user.householdProfile ||
+    latestEval?.householdProfileSnapshot || {
+      vulnerabilities: ["children", "seniors"],
+      commute: "two_wheeler",
+      indoorSetup: "purifier",
+      windows: { morning: true, commute: true, evening: true },
+    };
 
   const reasonLabel = !latestEval
     ? "No existing AiEvaluation found. Creating a new one using the API..."
@@ -244,10 +247,7 @@ export async function checkAndUpdateStalePlan(
 
   // Delete all old or existing AiEvaluation documents for this user
   await AiEvaluation.deleteMany({
-    $or: [
-      { user: userObjectId },
-      { userEmail: user.email.toLowerCase() },
-    ],
+    $or: [{ user: userObjectId }, { userEmail: user.email.toLowerCase() }],
   });
 
   // Create new AiEvaluation document
@@ -280,7 +280,9 @@ export async function checkAndUpdateStalePlan(
     await dbUser.save();
   }
 
-  logger.info(`[autoUpdatePlan] AI evaluation complete for ${user.email} using model: "${result.modelUsed}" (ID: ${newEval._id})`);
+  logger.info(
+    `[autoUpdatePlan] AI evaluation complete for ${user.email} using model: "${result.modelUsed}" (ID: ${newEval._id})`
+  );
 
   return {
     updated: true,

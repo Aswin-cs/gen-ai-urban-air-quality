@@ -102,9 +102,7 @@ export function useOnboardingForm(params: {
                     commute: hp.windows.commute ?? true,
                     evening: hp.windows.evening ?? true,
                     custom: hp.windows.custom || "",
-                    customList: Array.isArray(hp.windows.customList)
-                      ? hp.windows.customList
-                      : [],
+                    customList: Array.isArray(hp.windows.customList) ? hp.windows.customList : [],
                   }
                 : undefined,
             });
@@ -132,9 +130,7 @@ export function useOnboardingForm(params: {
     dispatch({ type: "SET_FETCHING_AQ", fetching: true });
     let aq: Awaited<ReturnType<typeof fetchCurrentOpenMeteoAq>> = null;
     let source: "CPCB" | "Open-Meteo" = "Open-Meteo";
-    let stationOverride:
-      | { name: string; pm25: string; temp: string; distance: string }
-      | undefined;
+    let stationOverride: { name: string; pm25: string; temp: string; distance: string } | undefined;
 
     try {
       const data = await fetchAirQualityTelemetry(lat, lng);
@@ -284,13 +280,19 @@ export function useOnboardingForm(params: {
         if (data) {
           const addr = data.address || {};
           const parts = [
-            addr.suburb || addr.neighbourhood || addr.residential || addr.subdistrict || addr.locality || "",
+            addr.suburb ||
+              addr.neighbourhood ||
+              addr.residential ||
+              addr.subdistrict ||
+              addr.locality ||
+              "",
             addr.city || addr.town || addr.village || addr.county || addr.state_district || "",
             addr.state || "",
             addr.postcode ? `PIN ${addr.postcode}` : "",
           ].filter(Boolean);
           if (parts.length > 0) placeName = parts.join(", ");
-          else if (data.display_name) placeName = data.display_name.split(",").slice(0, 3).join(", ");
+          else if (data.display_name)
+            placeName = data.display_name.split(",").slice(0, 3).join(", ");
         }
 
         dispatch({ type: "SET_LOCATION_QUERY", query: placeName });
@@ -328,7 +330,12 @@ export function useOnboardingForm(params: {
     if (data) {
       const addr = data.address || {};
       const parts = [
-        addr.suburb || addr.neighbourhood || addr.residential || addr.subdistrict || addr.locality || "",
+        addr.suburb ||
+          addr.neighbourhood ||
+          addr.residential ||
+          addr.subdistrict ||
+          addr.locality ||
+          "",
         addr.city || addr.town || addr.village || "",
       ].filter(Boolean);
       if (parts.length > 0) {

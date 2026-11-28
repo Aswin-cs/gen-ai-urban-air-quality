@@ -46,22 +46,19 @@ const VULNERABILITY_CARDS: Array<{
   {
     key: "children",
     title: "Young Children / School-Goers",
-    description:
-      "Safe outdoor play windows, school bus exposure & pediatric mask thresholds.",
+    description: "Safe outdoor play windows, school bus exposure & pediatric mask thresholds.",
     icon: Baby,
   },
   {
     key: "seniors",
     title: "Senior Citizens (60+)",
-    description:
-      "Morning walk rescheduling, indoor cold drafts & cardiopulmonary vigilance.",
+    description: "Morning walk rescheduling, indoor cold drafts & cardiopulmonary vigilance.",
     icon: HeartPulse,
   },
   {
     key: "respiratory",
     title: "Asthma / Respiratory Sensitivity",
-    description:
-      "Strict PM2.5 spike pre-warnings, humidification advice & N95 fit alerts.",
+    description: "Strict PM2.5 spike pre-warnings, humidification advice & N95 fit alerts.",
     icon: Activity,
   },
   {
@@ -135,7 +132,10 @@ export default function LifestyleStep({
                   OpenStreetMap Area Telemetry
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-secondary bg-secondary-container/60 border border-secondary/25 px-2 py-0.5 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse" aria-hidden="true" />
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"
+                    aria-hidden="true"
+                  />
                   Live Sync
                 </span>
               </div>
@@ -182,12 +182,18 @@ export default function LifestyleStep({
                     </span>
                   </div>
                 </div>
-                <div className="h-10 w-[1px] bg-outline-variant hidden sm:block" aria-hidden="true" />
+                <div
+                  className="h-10 w-[1px] bg-outline-variant hidden sm:block"
+                  aria-hidden="true"
+                />
                 <div>
                   <span
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${airQualityData.category.badgeBg} ${airQualityData.category.badgeText} ${airQualityData.category.badgeBorder}`}
                   >
-                    <span className={`w-2 h-2 rounded-full ${airQualityData.category.barColor}`} aria-hidden="true" />
+                    <span
+                      className={`w-2 h-2 rounded-full ${airQualityData.category.barColor}`}
+                      aria-hidden="true"
+                    />
                     {airQualityData.category.label}
                   </span>
                   <p className="text-xs text-on-surface-variant mt-1 leading-snug">
@@ -226,16 +232,22 @@ export default function LifestyleStep({
                   {airQualityData.pm10}{" "}
                   <span className="text-xs font-normal text-on-surface-variant">µg/m³</span>
                 </div>
-                <div className="text-xs text-on-surface-variant mt-0.5">Road &amp; construction dust</div>
+                <div className="text-xs text-on-surface-variant mt-0.5">
+                  Road &amp; construction dust
+                </div>
               </div>
 
               <div className="bg-surface-container-lowest rounded-xl p-3 border border-outline-variant shadow-2xs">
-                <div className="text-xs font-medium text-on-surface-variant">NO₂ Nitrogen Dioxide</div>
+                <div className="text-xs font-medium text-on-surface-variant">
+                  NO₂ Nitrogen Dioxide
+                </div>
                 <div className="text-lg font-bold text-on-surface mt-0.5">
                   {airQualityData.no2}{" "}
                   <span className="text-xs font-normal text-on-surface-variant">µg/m³</span>
                 </div>
-                <div className="text-xs text-on-surface-variant mt-0.5">Vehicular &amp; commute plume</div>
+                <div className="text-xs text-on-surface-variant mt-0.5">
+                  Vehicular &amp; commute plume
+                </div>
               </div>
 
               <div className="bg-surface-container-lowest rounded-xl p-3 border border-outline-variant shadow-2xs">
@@ -244,7 +256,9 @@ export default function LifestyleStep({
                   {airQualityData.ozone}{" "}
                   <span className="text-xs font-normal text-on-surface-variant">µg/m³</span>
                 </div>
-                <div className="text-xs text-on-surface-variant mt-0.5">Photochemical afternoon</div>
+                <div className="text-xs text-on-surface-variant mt-0.5">
+                  Photochemical afternoon
+                </div>
               </div>
             </div>
 
@@ -252,7 +266,8 @@ export default function LifestyleStep({
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
                 <span>
-                  Real-time values calibrated for selected OpenStreetMap area • Sync {airQualityData.time}
+                  Real-time values calibrated for selected OpenStreetMap area • Sync{" "}
+                  {airQualityData.time}
                 </span>
               </span>
               <button
@@ -267,7 +282,9 @@ export default function LifestyleStep({
         ) : (
           <div className="p-6 flex items-center justify-center gap-2 text-sm text-on-surface-variant">
             <Loader2 className="w-5 h-5 text-primary animate-spin" aria-hidden="true" />
-            <span>Fetching live air quality from Open-Meteo API for your OpenStreetMap area...</span>
+            <span>
+              Fetching live air quality from Open-Meteo API for your OpenStreetMap area...
+            </span>
           </div>
         )}
       </div>
@@ -307,7 +324,9 @@ export default function LifestyleStep({
                   )}
                 </div>
                 <div className="mt-3">
-                  <div className={`text-base font-bold ${active ? "text-on-primary-fixed" : "text-on-surface"}`}>
+                  <div
+                    className={`text-base font-bold ${active ? "text-on-primary-fixed" : "text-on-surface"}`}
+                  >
                     {title}
                   </div>
                   <p className="text-xs text-on-surface-variant mt-1 leading-snug">{description}</p>
@@ -336,9 +355,14 @@ export default function LifestyleStep({
                     : "bg-surface-container border border-transparent hover:border-outline-variant text-on-surface-variant"
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isSelected ? "text-primary" : ""}`} aria-hidden="true" />
+                <Icon
+                  className={`w-4 h-4 ${isSelected ? "text-primary" : ""}`}
+                  aria-hidden="true"
+                />
                 <span>{label}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 text-primary ml-0.5" aria-hidden="true" />}
+                {isSelected && (
+                  <Check className="w-3.5 h-3.5 text-primary ml-0.5" aria-hidden="true" />
+                )}
               </button>
             );
           })}
@@ -352,7 +376,11 @@ export default function LifestyleStep({
       {/* Indoor Air Setup */}
       <div className="space-y-2">
         <span className="text-sm font-semibold text-on-surface">Indoor Air Setup</span>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Indoor Air Setup">
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+          role="radiogroup"
+          aria-label="Indoor Air Setup"
+        >
           <button
             type="button"
             role="radio"
@@ -369,11 +397,15 @@ export default function LifestyleStep({
             </div>
             <div className="flex-1">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-on-primary-fixed">Have HEPA Air Purifier</span>
+                <span className="text-sm font-bold text-on-primary-fixed">
+                  Have HEPA Air Purifier
+                </span>
                 <span
                   aria-hidden="true"
                   className={`w-4 h-4 rounded-full bg-surface-container-lowest ${
-                    indoorSetup === "purifier" ? "border-4 border-primary" : "border border-outline-variant"
+                    indoorSetup === "purifier"
+                      ? "border-4 border-primary"
+                      : "border border-outline-variant"
                   }`}
                 />
               </div>
@@ -403,7 +435,9 @@ export default function LifestyleStep({
                 <span
                   aria-hidden="true"
                   className={`w-4 h-4 rounded-full bg-surface-container-lowest ${
-                    indoorSetup === "natural" ? "border-4 border-primary" : "border border-outline-variant"
+                    indoorSetup === "natural"
+                      ? "border-4 border-primary"
+                      : "border border-outline-variant"
                   }`}
                 />
               </div>
@@ -511,7 +545,10 @@ export default function LifestyleStep({
                   key={idx}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-primary text-on-primary-fixed text-xs font-medium shadow-2xs animate-fade-in"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-secondary shrink-0" aria-hidden="true" />
+                  <CheckCircle2
+                    className="w-3.5 h-3.5 text-secondary shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>{item}</span>
                   <button
                     type="button"

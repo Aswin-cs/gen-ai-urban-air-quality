@@ -16,8 +16,8 @@ export default function OnboardingLockScreen() {
             Complete the Onboarding Setup
           </h1>
           <p className="text-sm text-on-surface-variant leading-relaxed">
-            No active AI air quality evaluation was found for your account. Complete
-            the onboarding setup to unlock your personalized VayuPulse dashboard.
+            No active AI air quality evaluation was found for your account. Complete the onboarding
+            setup to unlock your personalized VayuPulse dashboard.
           </p>
         </div>
         <Link

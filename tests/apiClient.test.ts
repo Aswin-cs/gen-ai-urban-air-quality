@@ -35,10 +35,18 @@ test("lib/api client sends expected requests and parses structured or legacy err
           headers: { "Content-Type": "application/json" },
         });
       }
-      return new Response(JSON.stringify({ success: true, authenticated: true, inDb: true, onboardingCompleted: true }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          authenticated: true,
+          inDb: true,
+          onboardingCompleted: true,
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
     }) as typeof fetch;
 
     const aqRes = await fetchAirQualityTelemetry(28.61, 77.21);

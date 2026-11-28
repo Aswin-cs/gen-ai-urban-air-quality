@@ -152,10 +152,7 @@ export function formatImagePart(image: GeminiImageInput): {
  * Instantiates the official GoogleGenAI client.
  */
 export function getGeminiClient(customApiKey?: string): GoogleGenAI {
-  const apiKey =
-    customApiKey ||
-    process.env.GEMINI_API_KEY ||
-    process.env.GOOGLE_API_KEY;
+  const apiKey = customApiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
 
   if (!apiKey) {
     logger.warn(

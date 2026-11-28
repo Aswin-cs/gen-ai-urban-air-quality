@@ -38,7 +38,8 @@ export function getAqiMeta(usAqi?: number): AqiMeta {
     return {
       label: "Moderate",
       shortLabel: "Moderate",
-      description: "Air quality is acceptable; unusually sensitive individuals may notice mild respiratory irritation.",
+      description:
+        "Air quality is acceptable; unusually sensitive individuals may notice mild respiratory irritation.",
       badgeBg: "bg-aqi-moderate-bg",
       badgeText: "text-aqi-moderate-text",
       badgeBorder: "border-aqi-moderate-border",
@@ -50,7 +51,8 @@ export function getAqiMeta(usAqi?: number): AqiMeta {
     return {
       label: "Unhealthy for Sensitive Groups",
       shortLabel: "Sensitive",
-      description: "Members of sensitive groups (children, seniors, asthma sufferers) may experience health effects.",
+      description:
+        "Members of sensitive groups (children, seniors, asthma sufferers) may experience health effects.",
       badgeBg: "bg-aqi-sensitive-bg",
       badgeText: "text-aqi-sensitive-text",
       badgeBorder: "border-aqi-sensitive-border",
@@ -62,7 +64,8 @@ export function getAqiMeta(usAqi?: number): AqiMeta {
     return {
       label: "Unhealthy (Poor)",
       shortLabel: "Unhealthy",
-      description: "Everyone may begin to experience adverse effects; prolonged outdoor exposure should be limited.",
+      description:
+        "Everyone may begin to experience adverse effects; prolonged outdoor exposure should be limited.",
       badgeBg: "bg-aqi-unhealthy-bg",
       badgeText: "text-aqi-unhealthy-text",
       badgeBorder: "border-aqi-unhealthy-border",
@@ -74,7 +77,8 @@ export function getAqiMeta(usAqi?: number): AqiMeta {
     return {
       label: "Very Unhealthy (Severe)",
       shortLabel: "Very Poor",
-      description: "Health alert: risk of health effects is increased for everyone. Strenuous outdoor play should be avoided.",
+      description:
+        "Health alert: risk of health effects is increased for everyone. Strenuous outdoor play should be avoided.",
       badgeBg: "bg-aqi-very-poor-bg",
       badgeText: "text-aqi-very-poor-text",
       badgeBorder: "border-aqi-very-poor-border",
@@ -85,7 +89,8 @@ export function getAqiMeta(usAqi?: number): AqiMeta {
   return {
     label: "Hazardous (Emergency)",
     shortLabel: "Hazardous",
-    description: "Health warning of emergency conditions. Everyone is more likely to be affected; remain indoors with air filtration.",
+    description:
+      "Health warning of emergency conditions. Everyone is more likely to be affected; remain indoors with air filtration.",
     badgeBg: "bg-aqi-hazardous-bg",
     badgeText: "text-aqi-hazardous-text",
     badgeBorder: "border-aqi-hazardous-border",
@@ -110,7 +115,10 @@ export interface HeroRiskMeta {
  */
 export function getHeroRiskMeta(riskLevel?: string, aqi?: number): HeroRiskMeta {
   const normalized =
-    riskLevel === "low" || riskLevel === "moderate" || riskLevel === "high" || riskLevel === "severe"
+    riskLevel === "low" ||
+    riskLevel === "moderate" ||
+    riskLevel === "high" ||
+    riskLevel === "severe"
       ? riskLevel
       : aqi == null || Number.isNaN(aqi)
         ? "moderate"

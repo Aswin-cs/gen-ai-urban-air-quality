@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useRef, type ChangeEvent, type Dispatch, type FormEvent, type MutableRefObject, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  type ChangeEvent,
+  type Dispatch,
+  type FormEvent,
+  type MutableRefObject,
+  type RefObject,
+} from "react";
 import { MaterialCircularProgress } from "@/components/MaterialLoader";
 import PlanningAssistWizard, { type TripPlanPayload } from "@/components/PlanningAssistWizard";
 import type { ChatAction, ChatState } from "@/hooks/chatReducer";
@@ -28,7 +36,11 @@ interface ChatWidgetProps {
   }>;
   onFetchPaginatedTrips: (page?: number) => void;
   onSelectImage: (e: ChangeEvent<HTMLInputElement>) => void;
-  onSendChat: (e?: FormEvent, overrideText?: string, overrideTripPlan?: TripPlanPayload | null) => void;
+  onSendChat: (
+    e?: FormEvent,
+    overrideText?: string,
+    overrideTripPlan?: TripPlanPayload | null
+  ) => void;
   onSubmitTripPlanFromChat: (plan: TripPlanPayload) => void;
 }
 
@@ -36,15 +48,35 @@ const STANDARD_CHIPS = [
   { label: "Kids outdoor play?", query: "Can kids play outside now?", icon: "child_care" },
   { label: "Open windows?", query: "Safe window to open windows?", icon: "window" },
   { label: "N95 mask needed?", query: "Do I need an N95 mask today?", icon: "masks" },
-  { label: "Purifier tonight?", query: "Is air purifier needed tonight?", icon: "air_purifier_gen" },
+  {
+    label: "Purifier tonight?",
+    query: "Is air purifier needed tonight?",
+    icon: "air_purifier_gen",
+  },
   { label: "Safe to jog?", query: "Is it safe to jog outdoors?", icon: "directions_run" },
 ];
 
 const PLANNING_CHIPS = [
-  { label: "Plan my day", query: "Plan my entire day around today's 12-hour air quality forecast.", icon: "today" },
-  { label: "Kids play schedule", query: "When and how long should I schedule kids outdoor play today?", icon: "child_care" },
-  { label: "Errands & commute", query: "Help me schedule my errands and commute to minimize AQI exposure.", icon: "commute" },
-  { label: "Windows & purifier", query: "Plan my room ventilation and purifier schedule for the next 12 hours.", icon: "window" },
+  {
+    label: "Plan my day",
+    query: "Plan my entire day around today's 12-hour air quality forecast.",
+    icon: "today",
+  },
+  {
+    label: "Kids play schedule",
+    query: "When and how long should I schedule kids outdoor play today?",
+    icon: "child_care",
+  },
+  {
+    label: "Errands & commute",
+    query: "Help me schedule my errands and commute to minimize AQI exposure.",
+    icon: "commute",
+  },
+  {
+    label: "Windows & purifier",
+    query: "Plan my room ventilation and purifier schedule for the next 12 hours.",
+    icon: "window",
+  },
 ];
 
 export default function ChatWidget({
@@ -96,7 +128,10 @@ export default function ChatWidget({
   }, [state.chatOpen, state.planningAssistMode, state.showPlanningWizard]);
 
   return (
-    <div id="ai-chat-assistant" className="fixed bottom-6 right-6 z-50 flex flex-col items-end pointer-events-none">
+    <div
+      id="ai-chat-assistant"
+      className="fixed bottom-6 right-6 z-50 flex flex-col items-end pointer-events-none"
+    >
       <div
         id="vayu-chat-dialog"
         role="dialog"
@@ -111,11 +146,17 @@ export default function ChatWidget({
       >
         <div className="px-5 py-3.5 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
-            <div aria-hidden="true" className="w-10 h-10 rounded-2xl bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 shadow-2xs">
+            <div
+              aria-hidden="true"
+              className="w-10 h-10 rounded-2xl bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0 shadow-2xs"
+            >
               <span className="material-symbols-outlined text-2xl">auto_awesome</span>
             </div>
             <div className="flex flex-col min-w-0">
-              <span id="vayu-chat-title" className="text-sm font-bold text-on-surface truncate font-headline">
+              <span
+                id="vayu-chat-title"
+                className="text-sm font-bold text-on-surface truncate font-headline"
+              >
                 VayuPulse AI
               </span>
               <span className="text-xs text-on-surface-variant truncate">
@@ -145,7 +186,9 @@ export default function ChatWidget({
               className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
               title="Reset Conversation"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-lg">restart_alt</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-lg">
+                restart_alt
+              </span>
             </button>
             <button
               type="button"
@@ -169,7 +212,9 @@ export default function ChatWidget({
               className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
               title="Close"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-xl">keyboard_arrow_down</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-xl">
+                keyboard_arrow_down
+              </span>
             </button>
           </div>
         </div>
@@ -188,7 +233,12 @@ export default function ChatWidget({
           onMouseDown={(e) => {
             const el = chatChipsRef.current;
             if (!el) return;
-            chipsDragStateRef.current = { isDown: true, startX: e.pageX - el.offsetLeft, scrollLeft: el.scrollLeft, didDrag: false };
+            chipsDragStateRef.current = {
+              isDown: true,
+              startX: e.pageX - el.offsetLeft,
+              scrollLeft: el.scrollLeft,
+              didDrag: false,
+            };
           }}
           onMouseMove={(e) => {
             const st = chipsDragStateRef.current;
@@ -203,7 +253,9 @@ export default function ChatWidget({
           }}
           onMouseUp={() => {
             chipsDragStateRef.current.isDown = false;
-            setTimeout(() => { chipsDragStateRef.current.didDrag = false; }, 0);
+            setTimeout(() => {
+              chipsDragStateRef.current.didDrag = false;
+            }, 0);
           }}
           onMouseLeave={() => {
             chipsDragStateRef.current.isDown = false;
@@ -227,7 +279,12 @@ export default function ChatWidget({
             type="button"
             onClick={() => {
               if (!state.planningAssistMode || !state.showPlanningWizard) {
-                dispatch({ type: "SET_PLANNING_MODE", enabled: true, showWizard: true, addingTrip: true });
+                dispatch({
+                  type: "SET_PLANNING_MODE",
+                  enabled: true,
+                  showWizard: true,
+                  addingTrip: true,
+                });
               } else {
                 dispatch({ type: "SET_PLANNING_MODE", enabled: false, showWizard: false });
               }
@@ -239,7 +296,9 @@ export default function ChatWidget({
             }`}
             title="Toggle Trip & Outdoor Planning Assist"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-sm">calendar_month</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-sm">
+              calendar_month
+            </span>
             <span>Planning Assist</span>
           </button>
 
@@ -257,7 +316,9 @@ export default function ChatWidget({
             }`}
             title="Pick a saved trip plan from DB to ask about it"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-sm">luggage</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-sm">
+              luggage
+            </span>
             <span>Saved Trips</span>
           </button>
 
@@ -270,7 +331,9 @@ export default function ChatWidget({
               }}
               className="shrink-0 px-3 py-1.5 rounded-xl bg-surface-container-lowest hover:bg-primary-fixed/40 text-primary border border-primary/30 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-sm">map</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-sm">
+                map
+              </span>
               <span>{state.showPlanningWizard ? "Hide Setup" : "Trip Setup"}</span>
             </button>
           )}
@@ -282,7 +345,9 @@ export default function ChatWidget({
               onClick={() => onSendChat(undefined, chip.query)}
               className="shrink-0 px-3 py-1.5 rounded-xl bg-surface-container-lowest hover:bg-primary-fixed/40 text-on-surface hover:text-primary border border-outline-variant hover:border-primary/40 text-xs font-medium flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-sm text-primary">{chip.icon}</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-sm text-primary">
+                {chip.icon}
+              </span>
               <span>{chip.label}</span>
             </button>
           ))}
@@ -314,7 +379,8 @@ export default function ChatWidget({
             ) : (
               <div className="flex flex-col gap-1.5">
                 {state.paginatedTrips.map((tp) => {
-                  const title = tp.plan?.trip_summary?.title || tp.destinations.map((d) => d.name).join(" → ");
+                  const title =
+                    tp.plan?.trip_summary?.title || tp.destinations.map((d) => d.name).join(" → ");
                   const places = tp.destinations.map((d) => d.name).join(", ");
                   const dates = `${tp.startDate} ${tp.startTime} → ${tp.endDate}`;
                   const isSelected = state.selectedChatTrip?._id === tp._id;
@@ -322,14 +388,23 @@ export default function ChatWidget({
                     <button
                       key={tp._id}
                       type="button"
-                      onClick={() => dispatch({ type: "SELECT_CHAT_TRIP", trip: { _id: tp._id, title, places, dates } })}
+                      onClick={() =>
+                        dispatch({
+                          type: "SELECT_CHAT_TRIP",
+                          trip: { _id: tp._id, title, places, dates },
+                        })
+                      }
                       className={`w-full text-left px-3 py-2 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                        isSelected ? "bg-primary-fixed/40 border-primary" : "bg-surface-container-lowest hover:bg-primary-fixed/25 border-outline-variant"
+                        isSelected
+                          ? "bg-primary-fixed/40 border-primary"
+                          : "bg-surface-container-lowest hover:bg-primary-fixed/25 border-outline-variant"
                       }`}
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-on-surface truncate">{title}</p>
-                        <p className="text-xs text-on-surface-variant truncate">{places} • {dates}</p>
+                        <p className="text-xs text-on-surface-variant truncate">
+                          {places} • {dates}
+                        </p>
                       </div>
                       <span className="text-xs font-semibold text-primary shrink-0">
                         {isSelected ? "Selected" : "Ask"}
@@ -354,7 +429,9 @@ export default function ChatWidget({
                 </span>
                 <button
                   type="button"
-                  disabled={state.tripPickerPage >= state.tripPickerTotalPages || state.isLoadingTripPicker}
+                  disabled={
+                    state.tripPickerPage >= state.tripPickerTotalPages || state.isLoadingTripPicker
+                  }
                   onClick={() => onFetchPaginatedTrips(state.tripPickerPage + 1)}
                   className="px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                 >
@@ -375,11 +452,17 @@ export default function ChatWidget({
           >
             <div className="px-5 py-3.5 bg-surface-container-low border-b border-outline-variant flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div aria-hidden="true" className="w-9 h-9 rounded-2xl bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0">
+                <div
+                  aria-hidden="true"
+                  className="w-9 h-9 rounded-2xl bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0"
+                >
                   <span className="material-symbols-outlined text-xl">calendar_month</span>
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span id="planning-assist-title" className="text-sm font-bold text-on-surface truncate font-headline">
+                  <span
+                    id="planning-assist-title"
+                    className="text-sm font-bold text-on-surface truncate font-headline"
+                  >
                     Planning Assist Mode
                   </span>
                   <span className="text-xs text-on-surface-variant truncate">
@@ -391,7 +474,9 @@ export default function ChatWidget({
                 <button
                   type="button"
                   onClick={() => dispatch({ type: "TOGGLE_EXPANDED" })}
-                  aria-label={state.chatExpanded ? "Collapse planning view" : "Expand planning view"}
+                  aria-label={
+                    state.chatExpanded ? "Collapse planning view" : "Expand planning view"
+                  }
                   aria-pressed={state.chatExpanded}
                   title={state.chatExpanded ? "Collapse view" : "Expand view"}
                   className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
@@ -407,7 +492,9 @@ export default function ChatWidget({
                   title="Back to Chat"
                   className="w-8 h-8 rounded-full bg-surface-container-lowest hover:bg-surface-container-high border border-outline-variant text-on-surface flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-lg">arrow_back</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-lg">
+                    arrow_back
+                  </span>
                 </button>
               </div>
             </div>
@@ -429,7 +516,12 @@ export default function ChatWidget({
           messages={state.messages}
           planningAssistMode={state.planningAssistMode}
           onOpenPlanningAssist={() =>
-            dispatch({ type: "SET_PLANNING_MODE", enabled: true, showWizard: true, addingTrip: true })
+            dispatch({
+              type: "SET_PLANNING_MODE",
+              enabled: true,
+              showWizard: true,
+              addingTrip: true,
+            })
           }
           isAiReplying={state.isReplying}
           isGeneratingTripPlan={isGeneratingTripPlan}
@@ -463,7 +555,9 @@ export default function ChatWidget({
         aria-controls="vayu-chat-dialog"
         aria-label={state.chatOpen ? "Close VayuPulse AI Chat" : "Open VayuPulse AI Chat"}
         className={`pointer-events-auto h-14 px-5 rounded-2xl text-on-primary shadow-[0_4px_16px_rgba(11,87,208,0.3)] hover:shadow-[0_6px_20px_rgba(11,87,208,0.4)] flex items-center gap-3 transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] cursor-pointer active:scale-95 ${
-          state.chatOpen ? "bg-primary ring-2 ring-primary-fixed" : "bg-primary-container hover:bg-primary"
+          state.chatOpen
+            ? "bg-primary ring-2 ring-primary-fixed"
+            : "bg-primary-container hover:bg-primary"
         }`}
       >
         <div className="relative flex items-center justify-center" aria-hidden="true">

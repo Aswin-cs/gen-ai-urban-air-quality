@@ -4,11 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { STORAGE_KEYS } from "@/lib/constants";
 
 export type DashboardTab =
-  | "daily-plan"
-  | "roadmap"
-  | "indoor-air-lab"
-  | "sustainable-swaps"
-  | "planning-assist";
+  "daily-plan" | "roadmap" | "indoor-air-lab" | "sustainable-swaps" | "planning-assist";
 
 export type RoadmapPhaseFilter = "all" | "now" | "today" | "this_week" | "this_month";
 

@@ -78,7 +78,9 @@ export default function OnboardingPage() {
             className="w-full max-w-[680px] bg-surface-container-lowest rounded-[28px] border border-outline-variant shadow-[0_4px_24px_rgba(0,0,0,0.04)] p-12 text-center flex flex-col items-center justify-center min-h-[340px] animate-pulse"
           >
             <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" aria-hidden="true" />
-            <p className="text-sm text-on-surface-variant font-medium">Checking profile status...</p>
+            <p className="text-sm text-on-surface-variant font-medium">
+              Checking profile status...
+            </p>
           </div>
         ) : state.isExistingUser && !state.isEditingProfile ? (
           <OnboardingProfileActive
@@ -155,7 +157,9 @@ export default function OnboardingPage() {
                 <LifestyleStep
                   state={state}
                   dispatch={dispatch}
-                  onRefreshAq={() => void form.fetchOpenMeteoAirQuality(state.coords.lat, state.coords.lng)}
+                  onRefreshAq={() =>
+                    void form.fetchOpenMeteoAirQuality(state.coords.lat, state.coords.lng)
+                  }
                   onGoToStep1={() => {
                     dispatch({ type: "SET_STEP", step: 1 });
                     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -241,8 +245,12 @@ export default function OnboardingPage() {
           <div className="flex items-center gap-4">
             <span>Powered by Gemini AI</span>
             <span aria-hidden="true">•</span>
-            <Link href="/" className="hover:text-primary transition-colors">Privacy Policy</Link>
-            <Link href="/" className="hover:text-primary transition-colors">Terms</Link>
+            <Link href="/" className="hover:text-primary transition-colors">
+              Privacy Policy
+            </Link>
+            <Link href="/" className="hover:text-primary transition-colors">
+              Terms
+            </Link>
           </div>
         </div>
       </footer>

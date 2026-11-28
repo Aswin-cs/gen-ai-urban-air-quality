@@ -1,6 +1,19 @@
 "use client";
 
-import { Ban, Calendar, Car, CheckCircle2, Clock, Home, Moon, Shield, Sun, Sunrise, Sunset, Wind } from "lucide-react";
+import {
+  Ban,
+  Calendar,
+  Car,
+  CheckCircle2,
+  Clock,
+  Home,
+  Moon,
+  Shield,
+  Sun,
+  Sunrise,
+  Sunset,
+  Wind,
+} from "lucide-react";
 import { formatTimeTo12Hour } from "@/lib/airQuality";
 import { formatShortDate, getRiskMeta, type TripPlanResponse } from "./tripPlanUtils";
 
@@ -23,11 +36,7 @@ interface TripDaysPanelProps {
   onSelectDay: (idx: number) => void;
 }
 
-export default function TripDaysPanel({
-  plan,
-  selectedDayIdx,
-  onSelectDay,
-}: TripDaysPanelProps) {
+export default function TripDaysPanel({ plan, selectedDayIdx, onSelectDay }: TripDaysPanelProps) {
   const safeDayIdx = Math.min(selectedDayIdx, Math.max(0, plan.days.length - 1));
   const activeDay = plan.days[safeDayIdx];
 
@@ -46,7 +55,11 @@ export default function TripDaysPanel({
               </span>
             </div>
 
-            <div role="tablist" aria-label="Trip days" className="flex items-center gap-2 overflow-x-auto pb-1">
+            <div
+              role="tablist"
+              aria-label="Trip days"
+              className="flex items-center gap-2 overflow-x-auto pb-1"
+            >
               {plan.days.map((d, idx) => {
                 const isSelected = idx === safeDayIdx;
                 const badge = getRiskMeta(d.risk_level);
@@ -190,7 +203,9 @@ export default function TripDaysPanel({
                             </span>
                           </div>
                         </div>
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ${pBadge.bg} ${pBadge.text} ${pBadge.border}`}>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ${pBadge.bg} ${pBadge.text} ${pBadge.border}`}
+                        >
                           {pBadge.shortLabel}
                         </span>
                       </div>
@@ -212,7 +227,10 @@ export default function TripDaysPanel({
 
                       <div className="flex flex-col gap-2 text-xs leading-snug">
                         <div className="p-2.5 rounded-2xl bg-secondary-container/40 border border-secondary/20 flex items-start gap-1.5 text-secondary">
-                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                          <CheckCircle2
+                            className="w-3.5 h-3.5 shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
                           <span>
                             <strong>Do:</strong> <span className="text-on-surface">{per.do}</span>
                           </span>
@@ -225,7 +243,10 @@ export default function TripDaysPanel({
                           </span>
                         </div>
                         <div className="p-2.5 rounded-2xl bg-surface-container flex items-start gap-1.5 text-on-surface-variant">
-                          <Shield className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                          <Shield
+                            className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
                           <span>
                             <strong className="text-on-surface">Mask:</strong> {per.mask_advice}
                           </span>
@@ -238,7 +259,10 @@ export default function TripDaysPanel({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 <div className="p-4 rounded-3xl bg-surface-container-lowest border border-outline-variant shadow-2xs flex items-start gap-3 text-xs">
-                  <div aria-hidden="true" className="w-9 h-9 rounded-full bg-primary-fixed/60 text-primary flex items-center justify-center shrink-0">
+                  <div
+                    aria-hidden="true"
+                    className="w-9 h-9 rounded-full bg-primary-fixed/60 text-primary flex items-center justify-center shrink-0"
+                  >
                     <Home className="w-4 h-4" />
                   </div>
                   <div>
@@ -250,11 +274,16 @@ export default function TripDaysPanel({
                 </div>
                 {activeDay.travel_tip && (
                   <div className="p-4 rounded-3xl bg-surface-container-lowest border border-outline-variant shadow-2xs flex items-start gap-3 text-xs">
-                    <div aria-hidden="true" className="w-9 h-9 rounded-full bg-primary-fixed/60 text-primary flex items-center justify-center shrink-0">
+                    <div
+                      aria-hidden="true"
+                      className="w-9 h-9 rounded-full bg-primary-fixed/60 text-primary flex items-center justify-center shrink-0"
+                    >
                       <Car className="w-4 h-4" />
                     </div>
                     <div>
-                      <strong className="text-on-surface block mb-0.5">Commute &amp; Travel Tip</strong>
+                      <strong className="text-on-surface block mb-0.5">
+                        Commute &amp; Travel Tip
+                      </strong>
                       <span className="text-on-surface-variant leading-relaxed">
                         {activeDay.travel_tip}
                       </span>

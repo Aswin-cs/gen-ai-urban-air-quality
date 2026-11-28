@@ -114,10 +114,7 @@ export default function DashboardSidebar({
       <div className="flex flex-col gap-2 pt-4 border-t border-outline-variant/30 relative">
         {userProfile.location && (
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-low">
-            <span
-              aria-hidden="true"
-              className="material-symbols-outlined text-secondary text-xl"
-            >
+            <span aria-hidden="true" className="material-symbols-outlined text-secondary text-xl">
               family_restroom
             </span>
             <div className="flex flex-col min-w-0">

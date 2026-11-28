@@ -42,7 +42,11 @@ export const POST = withAuthApiHandler(
 
     const { tripPlanId, roadmapSteps, packingItems } = body;
 
-    if (!tripPlanId || typeof tripPlanId !== "string" || !mongoose.Types.ObjectId.isValid(tripPlanId)) {
+    if (
+      !tripPlanId ||
+      typeof tripPlanId !== "string" ||
+      !mongoose.Types.ObjectId.isValid(tripPlanId)
+    ) {
       return errorResponse("BAD_REQUEST", "Valid tripPlanId is required.", 400);
     }
 

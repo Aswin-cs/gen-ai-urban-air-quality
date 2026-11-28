@@ -1,11 +1,6 @@
 import type { TripPlanPayload } from "@/components/PlanningAssistWizard";
 import type { TripPlanResponse } from "@/components/TripPlanSection";
-import type {
-  AirPlan,
-  ChatMessageItem,
-  Pollutants,
-  UserProfileState,
-} from "@/types/airPlan";
+import type { AirPlan, ChatMessageItem, Pollutants, UserProfileState } from "@/types/airPlan";
 import type { SupportedLanguage } from "./validation";
 
 export interface SavedTripPlanRecord {
@@ -31,20 +26,13 @@ async function requestJson<T>(
     success?: boolean;
   };
   if (!res.ok) {
-    const errorMessage =
-      typeof data?.error === "string"
-        ? data.error
-        : data?.error?.message;
+    const errorMessage = typeof data?.error === "string" ? data.error : data?.error?.message;
     throw new Error(errorMessage || `Request failed (${res.status})`);
   }
   return data;
 }
 
-export async function fetchAirQualityTelemetry(
-  lat: number,
-  lng: number,
-  signal?: AbortSignal
-) {
+export async function fetchAirQualityTelemetry(lat: number, lng: number, signal?: AbortSignal) {
   return requestJson<{
     success: boolean;
     source?: string;
@@ -131,19 +119,17 @@ export async function recalibrateAirPlanApi(payload: {
 }
 
 export async function deleteTripPlanApi(id: string) {
-  return requestJson<{ success: boolean }>(
-    `/api/ai/trip-plan?id=${encodeURIComponent(id)}`,
-    { method: "DELETE" }
-  );
+  return requestJson<{ success: boolean }>(`/api/ai/trip-plan?id=${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
-export async function fetchTripPlansApi(
-  options?: { page?: number; limit?: number; signal?: AbortSignal }
-) {
-  const qs =
-    options?.page != null
-      ? `?page=${options.page}&limit=${options.limit ?? 3}`
-      : "";
+export async function fetchTripPlansApi(options?: {
+  page?: number;
+  limit?: number;
+  signal?: AbortSignal;
+}) {
+  const qs = options?.page != null ? `?page=${options.page}&limit=${options.limit ?? 3}` : "";
   return requestJson<{
     success: boolean;
     tripPlans?: SavedTripPlanRecord[];
@@ -215,14 +201,11 @@ export async function generateOnboardingPlanApi(payload: Record<string, unknown>
 }
 
 export async function saveOnboardingProfileApi(payload: Record<string, unknown>) {
-  return requestJson<{ success: boolean; evaluationId?: string | null }>(
-    "/api/user/onboarding",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    }
-  );
+  return requestJson<{ success: boolean; evaluationId?: string | null }>("/api/user/onboarding", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function saveTripProgressApi(payload: {

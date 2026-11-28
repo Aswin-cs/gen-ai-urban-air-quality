@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { Check, CheckCircle2, Circle, Loader2, Sparkles } from "lucide-react";
-import type { IndoorSetupKey, OpenMeteoAirQuality, VulnerabilityKey } from "@/hooks/onboardingReducer";
+import type {
+  IndoorSetupKey,
+  OpenMeteoAirQuality,
+  VulnerabilityKey,
+} from "@/hooks/onboardingReducer";
 
 interface OnboardingSubmittingProps {
   locationQuery: string;
@@ -35,7 +39,14 @@ export default function OnboardingSubmitting({
             className="w-full h-full transform -rotate-90"
             viewBox="0 0 100 100"
           >
-            <circle cx="50" cy="50" r="42" fill="none" stroke="var(--color-surface-container)" strokeWidth="8" />
+            <circle
+              cx="50"
+              cy="50"
+              r="42"
+              fill="none"
+              stroke="var(--color-surface-container)"
+              strokeWidth="8"
+            />
             <circle
               cx="50"
               cy="50"
@@ -58,7 +69,10 @@ export default function OnboardingSubmitting({
         </h2>
         <p className="text-sm text-on-surface-variant mt-1 max-w-md">
           Gemini AI is calibrating solar inversion models and microclimate physics for{" "}
-          <strong className="text-on-surface">{locationQuery.trim() || "your selected area"}</strong>.
+          <strong className="text-on-surface">
+            {locationQuery.trim() || "your selected area"}
+          </strong>
+          .
         </p>
       </div>
 
@@ -66,7 +80,8 @@ export default function OnboardingSubmitting({
         <div className="flex items-center gap-3">
           <CheckCircle2 className="w-5 h-5 text-secondary shrink-0" aria-hidden="true" />
           <span className="text-xs font-medium text-on-surface">
-            Fetched live PM2.5 ({airQualityData ? `${airQualityData.pm25} µg/m³` : "Live Sync"}) &amp; hourly boundary layer curve for {locationQuery.trim() || "your locality"}
+            Fetched live PM2.5 ({airQualityData ? `${airQualityData.pm25} µg/m³` : "Live Sync"})
+            &amp; hourly boundary layer curve for {locationQuery.trim() || "your locality"}
           </span>
         </div>
         <div className="flex items-center gap-3">

@@ -223,7 +223,9 @@ export default function LocationStep({
                             }}
                             onMouseEnter={() => onHoverResult(idx)}
                             className={`px-4 py-3 cursor-pointer flex items-center justify-between gap-3 transition-colors ${
-                              isHighlighted ? "bg-primary-fixed/40" : "hover:bg-surface-container-low"
+                              isHighlighted
+                                ? "bg-primary-fixed/40"
+                                : "hover:bg-surface-container-low"
                             }`}
                           >
                             <div className="flex items-center gap-3 min-w-0">
@@ -281,7 +283,10 @@ export default function LocationStep({
           </button>
         </div>
         {gpsError && (
-          <p role="alert" className="text-xs text-error flex items-center gap-1.5 pl-1 animate-fade-in">
+          <p
+            role="alert"
+            className="text-xs text-error flex items-center gap-1.5 pl-1 animate-fade-in"
+          >
             <AlertCircle className="w-4 h-4 text-error shrink-0" aria-hidden="true" />
             <span>{gpsError}</span>
           </p>

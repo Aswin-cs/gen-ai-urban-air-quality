@@ -188,7 +188,9 @@ export default function RoadmapTab({
                           <span className="font-bold text-primary">
                             {formatTimeTo12Hour(step.when)}
                           </span>
-                          <span aria-hidden="true" className="text-on-surface-variant">•</span>
+                          <span aria-hidden="true" className="text-on-surface-variant">
+                            •
+                          </span>
                           <span className="font-semibold text-on-surface-variant">
                             For: {step.who}
                           </span>

@@ -23,7 +23,7 @@ export function playAiResponseSound(): void {
 
     const now = ctx.currentTime;
     const notes = [
-      { freq: 1046.5, start: 0, duration: 0.14 },     // C6
+      { freq: 1046.5, start: 0, duration: 0.14 }, // C6
       { freq: 1318.51, start: 0.09, duration: 0.14 }, // E6
       { freq: 1567.98, start: 0.18, duration: 0.28 }, // G6
     ];

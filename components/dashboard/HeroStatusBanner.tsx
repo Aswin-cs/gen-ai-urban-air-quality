@@ -68,12 +68,8 @@ export default function HeroStatusBanner({
             <span className="text-xs font-bold uppercase tracking-wider text-primary">
               Do This Right Now
             </span>
-            <p className="text-sm font-bold text-on-surface leading-snug">
-              {doThisNow.action}
-            </p>
-            <p className="text-xs text-on-surface-variant leading-snug">
-              {doThisNow.reason}
-            </p>
+            <p className="text-sm font-bold text-on-surface leading-snug">{doThisNow.action}</p>
+            <p className="text-xs text-on-surface-variant leading-snug">{doThisNow.reason}</p>
           </div>
         </div>
       )}
