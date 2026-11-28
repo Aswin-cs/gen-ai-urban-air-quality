@@ -1,0 +1,126 @@
+"use client";
+
+import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
+import { fetchCurrentOpenMeteoAq } from "@/lib/airQuality";
+import { fetchAirQualityTelemetry, recalibrateAirPlanApi } from "@/lib/api";
+import { DEFAULT_COORDS, STORAGE_KEYS } from "@/lib/constants";
+import { logger } from "@/lib/logger";
+import { playAiResponseSound } from "@/lib/sound";
+import type { SupportedLanguage } from "@/lib/validation";
+import type { AirPlan, HourlyTimelinePoint, Pollutants, UserProfileState } from "@/types/airPlan";
+
+async function fetchFreshTelemetry(
+  lat: number,
+  lng: number,
+  fallbackAqi: number | undefined,
+  fallbackPollutants: Pollutants | undefined
+) {
+  let aqi = fallbackAqi;
+  let pollutants = fallbackPollutants;
+  try {
+    const aqJson = await fetchAirQualityTelemetry(lat, lng).catch(() => null);
+    const aq = aqJson?.current || (await fetchCurrentOpenMeteoAq(lat, lng));
+    if (aq && aq.usAqi != null) {
+      aqi = aq.usAqi;
+      pollutants = {
+        pm25: aq.pm25 ?? 0,
+        pm10: aq.pm10 ?? 0,
+        no2: aq.no2 ?? 0,
+        ozone: aq.ozone,
+        co: aq.co,
+        so2: aq.so2,
+      } satisfies Pollutants;
+    }
+  } catch (aqErr: unknown) {
+    logger.warn("Live telemetry recheck failed, falling back to server telemetry:", aqErr);
+  }
+  return { aqi, pollutants };
+}
+
+async function executeRecalibration(params: {
+  activeLang: SupportedLanguage;
+  userProfile: UserProfileState;
+  hourlyTimeline: HourlyTimelinePoint[];
+  refreshTimeline: (lat: number, lng: number) => Promise<void>;
+  setUserProfile: Dispatch<SetStateAction<UserProfileState>>;
+  setAiPlan: Dispatch<SetStateAction<AirPlan | null>>;
+}) {
+  const { activeLang, userProfile, hourlyTimeline, refreshTimeline, setUserProfile, setAiPlan } =
+    params;
+  const lat = userProfile.coords?.lat ?? DEFAULT_COORDS.lat;
+  const lng = userProfile.coords?.lng ?? DEFAULT_COORDS.lng;
+  const { aqi, pollutants } = await fetchFreshTelemetry(
+    lat,
+    lng,
+    userProfile.aqi,
+    userProfile.pollutants
+  );
+  const updatedProfile = { ...userProfile, aqi, pollutants };
+  setUserProfile(updatedProfile);
+  void refreshTimeline(lat, lng);
+
+  const result = await recalibrateAirPlanApi({
+    location: updatedProfile.location,
+    coords: updatedProfile.coords || { lat, lng },
+    aqi,
+    pollutants,
+    hourlyForecast: hourlyTimeline.map((pt) => ({
+      time: pt.time,
+      us_aqi: pt.aqi,
+      pm25: pt.pm25,
+    })),
+    householdProfile: updatedProfile.householdProfile,
+    language: activeLang,
+    evaluationType: "recalibration",
+    refreshTelemetry: aqi == null,
+  });
+  if (!result.success || !result.data) return;
+  playAiResponseSound();
+  setAiPlan(result.data);
+  if (result.telemetry?.aqi != null) {
+    updatedProfile.aqi = result.telemetry.aqi;
+    updatedProfile.pollutants = result.telemetry.pollutants || updatedProfile.pollutants;
+    setUserProfile({ ...updatedProfile });
+  }
+  if (typeof window !== "undefined") {
+    localStorage.setItem(STORAGE_KEYS.activePlan, JSON.stringify(result.data));
+    localStorage.setItem(STORAGE_KEYS.userProfile, JSON.stringify(updatedProfile));
+  }
+}
+
+export function usePlanAutoUpdate(params: {
+  language: SupportedLanguage;
+  userProfile: UserProfileState;
+  setUserProfile: Dispatch<SetStateAction<UserProfileState>>;
+  setAiPlan: Dispatch<SetStateAction<AirPlan | null>>;
+}) {
+  const { language, userProfile, setUserProfile, setAiPlan } = params;
+  const [isRecalibrating, setIsRecalibrating] = useState(false);
+
+  const handleRecalibratePlan = useCallback(
+    async (
+      hourlyTimeline: HourlyTimelinePoint[],
+      refreshTimeline: (lat: number, lng: number) => Promise<void>,
+      langOverride?: SupportedLanguage
+    ) => {
+      setIsRecalibrating(true);
+      try {
+        await executeRecalibration({
+          activeLang: langOverride || language,
+          userProfile,
+          hourlyTimeline,
+          refreshTimeline,
+          setUserProfile,
+          setAiPlan,
+        });
+      } catch (e: unknown) {
+        logger.warn("Recalibrate error:", e);
+      } finally {
+        setIsRecalibrating(false);
+      }
+    },
+    [language, userProfile, setUserProfile, setAiPlan]
+  );
+
+  return { isRecalibrating, handleRecalibratePlan };
+}

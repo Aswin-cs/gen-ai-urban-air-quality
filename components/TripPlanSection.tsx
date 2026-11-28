@@ -31,60 +31,23 @@ interface TripPlanSectionProps {
   ) => void;
 }
 
-export default function TripPlanSection({
-  tripPlanId = null,
-  plan,
-  initialProgress = null,
+const PACKING_PRIORITY_ORDER: Record<"must" | "recommended" | "optional", number> = {
+  must: 0,
+  recommended: 1,
+  optional: 2,
+};
+
+function TripPlanStatusViews({
   isLoading,
   error,
   onEditTrip,
   onClose,
-  onDelete,
-  onProgressSaved,
-}: TripPlanSectionProps) {
-  const [selectedDayIdx, setSelectedDayIdx] = useState(0);
-  const [checkedSteps, setCheckedSteps] = useState<Set<string>>(
-    () => new Set(initialProgress?.roadmapSteps || [])
-  );
-  const [checkedPacking, setCheckedPacking] = useState<Set<string>>(
-    () => new Set(initialProgress?.packingItems || [])
-  );
-  const [showAssumptions, setShowAssumptions] = useState(false);
-  const [isSavingProgress, setIsSavingProgress] = useState(false);
-  const [progressSaved, setProgressSaved] = useState(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-
-  const totalRoadmapSteps = useMemo(
-    () => (plan?.roadmap || []).reduce((acc, ph) => acc + ph.steps.length, 0),
-    [plan]
-  );
-
-  const completedRoadmapSteps = useMemo(
-    () =>
-      (plan?.roadmap || []).reduce(
-        (acc, ph) => acc + ph.steps.filter((s) => checkedSteps.has(s.id)).length,
-        0
-      ),
-    [plan, checkedSteps]
-  );
-
-  const sortedPackingList = useMemo(() => {
-    const priorityOrder: Record<"must" | "recommended" | "optional", number> = {
-      must: 0,
-      recommended: 1,
-      optional: 2,
-    };
-    return [...(plan?.packing_list || [])].sort(
-      (a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]
-    );
-  }, [plan]);
-
-  const completedPackingCount = useMemo(
-    () => sortedPackingList.filter((p) => checkedPacking.has(p.item)).length,
-    [sortedPackingList, checkedPacking]
-  );
-
+}: {
+  isLoading: boolean;
+  error: string | null;
+  onEditTrip: () => void;
+  onClose: () => void;
+}) {
   if (isLoading) {
     return (
       <section
@@ -105,63 +68,64 @@ export default function TripPlanSection({
       </section>
     );
   }
-
-  if (error) {
-    return (
-      <section
-        role="alert"
-        className="w-full rounded-3xl bg-error-container/60 border border-error/30 p-5 flex flex-wrap items-center justify-between gap-4"
-      >
-        <div className="flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-error shrink-0" aria-hidden="true" />
-          <div>
-            <p className="text-sm font-bold text-error">Could not generate Trip Plan</p>
-            <p className="text-xs text-on-surface-variant">{error}</p>
-          </div>
+  return (
+    <section
+      role="alert"
+      className="w-full rounded-3xl bg-error-container/60 border border-error/30 p-5 flex flex-wrap items-center justify-between gap-4"
+    >
+      <div className="flex items-center gap-3">
+        <AlertTriangle className="w-5 h-5 text-error shrink-0" aria-hidden="true" />
+        <div>
+          <p className="text-sm font-bold text-error">Could not generate Trip Plan</p>
+          <p className="text-xs text-on-surface-variant">{error}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onEditTrip}
-            className="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer"
-          >
-            Edit Trip
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close error message"
-            className="p-2 rounded-full hover:bg-surface-container-lowest/70 text-on-surface-variant cursor-pointer"
-            title="Close window"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-      </section>
-    );
-  }
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onEditTrip}
+          className="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer"
+        >
+          Edit Trip
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close error message"
+          className="p-2 rounded-full hover:bg-surface-container-lowest/70 text-on-surface-variant cursor-pointer"
+          title="Close window"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+  );
+}
 
-  if (!plan) return null;
+function useTripProgressState(
+  tripPlanId: string | null,
+  initialProgress: TripPlanProgress | null,
+  onProgressSaved?: TripPlanSectionProps["onProgressSaved"]
+) {
+  const [checkedSteps, setCheckedSteps] = useState<Set<string>>(
+    () => new Set(initialProgress?.roadmapSteps || [])
+  );
+  const [checkedPacking, setCheckedPacking] = useState<Set<string>>(
+    () => new Set(initialProgress?.packingItems || [])
+  );
+  const [isSavingProgress, setIsSavingProgress] = useState(false);
+  const [progressSaved, setProgressSaved] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const safeDayIdx = Math.min(selectedDayIdx, Math.max(0, plan.days.length - 1));
-
-  const toggleStep = (id: string) => {
-    setCheckedSteps((prev) => {
+  const toggleInSet = (
+    setter: React.Dispatch<React.SetStateAction<Set<string>>>,
+    value: string
+  ) => {
+    setter((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    setHasUnsavedChanges(true);
-    setProgressSaved(false);
-    setSaveError(null);
-  };
-
-  const togglePacking = (item: string) => {
-    setCheckedPacking((prev) => {
-      const next = new Set(prev);
-      if (next.has(item)) next.delete(item);
-      else next.add(item);
+      if (next.has(value)) next.delete(value);
+      else next.add(value);
       return next;
     });
     setHasUnsavedChanges(true);
@@ -195,6 +159,72 @@ export default function TripPlanSection({
     }
   };
 
+  return {
+    checkedSteps,
+    checkedPacking,
+    isSavingProgress,
+    progressSaved,
+    hasUnsavedChanges,
+    saveError,
+    toggleStep: (id: string) => toggleInSet(setCheckedSteps, id),
+    togglePacking: (item: string) => toggleInSet(setCheckedPacking, item),
+    handleSaveTripProgress,
+  };
+}
+
+export default function TripPlanSection({
+  tripPlanId = null,
+  plan,
+  initialProgress = null,
+  isLoading,
+  error,
+  onEditTrip,
+  onClose,
+  onDelete,
+  onProgressSaved,
+}: TripPlanSectionProps) {
+  const [selectedDayIdx, setSelectedDayIdx] = useState(0);
+  const [showAssumptions, setShowAssumptions] = useState(false);
+  const progress = useTripProgressState(tripPlanId, initialProgress, onProgressSaved);
+
+  const totalRoadmapSteps = useMemo(
+    () => (plan?.roadmap || []).reduce((acc, ph) => acc + ph.steps.length, 0),
+    [plan]
+  );
+  const completedRoadmapSteps = useMemo(
+    () =>
+      (plan?.roadmap || []).reduce(
+        (acc, ph) => acc + ph.steps.filter((s) => progress.checkedSteps.has(s.id)).length,
+        0
+      ),
+    [plan, progress.checkedSteps]
+  );
+  const sortedPackingList = useMemo(
+    () =>
+      [...(plan?.packing_list || [])].sort(
+        (a, b) => PACKING_PRIORITY_ORDER[a.priority] - PACKING_PRIORITY_ORDER[b.priority]
+      ),
+    [plan]
+  );
+  const completedPackingCount = useMemo(
+    () => sortedPackingList.filter((p) => progress.checkedPacking.has(p.item)).length,
+    [sortedPackingList, progress.checkedPacking]
+  );
+
+  if (isLoading || error) {
+    return (
+      <TripPlanStatusViews
+        isLoading={isLoading}
+        error={error}
+        onEditTrip={onEditTrip}
+        onClose={onClose}
+      />
+    );
+  }
+  if (!plan) return null;
+
+  const safeDayIdx = Math.min(selectedDayIdx, Math.max(0, plan.days.length - 1));
+
   return (
     <section className="w-full rounded-3xl bg-surface-container-lowest border border-outline-variant shadow-xs p-5 md:p-8 flex flex-col gap-7 animate-fade-in">
       <TripHeroAlertsOverview
@@ -203,28 +233,24 @@ export default function TripPlanSection({
         onDelete={onDelete}
         onClose={onClose}
       />
-
       <TripDaysPanel plan={plan} selectedDayIdx={safeDayIdx} onSelectDay={setSelectedDayIdx} />
-
       <TripRoadmapPacking
         plan={plan}
         tripPlanId={tripPlanId}
-        checkedSteps={checkedSteps}
-        checkedPacking={checkedPacking}
+        checkedSteps={progress.checkedSteps}
+        checkedPacking={progress.checkedPacking}
         sortedPackingList={sortedPackingList}
         completedRoadmapSteps={completedRoadmapSteps}
         totalRoadmapSteps={totalRoadmapSteps}
         completedPackingCount={completedPackingCount}
-        isSavingProgress={isSavingProgress}
-        progressSaved={progressSaved}
-        hasUnsavedChanges={hasUnsavedChanges}
-        saveError={saveError}
+        isSavingProgress={progress.isSavingProgress}
+        progressSaved={progress.progressSaved}
+        hasUnsavedChanges={progress.hasUnsavedChanges}
+        saveError={progress.saveError}
         showAssumptions={showAssumptions}
-        onToggleStep={toggleStep}
-        onTogglePacking={togglePacking}
-        onSaveProgress={() => {
-          void handleSaveTripProgress();
-        }}
+        onToggleStep={progress.toggleStep}
+        onTogglePacking={progress.togglePacking}
+        onSaveProgress={() => void progress.handleSaveTripProgress()}
         onToggleAssumptions={() => setShowAssumptions((prev) => !prev)}
       />
     </section>

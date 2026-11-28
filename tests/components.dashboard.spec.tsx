@@ -12,6 +12,10 @@ import RoadmapTab from "@/components/dashboard/RoadmapTab";
 import IndoorAirLabTab from "@/components/dashboard/IndoorAirLabTab";
 import SwapsImpactTab from "@/components/dashboard/SwapsImpactTab";
 import PlanningAssistTab from "@/components/dashboard/PlanningAssistTab";
+import DashboardEmptyState from "@/components/dashboard/DashboardEmptyState";
+import DashboardMainContent from "@/components/dashboard/DashboardMainContent";
+import RecalibratingOverlay from "@/components/dashboard/RecalibratingOverlay";
+import { initialChatState } from "@/hooks/chatReducer";
 import type { AirPlan, HourlyTimelinePoint } from "@/types/airPlan";
 
 const signOutMock = vi.fn();
@@ -706,5 +710,162 @@ describe("Dashboard Components & Accessibility", () => {
         onCloseTripSection={vi.fn()}
       />
     );
+  });
+
+  it("DashboardEmptyState, RecalibratingOverlay, and DashboardMainContent render all branches cleanly and pass axe", async () => {
+    const onRecalibrate = vi.fn();
+    const {
+      container: emptyC,
+      rerender: rerenderEmpty,
+      unmount: unmountEmpty,
+    } = render(
+      <DashboardEmptyState isLoading={true} isRecalibrating={false} onRecalibrate={onRecalibrate} />
+    );
+    expect(screen.getByText(/Calibrating VayuPulse AI/i)).toBeInTheDocument();
+    expect((await axe(emptyC)).violations).toEqual([]);
+
+    rerenderEmpty(
+      <DashboardEmptyState
+        isLoading={false}
+        isRecalibrating={false}
+        onRecalibrate={onRecalibrate}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Generate Plan/i }));
+    expect(onRecalibrate).toHaveBeenCalledTimes(1);
+    unmountEmpty();
+
+    const {
+      container: overlayC,
+      rerender: rerenderOverlay,
+      unmount: unmountOverlay,
+    } = render(
+      <RecalibratingOverlay
+        isRecalibrating={true}
+        isGeneratingTripPlan={false}
+        isPlanningTab={false}
+        locationName="Kochi, India"
+      />
+    );
+    expect(screen.getByText(/Recalibrating Air Quality Plan/i)).toBeInTheDocument();
+    expect((await axe(overlayC)).violations).toEqual([]);
+
+    rerenderOverlay(
+      <RecalibratingOverlay
+        isRecalibrating={false}
+        isGeneratingTripPlan={true}
+        isPlanningTab={true}
+        locationName="Kochi, India"
+      />
+    );
+    expect(screen.getByText(/Building Trip & Outdoor Plan/i)).toBeInTheDocument();
+    unmountOverlay();
+
+    const basePlanMock = {
+      needsOnboarding: false,
+      language: "en" as const,
+      setLanguage: vi.fn(),
+      userProfile: { location: "Kochi, India", coords: { lat: 9.93, lng: 76.26 } },
+      setUserProfile: vi.fn(),
+      aiPlan: SAMPLE_PLAN,
+      aiEvalMeta: { modelUsed: "gemini-2.5-flash" },
+      roadmapCompleted: {},
+      setRoadmapCompleted: vi.fn(),
+      completedChecklist: {},
+      setCompletedChecklist: vi.fn(),
+      isSavingProgress: false,
+      progressSaved: false,
+      hasUnsavedProgress: false,
+      setHasUnsavedProgress: vi.fn(),
+      setProgressSaved: vi.fn(),
+      isLoading: false,
+      isRecalibrating: false,
+      handleSaveProgress: vi.fn(),
+      handleRecalibratePlan: vi.fn(),
+      activeTripPlan: null,
+      setActiveTripPlan: vi.fn(),
+      savedTripPlans: [],
+      setSavedTripPlans: vi.fn(),
+      openTripPlanId: null,
+      setOpenTripPlanId: vi.fn(),
+      isGeneratingTripPlan: false,
+      tripPlanError: null,
+      setTripPlanError: vi.fn(),
+      submitTripPlan: vi.fn(async () => ({ ok: true as const })),
+      deleteTripPlan: vi.fn(async () => {}),
+    };
+    const baseAqMock = {
+      hourlyTimeline: SAMPLE_TIMELINE,
+      timelineMetric: "aqi" as const,
+      setTimelineMetric: vi.fn(),
+      hoveredHourIdx: null,
+      setHoveredHourIdx: vi.fn(),
+      isLoadingTimeline: false,
+      fetch12HrTimeline: vi.fn(async () => {}),
+      liveTelemetrySyncedRef: { current: false },
+    };
+
+    const makeUi = (
+      activeTab:
+        "daily-plan" | "roadmap" | "indoor-air-lab" | "sustainable-swaps" | "planning-assist"
+    ) => ({
+      activeTab,
+      setActiveTab: vi.fn(),
+      mobileNavOpen: false,
+      setMobileNavOpen: vi.fn(),
+      userMenuOpen: false,
+      setUserMenuOpen: vi.fn(),
+      roadmapPhaseFilter: "all" as const,
+      setRoadmapPhaseFilter: vi.fn(),
+      copiedNotice: false,
+      copyCommunityNote: vi.fn(),
+      clearClientStorage: vi.fn(),
+    });
+
+    const { rerender: rerenderMain } = render(
+      <DashboardMainContent
+        tripSectionRef={{ current: null }}
+        ui={makeUi("daily-plan")}
+        plan={basePlanMock}
+        aq={baseAqMock}
+        chatState={initialChatState}
+        chatDispatch={vi.fn()}
+        onSubmitTripPlan={vi.fn(async () => {})}
+      />
+    );
+    expect(screen.getByText(/Safe Outdoor Window/i)).toBeInTheDocument();
+
+    for (const tab of [
+      "roadmap",
+      "indoor-air-lab",
+      "sustainable-swaps",
+      "planning-assist",
+    ] as const) {
+      rerenderMain(
+        <DashboardMainContent
+          tripSectionRef={{ current: null }}
+          ui={makeUi(tab)}
+          plan={basePlanMock}
+          aq={baseAqMock}
+          chatState={initialChatState}
+          chatDispatch={vi.fn()}
+          onSubmitTripPlan={vi.fn(async () => {})}
+        />
+      );
+    }
+    expect(screen.getByText(/Trip & Outdoor Planning Assist/i)).toBeInTheDocument();
+
+    rerenderMain(
+      <DashboardMainContent
+        tripSectionRef={{ current: null }}
+        ui={makeUi("daily-plan")}
+        plan={{ ...basePlanMock, aiPlan: null }}
+        aq={baseAqMock}
+        chatState={initialChatState}
+        chatDispatch={vi.fn()}
+        onSubmitTripPlan={vi.fn(async () => {})}
+      />
+    );
+    expect(screen.getByText(/Welcome to VayuPulse/i)).toBeInTheDocument();
   });
 });

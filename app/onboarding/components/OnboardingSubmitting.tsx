@@ -7,6 +7,7 @@ import type {
   OpenMeteoAirQuality,
   VulnerabilityKey,
 } from "@/hooks/onboardingReducer";
+import { VULNERABILITY_LABELS } from "../constants";
 
 interface OnboardingSubmittingProps {
   locationQuery: string;
@@ -17,6 +18,38 @@ interface OnboardingSubmittingProps {
   onCancel: () => void;
 }
 
+function SubmittingProgressRing() {
+  return (
+    <div className="relative w-20 h-20">
+      <svg aria-hidden="true" className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+        <circle
+          cx="50"
+          cy="50"
+          r="42"
+          fill="none"
+          stroke="var(--color-surface-container)"
+          strokeWidth="8"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r="42"
+          fill="none"
+          stroke="var(--color-primary)"
+          strokeWidth="8"
+          strokeDasharray="264"
+          strokeDashoffset="66"
+          strokeLinecap="round"
+          className="origin-center animate-spin"
+        />
+      </svg>
+      <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+        <Sparkles className="w-7 h-7 text-primary" />
+      </div>
+    </div>
+  );
+}
+
 export default function OnboardingSubmitting({
   locationQuery,
   airQualityData,
@@ -25,6 +58,11 @@ export default function OnboardingSubmitting({
   isOnboardingSaved,
   onCancel,
 }: OnboardingSubmittingProps) {
+  const areaLabel = locationQuery.trim() || "your selected area";
+  const vulnText =
+    vulnerabilities.map((v) => VULNERABILITY_LABELS[v] || "Working Adults").join(", ") ||
+    "your household";
+
   return (
     <div
       role="status"
@@ -33,46 +71,13 @@ export default function OnboardingSubmitting({
       className="w-full max-w-[680px] bg-surface-container-lowest rounded-[28px] border border-outline-variant shadow-[0_8px_32px_rgba(0,0,0,0.06)] p-8 md:p-12 text-center space-y-8 animate-fade-in"
     >
       <div className="flex flex-col items-center justify-center pt-4">
-        <div className="relative w-20 h-20">
-          <svg
-            aria-hidden="true"
-            className="w-full h-full transform -rotate-90"
-            viewBox="0 0 100 100"
-          >
-            <circle
-              cx="50"
-              cy="50"
-              r="42"
-              fill="none"
-              stroke="var(--color-surface-container)"
-              strokeWidth="8"
-            />
-            <circle
-              cx="50"
-              cy="50"
-              r="42"
-              fill="none"
-              stroke="var(--color-primary)"
-              strokeWidth="8"
-              strokeDasharray="264"
-              strokeDashoffset="66"
-              strokeLinecap="round"
-              className="origin-center animate-spin"
-            />
-          </svg>
-          <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-            <Sparkles className="w-7 h-7 text-primary" />
-          </div>
-        </div>
+        <SubmittingProgressRing />
         <h2 className="text-xl font-bold text-on-surface mt-5">
           Creating Your Tailored Winter Air Plan
         </h2>
         <p className="text-sm text-on-surface-variant mt-1 max-w-md">
           Gemini AI is calibrating solar inversion models and microclimate physics for{" "}
-          <strong className="text-on-surface">
-            {locationQuery.trim() || "your selected area"}
-          </strong>
-          .
+          <strong className="text-on-surface">{areaLabel}</strong>.
         </p>
       </div>
 
@@ -87,19 +92,7 @@ export default function OnboardingSubmitting({
         <div className="flex items-center gap-3">
           <Loader2 className="w-5 h-5 text-primary animate-spin shrink-0" aria-hidden="true" />
           <span className="text-xs font-medium text-on-surface">
-            Evaluating exposure risks for{" "}
-            {vulnerabilities
-              .map((v) =>
-                v === "children"
-                  ? "Young Children"
-                  : v === "seniors"
-                    ? "Senior Citizens"
-                    : v === "respiratory"
-                      ? "Asthma / Respiratory"
-                      : "Working Adults"
-              )
-              .join(", ") || "your household"}
-            ...
+            Evaluating exposure risks for {vulnText}...
           </span>
         </div>
         <div className="flex items-center gap-3 opacity-60">

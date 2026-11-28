@@ -3,6 +3,147 @@
 import { Info, MapPin, Pencil, ShieldAlert, Sparkles, Trash2, TrendingDown, X } from "lucide-react";
 import { formatShortDate, getRiskMeta, type TripPlanResponse } from "./tripPlanUtils";
 
+const ALERT_THEMES: Record<
+  string,
+  { container: string; iconWrap: string; badge: string; dateText: string; actionBox: string }
+> = {
+  critical: {
+    container: "bg-error-container/45 border-error/30",
+    iconWrap: "bg-error-container text-on-error-container",
+    badge: "bg-error text-on-error",
+    dateText: "text-on-error-container",
+    actionBox: "bg-surface-container-lowest/85 border-error/25",
+  },
+  warning: {
+    container: "bg-tertiary-fixed/50 border-tertiary/30",
+    iconWrap: "bg-tertiary-fixed text-on-tertiary-fixed",
+    badge: "bg-tertiary text-on-tertiary",
+    dateText: "text-on-tertiary-fixed",
+    actionBox: "bg-surface-container-lowest/85 border-tertiary/25",
+  },
+  info: {
+    container: "bg-primary-fixed/40 border-primary/25",
+    iconWrap: "bg-primary-fixed text-primary",
+    badge: "bg-primary-container text-on-primary",
+    dateText: "text-on-primary-fixed-variant",
+    actionBox: "bg-surface-container-lowest/85 border-primary/20",
+  },
+};
+
+function TripAlertsGrid({ alerts }: { alerts: TripPlanResponse["alerts"] }) {
+  if (!alerts || alerts.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
+        <ShieldAlert className="w-4 h-4 text-error" aria-hidden="true" />
+        Key Air Quality Alerts ({alerts.length})
+      </h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        {alerts.map((alert, idx) => {
+          const cardTheme = ALERT_THEMES[alert.severity] || ALERT_THEMES.info;
+          const isWarn = alert.severity === "critical" || alert.severity === "warning";
+          return (
+            <div
+              key={idx}
+              className={`group p-5 rounded-3xl border shadow-2xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col gap-3 ${cardTheme.container}`}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${cardTheme.iconWrap}`}
+                  aria-hidden="true"
+                >
+                  {isWarn ? <ShieldAlert className="w-4 h-4" /> : <Info className="w-4 h-4" />}
+                </div>
+                <div className="flex flex-col gap-1 flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${cardTheme.badge}`}
+                    >
+                      {alert.severity}
+                    </span>
+                    <span className={`text-xs font-semibold ${cardTheme.dateText}`}>
+                      {formatShortDate(alert.date)}
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-on-surface leading-snug mt-0.5">
+                    {alert.message}
+                  </p>
+                </div>
+              </div>
+              <div
+                className={`px-3.5 py-2.5 rounded-2xl border text-xs text-on-surface-variant leading-relaxed ${cardTheme.actionBox}`}
+              >
+                <strong className="font-semibold text-on-surface">Action: </strong>
+                {alert.action}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function TripPlacesOverviewGrid({
+  placesOverview,
+}: {
+  placesOverview: TripPlanResponse["places_overview"];
+}) {
+  if (!placesOverview || placesOverview.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
+        <MapPin className="w-4 h-4 text-primary" aria-hidden="true" />
+        Destinations Overview
+      </h3>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {placesOverview.map((p, idx) => {
+          const badge = getRiskMeta(p.risk_level);
+          return (
+            <div
+              key={idx}
+              className="group p-5 rounded-3xl bg-surface-container-low hover:bg-surface-container-lowest border border-outline-variant hover:border-primary/40 shadow-2xs hover:-translate-y-0.5 transition-all duration-300 flex flex-col gap-3.5"
+            >
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="w-9 h-9 rounded-full bg-primary-fixed/60 text-primary flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                  <span className="text-base font-semibold text-on-surface group-hover:text-primary transition-colors truncate">
+                    {p.place}
+                  </span>
+                </div>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-bold border shrink-0 ${badge.bg} ${badge.text} ${badge.border}`}
+                >
+                  {badge.shortLabel}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                <span className="px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant">
+                  Concern: <strong className="uppercase text-on-surface">{p.main_concern}</strong>
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-medium">
+                  Best: <strong>{formatShortDate(p.best_day)}</strong>
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-medium">
+                  Worst: <strong>{formatShortDate(p.worst_day)}</strong>
+                </span>
+              </div>
+
+              <p className="text-xs text-on-surface-variant leading-relaxed">{p.note}</p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 interface TripHeroAlertsOverviewProps {
   plan: TripPlanResponse;
   onEditTrip: () => void;
@@ -111,138 +252,8 @@ export default function TripHeroAlertsOverview({
         </div>
       </div>
 
-      {plan.alerts && plan.alerts.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
-            <ShieldAlert className="w-4 h-4 text-error" aria-hidden="true" />
-            Key Air Quality Alerts ({plan.alerts.length})
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {plan.alerts.map((alert, idx) => {
-              const isCritical = alert.severity === "critical";
-              const isWarning = alert.severity === "warning";
-              const cardTheme = isCritical
-                ? {
-                    container: "bg-error-container/45 border-error/30",
-                    iconWrap: "bg-error-container text-on-error-container",
-                    badge: "bg-error text-on-error",
-                    dateText: "text-on-error-container",
-                    actionBox: "bg-surface-container-lowest/85 border-error/25",
-                  }
-                : isWarning
-                  ? {
-                      container: "bg-tertiary-fixed/50 border-tertiary/30",
-                      iconWrap: "bg-tertiary-fixed text-on-tertiary-fixed",
-                      badge: "bg-tertiary text-on-tertiary",
-                      dateText: "text-on-tertiary-fixed",
-                      actionBox: "bg-surface-container-lowest/85 border-tertiary/25",
-                    }
-                  : {
-                      container: "bg-primary-fixed/40 border-primary/25",
-                      iconWrap: "bg-primary-fixed text-primary",
-                      badge: "bg-primary-container text-on-primary",
-                      dateText: "text-on-primary-fixed-variant",
-                      actionBox: "bg-surface-container-lowest/85 border-primary/20",
-                    };
-
-              return (
-                <div
-                  key={idx}
-                  className={`group p-5 rounded-3xl border shadow-2xs transition-all duration-300 hover:-translate-y-0.5 flex flex-col gap-3 ${cardTheme.container}`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${cardTheme.iconWrap}`}
-                      aria-hidden="true"
-                    >
-                      {isCritical || isWarning ? (
-                        <ShieldAlert className="w-4 h-4" />
-                      ) : (
-                        <Info className="w-4 h-4" />
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-1 flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${cardTheme.badge}`}
-                        >
-                          {alert.severity}
-                        </span>
-                        <span className={`text-xs font-semibold ${cardTheme.dateText}`}>
-                          {formatShortDate(alert.date)}
-                        </span>
-                      </div>
-                      <p className="text-sm font-semibold text-on-surface leading-snug mt-0.5">
-                        {alert.message}
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    className={`px-3.5 py-2.5 rounded-2xl border text-xs text-on-surface-variant leading-relaxed ${cardTheme.actionBox}`}
-                  >
-                    <strong className="font-semibold text-on-surface">Action: </strong>
-                    {alert.action}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {plan.places_overview && plan.places_overview.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant flex items-center gap-1.5">
-            <MapPin className="w-4 h-4 text-primary" aria-hidden="true" />
-            Destinations Overview
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {plan.places_overview.map((p, idx) => {
-              const badge = getRiskMeta(p.risk_level);
-              return (
-                <div
-                  key={idx}
-                  className="group p-5 rounded-3xl bg-surface-container-low hover:bg-surface-container-lowest border border-outline-variant hover:border-primary/40 shadow-2xs hover:-translate-y-0.5 transition-all duration-300 flex flex-col gap-3.5"
-                >
-                  <div className="flex items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className="w-9 h-9 rounded-full bg-primary-fixed/60 text-primary flex items-center justify-center shrink-0"
-                        aria-hidden="true"
-                      >
-                        <MapPin className="w-4 h-4" />
-                      </div>
-                      <span className="text-base font-semibold text-on-surface group-hover:text-primary transition-colors truncate">
-                        {p.place}
-                      </span>
-                    </div>
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold border shrink-0 ${badge.bg} ${badge.text} ${badge.border}`}
-                    >
-                      {badge.shortLabel}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 text-xs">
-                    <span className="px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant">
-                      Concern:{" "}
-                      <strong className="uppercase text-on-surface">{p.main_concern}</strong>
-                    </span>
-                    <span className="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-medium">
-                      Best: <strong>{formatShortDate(p.best_day)}</strong>
-                    </span>
-                    <span className="px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-medium">
-                      Worst: <strong>{formatShortDate(p.worst_day)}</strong>
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-on-surface-variant leading-relaxed">{p.note}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <TripAlertsGrid alerts={plan.alerts} />
+      <TripPlacesOverviewGrid placesOverview={plan.places_overview} />
     </>
   );
 }

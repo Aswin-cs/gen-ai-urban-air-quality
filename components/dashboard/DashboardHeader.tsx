@@ -17,6 +17,71 @@ interface DashboardHeaderProps {
   onRecalibrate: () => void;
 }
 
+function HeaderTelemetryPill({
+  userProfile,
+  aiPlan,
+}: {
+  userProfile: UserProfileState;
+  aiPlan: AirPlan | null;
+}) {
+  if (userProfile.aqi == null) return null;
+  const heroRisk = getHeroRiskMeta(aiPlan?.status?.risk_level, userProfile.aqi);
+
+  return (
+    <div className="hidden md:flex items-center gap-3 bg-surface-container-low border border-outline-variant rounded-full px-4 py-1.5 text-xs shadow-inner">
+      <div className="flex items-center gap-2">
+        <span className="relative flex h-2 w-2" aria-hidden="true">
+          <span
+            className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${heroRisk.dotBg}`}
+          />
+          <span className={`relative inline-flex rounded-full h-2 w-2 ${heroRisk.dotBg}`} />
+        </span>
+        <span className="text-on-surface-variant font-medium">AQI</span>
+        <span className="font-bold text-on-surface text-sm">{userProfile.aqi}</span>
+        <span
+          className={`font-semibold px-2 py-0.5 rounded-full text-xs border ${heroRisk.badgeBg} ${heroRisk.badgeText} ${heroRisk.badgeBorder}`}
+        >
+          {heroRisk.label}
+        </span>
+      </div>
+      {userProfile.pollutants && (
+        <>
+          <span className="w-[1px] h-3.5 bg-outline-variant" aria-hidden="true" />
+          <div className="flex items-center gap-3 font-medium text-on-surface-variant text-xs">
+            <span>
+              PM2.5{" "}
+              <strong className="text-on-surface font-semibold text-xs ml-0.5">
+                {userProfile.pollutants.pm25}
+              </strong>{" "}
+              <span className="text-xs text-on-surface-variant/80">µg/m³</span>
+            </span>
+            <span className="text-outline-variant/60" aria-hidden="true">
+              •
+            </span>
+            <span>
+              PM10{" "}
+              <strong className="text-on-surface font-semibold text-xs ml-0.5">
+                {userProfile.pollutants.pm10}
+              </strong>{" "}
+              <span className="text-xs text-on-surface-variant/80">µg/m³</span>
+            </span>
+            <span className="text-outline-variant/60" aria-hidden="true">
+              •
+            </span>
+            <span>
+              NO₂{" "}
+              <strong className="text-on-surface font-semibold text-xs ml-0.5">
+                {userProfile.pollutants.no2}
+              </strong>{" "}
+              <span className="text-xs text-on-surface-variant/80">ppb</span>
+            </span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function DashboardHeader({
   mobileNavOpen,
   onToggleMobileNav,
@@ -60,63 +125,7 @@ export default function DashboardHeader({
         )}
       </div>
 
-      {userProfile.aqi != null &&
-        (() => {
-          const heroRisk = getHeroRiskMeta(aiPlan?.status?.risk_level, userProfile.aqi);
-          return (
-            <div className="hidden md:flex items-center gap-3 bg-surface-container-low border border-outline-variant rounded-full px-4 py-1.5 text-xs shadow-inner">
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2 w-2" aria-hidden="true">
-                  <span
-                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${heroRisk.dotBg}`}
-                  />
-                  <span className={`relative inline-flex rounded-full h-2 w-2 ${heroRisk.dotBg}`} />
-                </span>
-                <span className="text-on-surface-variant font-medium">AQI</span>
-                <span className="font-bold text-on-surface text-sm">{userProfile.aqi}</span>
-                <span
-                  className={`font-semibold px-2 py-0.5 rounded-full text-xs border ${heroRisk.badgeBg} ${heroRisk.badgeText} ${heroRisk.badgeBorder}`}
-                >
-                  {heroRisk.label}
-                </span>
-              </div>
-              {userProfile.pollutants && (
-                <>
-                  <span className="w-[1px] h-3.5 bg-outline-variant" aria-hidden="true" />
-                  <div className="flex items-center gap-3 font-medium text-on-surface-variant text-xs">
-                    <span>
-                      PM2.5{" "}
-                      <strong className="text-on-surface font-semibold text-xs ml-0.5">
-                        {userProfile.pollutants.pm25}
-                      </strong>{" "}
-                      <span className="text-xs text-on-surface-variant/80">µg/m³</span>
-                    </span>
-                    <span className="text-outline-variant/60" aria-hidden="true">
-                      •
-                    </span>
-                    <span>
-                      PM10{" "}
-                      <strong className="text-on-surface font-semibold text-xs ml-0.5">
-                        {userProfile.pollutants.pm10}
-                      </strong>{" "}
-                      <span className="text-xs text-on-surface-variant/80">µg/m³</span>
-                    </span>
-                    <span className="text-outline-variant/60" aria-hidden="true">
-                      •
-                    </span>
-                    <span>
-                      NO₂{" "}
-                      <strong className="text-on-surface font-semibold text-xs ml-0.5">
-                        {userProfile.pollutants.no2}
-                      </strong>{" "}
-                      <span className="text-xs text-on-surface-variant/80">ppb</span>
-                    </span>
-                  </div>
-                </>
-              )}
-            </div>
-          );
-        })()}
+      <HeaderTelemetryPill userProfile={userProfile} aiPlan={aiPlan} />
 
       <div className="flex items-center gap-2.5">
         <ThemeToggle />
@@ -129,9 +138,7 @@ export default function DashboardHeader({
             value={language}
             onChange={(e) => {
               const nextLang = e.target.value as SupportedLanguage;
-              if (nextLang !== language) {
-                onLanguageChange(nextLang);
-              }
+              if (nextLang !== language) onLanguageChange(nextLang);
             }}
             className="bg-transparent cursor-pointer text-xs font-semibold text-on-surface pr-1 focus-visible:ring-2 focus-visible:ring-primary focus-visible:rounded"
           >

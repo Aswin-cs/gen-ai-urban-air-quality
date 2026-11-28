@@ -12,6 +12,15 @@ interface LeafletMapProps {
   onLocationChange?: (lat: number, lng: number) => void;
 }
 
+function buildPopupHtml(stationName: string, pm25: string) {
+  return `
+    <div style="font-family:sans-serif; padding:4px 2px;">
+      <strong style="color:var(--color-primary); font-size:13px; display:block; margin-bottom:2px;">${stationName}</strong>
+      <span style="font-size:12px; color:var(--color-on-surface-variant);">Live Ground Telemetry: <strong>${pm25}</strong></span>
+    </div>
+  `;
+}
+
 function createSensorIcon(L: typeof LeafletNS, name: string) {
   return L.divIcon({
     className: "leaflet-custom-sensor-icon",
@@ -40,6 +49,51 @@ function createSensorIcon(L: typeof LeafletNS, name: string) {
   });
 }
 
+function initializeMapInstance(params: {
+  L: typeof LeafletNS;
+  container: HTMLElement;
+  lat: number;
+  lng: number;
+  station: string;
+  pm25: string;
+  onChange: (lat: number, lng: number) => void;
+}) {
+  const { L, container, lat, lng, station, pm25, onChange } = params;
+  const map = L.map(container, {
+    center: [lat, lng],
+    zoom: 14,
+    zoomControl: false,
+    attributionControl: false,
+  });
+
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(map);
+  L.control.zoom({ position: "topright" }).addTo(map);
+  L.control
+    .attribution({ position: "bottomleft", prefix: false })
+    .addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>')
+    .addTo(map);
+
+  const marker = L.marker([lat, lng], {
+    icon: createSensorIcon(L, station),
+    draggable: true,
+    alt: `Selected air quality monitoring pin: ${station}`,
+  }).addTo(map);
+  marker.bindPopup(buildPopupHtml(station, pm25));
+  marker.on("dragend", () => {
+    const pos = marker.getLatLng();
+    onChange(pos.lat, pos.lng);
+  });
+  map.on("click", (e: LeafletNS.LeafletMouseEvent) => {
+    marker.setLatLng(e.latlng);
+    onChange(e.latlng.lat, e.latlng.lng);
+  });
+
+  return { map, marker };
+}
+
 export default function LeafletMap({
   lat,
   lng,
@@ -51,116 +105,58 @@ export default function LeafletMap({
   const mapInstanceRef = useRef<LeafletNS.Map | null>(null);
   const markerRef = useRef<LeafletNS.Marker | null>(null);
   const leafletModuleRef = useRef<typeof LeafletNS | null>(null);
+  const initialCoordsRef = useRef({ lat, lng, stationName, pm25 });
   const onLocationChangeRef = useRef(onLocationChange);
+
   useEffect(() => {
     onLocationChangeRef.current = onLocationChange;
   }, [onLocationChange]);
 
   useEffect(() => {
     let isMounted = true;
-    const initialLat = lat;
-    const initialLng = lng;
-    const initialStation = stationName;
-    const initialPm25 = pm25;
+    const init = initialCoordsRef.current;
 
-    async function initMap() {
+    async function setup() {
       if (!containerRef.current) return;
-
       const L = (await import("leaflet")).default;
       leafletModuleRef.current = L;
+      if (!isMounted || !containerRef.current) return;
 
-      if (!isMounted) return;
-
-      // Clean up existing map if any
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
       }
 
-      // Initialize map
-      const map = L.map(containerRef.current, {
-        center: [initialLat, initialLng],
-        zoom: 14,
-        zoomControl: false,
-        attributionControl: false,
+      const { map, marker } = initializeMapInstance({
+        L,
+        container: containerRef.current,
+        lat: init.lat,
+        lng: init.lng,
+        station: init.stationName,
+        pm25: init.pm25,
+        onChange: (newLat, newLng) => onLocationChangeRef.current?.(newLat, newLng),
       });
-
-      // Add OpenStreetMap tile layer
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(map);
-
-      // Add small custom zoom control on top right
-      L.control.zoom({ position: "topright" }).addTo(map);
-
-      // Add custom OpenStreetMap attribution on bottom left
-      L.control
-        .attribution({ position: "bottomleft", prefix: false })
-        .addAttribution(
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        )
-        .addTo(map);
-
-      const sensorIcon = createSensorIcon(L, initialStation);
-
-      const marker = L.marker([initialLat, initialLng], {
-        icon: sensorIcon,
-        draggable: true,
-        alt: `Selected air quality monitoring pin: ${initialStation}`,
-      }).addTo(map);
-
-      marker.bindPopup(`
-        <div style="font-family:sans-serif; padding:4px 2px;">
-          <strong style="color:var(--color-primary); font-size:13px; display:block; margin-bottom:2px;">${initialStation}</strong>
-          <span style="font-size:12px; color:var(--color-on-surface-variant);">Live Ground Telemetry: <strong>${initialPm25}</strong></span>
-        </div>
-      `);
-
-      marker.on("dragend", () => {
-        const position = marker.getLatLng();
-        onLocationChangeRef.current?.(position.lat, position.lng);
-      });
-
-      map.on("click", (e: LeafletNS.LeafletMouseEvent) => {
-        marker.setLatLng(e.latlng);
-        onLocationChangeRef.current?.(e.latlng.lat, e.latlng.lng);
-      });
-
       mapInstanceRef.current = map;
       markerRef.current = marker;
     }
 
-    initMap();
+    void setup();
 
     return () => {
       isMounted = false;
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
+      mapInstanceRef.current?.remove();
+      mapInstanceRef.current = null;
     };
-    // Map is initialized once on mount; subsequent prop updates are handled in the effect below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Smoothly pan and update marker icon and popup when coordinates or stationName change
   useEffect(() => {
-    if (mapInstanceRef.current && markerRef.current) {
-      mapInstanceRef.current.flyTo([lat, lng], 14, { duration: 1.2 });
-      markerRef.current.setLatLng([lat, lng]);
-
-      if (leafletModuleRef.current) {
-        markerRef.current.setIcon(createSensorIcon(leafletModuleRef.current, stationName));
-      }
-
-      markerRef.current.setPopupContent(`
-        <div style="font-family:sans-serif; padding:4px 2px;">
-          <strong style="color:var(--color-primary); font-size:13px; display:block; margin-bottom:2px;">${stationName}</strong>
-          <span style="font-size:12px; color:var(--color-on-surface-variant);">Live Ground Telemetry: <strong>${pm25}</strong></span>
-        </div>
-      `);
+    if (!mapInstanceRef.current || !markerRef.current) return;
+    mapInstanceRef.current.flyTo([lat, lng], 14, { duration: 1.2 });
+    markerRef.current.setLatLng([lat, lng]);
+    if (leafletModuleRef.current) {
+      markerRef.current.setIcon(createSensorIcon(leafletModuleRef.current, stationName));
     }
+    markerRef.current.setPopupContent(buildPopupHtml(stationName, pm25));
   }, [lat, lng, stationName, pm25]);
 
   return (

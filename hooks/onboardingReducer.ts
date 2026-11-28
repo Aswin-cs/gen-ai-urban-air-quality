@@ -108,13 +108,7 @@ export const initialOnboardingState: OnboardingFormState = {
   vulnerabilities: ["children", "seniors"],
   commute: "two_wheeler",
   indoorSetup: "purifier",
-  windows: {
-    morning: true,
-    commute: true,
-    evening: true,
-    custom: "",
-    customList: [],
-  },
+  windows: { morning: true, commute: true, evening: true, custom: "", customList: [] },
   customWindowInput: "",
   isDropdownOpen: false,
   isDetecting: false,
@@ -135,40 +129,106 @@ export const initialOnboardingState: OnboardingFormState = {
   isSubmitting: false,
 };
 
+function hydrateExistingUser(
+  state: OnboardingFormState,
+  action: Extract<OnboardingAction, { type: "HYDRATE_EXISTING_USER" }>
+): OnboardingFormState {
+  const stationName = action.locationQuery
+    ? `Air Telemetry Node (${action.locationQuery.split(",")[0]})`
+    : state.connectedStation.name;
+  return {
+    ...state,
+    isExistingUser: true,
+    locationQuery: action.locationQuery ?? state.locationQuery,
+    coords: action.coords ?? state.coords,
+    vulnerabilities: action.vulnerabilities?.length
+      ? action.vulnerabilities
+      : state.vulnerabilities,
+    commute: action.commute ?? state.commute,
+    indoorSetup: action.indoorSetup ?? state.indoorSetup,
+    windows: action.windows ?? state.windows,
+    connectedStation: { ...state.connectedStation, name: stationName },
+  };
+}
+
+function addCustomWindow(state: OnboardingFormState): OnboardingFormState {
+  const trimmed = state.customWindowInput.trim();
+  if (!trimmed) return state;
+  const customList = state.windows.customList.includes(trimmed)
+    ? state.windows.customList
+    : [...state.windows.customList, trimmed];
+  return {
+    ...state,
+    windows: { ...state.windows, customList, custom: trimmed },
+    customWindowInput: "",
+  };
+}
+
+function removeCustomWindow(state: OnboardingFormState, index: number): OnboardingFormState {
+  const updated = state.windows.customList.filter((_, idx) => idx !== index);
+  return {
+    ...state,
+    windows: {
+      ...state.windows,
+      customList: updated,
+      custom: updated.length > 0 ? updated[updated.length - 1] : "",
+    },
+  };
+}
+
+const SIMPLE_FIELD_REDUCERS: Partial<
+  Record<
+    OnboardingAction["type"],
+    (state: OnboardingFormState, action: OnboardingAction) => OnboardingFormState
+  >
+> = {
+  SET_CHECKING_STATUS: (s, a) => ({
+    ...s,
+    isCheckingUserStatus: (a as { checking: boolean }).checking,
+  }),
+  SET_STEP: (s, a) => ({ ...s, currentStep: (a as { step: 1 | 2 }).step }),
+  SET_COORDS: (s, a) => ({ ...s, coords: (a as { coords: { lat: number; lng: number } }).coords }),
+  SET_STATION: (s, a) => ({
+    ...s,
+    connectedStation: (a as { station: ConnectedStationState }).station,
+  }),
+  SET_DROPDOWN_OPEN: (s, a) => ({ ...s, isDropdownOpen: (a as { open: boolean }).open }),
+  SET_SELECTED_INDEX: (s, a) => ({ ...s, selectedIndex: (a as { index: number }).index }),
+  SET_DETECTING: (s, a) => ({ ...s, isDetecting: (a as { detecting: boolean }).detecting }),
+  SET_SEARCHING_GEOCODE: (s, a) => ({
+    ...s,
+    isSearchingGeocode: (a as { searching: boolean }).searching,
+  }),
+  SET_OSM_RESULTS: (s, a) => ({ ...s, osmResults: (a as { results: OsmSearchResult[] }).results }),
+  SET_GPS_ERROR: (s, a) => ({ ...s, gpsError: (a as { error: string | null }).error }),
+  SET_FETCHING_AQ: (s, a) => ({
+    ...s,
+    isFetchingAirQuality: (a as { fetching: boolean }).fetching,
+  }),
+  SET_COMMUTE: (s, a) => ({ ...s, commute: (a as { commute: CommuteKey }).commute }),
+  SET_INDOOR_SETUP: (s, a) => ({ ...s, indoorSetup: (a as { setup: IndoorSetupKey }).setup }),
+  SET_WINDOWS: (s, a) => ({ ...s, windows: (a as { windows: OnboardingWindows }).windows }),
+  SET_CUSTOM_WINDOW_INPUT: (s, a) => ({ ...s, customWindowInput: (a as { value: string }).value }),
+  SET_SUBMITTING: (s, a) => ({ ...s, isSubmitting: (a as { submitting: boolean }).submitting }),
+  SET_ONBOARDING_SAVED: (s, a) => ({ ...s, isOnboardingSaved: (a as { saved: boolean }).saved }),
+};
+
 export function onboardingReducer(
   state: OnboardingFormState,
   action: OnboardingAction
 ): OnboardingFormState {
+  const simpleHandler = SIMPLE_FIELD_REDUCERS[action.type];
+  if (simpleHandler) return simpleHandler(state, action);
+
   switch (action.type) {
-    case "SET_CHECKING_STATUS":
-      return { ...state, isCheckingUserStatus: action.checking };
     case "HYDRATE_EXISTING_USER":
-      return {
-        ...state,
-        isExistingUser: true,
-        locationQuery: action.locationQuery ?? state.locationQuery,
-        coords: action.coords ?? state.coords,
-        vulnerabilities: action.vulnerabilities?.length
-          ? action.vulnerabilities
-          : state.vulnerabilities,
-        commute: action.commute ?? state.commute,
-        indoorSetup: action.indoorSetup ?? state.indoorSetup,
-        windows: action.windows ?? state.windows,
-        connectedStation: action.locationQuery
-          ? {
-              ...state.connectedStation,
-              name: `Air Telemetry Node (${action.locationQuery.split(",")[0]})`,
-            }
-          : state.connectedStation,
-      };
+      return hydrateExistingUser(state, action);
     case "SET_EDITING_PROFILE":
       return {
         ...state,
         isEditingProfile: action.editing,
         currentStep: action.step ?? state.currentStep,
       };
-    case "SET_STEP":
-      return { ...state, currentStep: action.step };
     case "SET_LOCATION_QUERY":
       return {
         ...state,
@@ -176,24 +236,6 @@ export function onboardingReducer(
         osmResults: action.clearResults ? [] : state.osmResults,
         isSearchingGeocode: action.clearResults ? false : state.isSearchingGeocode,
       };
-    case "SET_COORDS":
-      return { ...state, coords: action.coords };
-    case "SET_STATION":
-      return { ...state, connectedStation: action.station };
-    case "SET_DROPDOWN_OPEN":
-      return { ...state, isDropdownOpen: action.open };
-    case "SET_SELECTED_INDEX":
-      return { ...state, selectedIndex: action.index };
-    case "SET_DETECTING":
-      return { ...state, isDetecting: action.detecting };
-    case "SET_SEARCHING_GEOCODE":
-      return { ...state, isSearchingGeocode: action.searching };
-    case "SET_OSM_RESULTS":
-      return { ...state, osmResults: action.results };
-    case "SET_GPS_ERROR":
-      return { ...state, gpsError: action.error };
-    case "SET_FETCHING_AQ":
-      return { ...state, isFetchingAirQuality: action.fetching };
     case "SET_AIR_QUALITY":
       return {
         ...state,
@@ -210,40 +252,11 @@ export function onboardingReducer(
           : [...state.vulnerabilities, action.key],
       };
     }
-    case "SET_COMMUTE":
-      return { ...state, commute: action.commute };
-    case "SET_INDOOR_SETUP":
-      return { ...state, indoorSetup: action.setup };
-    case "SET_WINDOWS":
-      return { ...state, windows: action.windows };
-    case "SET_CUSTOM_WINDOW_INPUT":
-      return { ...state, customWindowInput: action.value };
-    case "ADD_CUSTOM_WINDOW": {
-      const trimmed = state.customWindowInput.trim();
-      if (!trimmed) return state;
-      const customList = state.windows.customList.includes(trimmed)
-        ? state.windows.customList
-        : [...state.windows.customList, trimmed];
-      return {
-        ...state,
-        windows: { ...state.windows, customList, custom: trimmed },
-        customWindowInput: "",
-      };
-    }
-    case "REMOVE_CUSTOM_WINDOW": {
-      const updated = state.windows.customList.filter((_, idx) => idx !== action.index);
-      return {
-        ...state,
-        windows: {
-          ...state.windows,
-          customList: updated,
-          custom: updated.length > 0 ? updated[updated.length - 1] : "",
-        },
-      };
-    }
-    case "SET_SUBMITTING":
-      return { ...state, isSubmitting: action.submitting };
-    case "SET_ONBOARDING_SAVED":
-      return { ...state, isOnboardingSaved: action.saved };
+    case "ADD_CUSTOM_WINDOW":
+      return addCustomWindow(state);
+    case "REMOVE_CUSTOM_WINDOW":
+      return removeCustomWindow(state, action.index);
+    default:
+      return state;
   }
 }

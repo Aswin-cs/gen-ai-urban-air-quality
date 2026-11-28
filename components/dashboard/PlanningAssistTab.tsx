@@ -30,6 +30,82 @@ interface PlanningAssistTabProps {
   onCloseTripSection: () => void;
 }
 
+function SavedTripsList({
+  savedTripPlans,
+  openTripPlanId,
+  onToggleOpenTrip,
+  onDeleteTrip,
+}: {
+  savedTripPlans: SavedTripPlanRecord[];
+  openTripPlanId: string | null;
+  onToggleOpenTrip: (item: SavedTripPlanRecord, isOpen: boolean) => void;
+  onDeleteTrip: (id: string) => void;
+}) {
+  if (savedTripPlans.length === 0) return null;
+
+  return (
+    <div
+      role="list"
+      aria-label="Saved trip plans"
+      className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-outline-variant/80"
+    >
+      {savedTripPlans.map((item) => {
+        const isOpen = item._id === openTripPlanId;
+        const title =
+          item.plan?.trip_summary?.title || item.destinations.map((d) => d.name).join(" → ");
+        const risk = item.plan?.trip_summary?.overall_risk || "plan";
+        return (
+          <div
+            key={item._id}
+            role="listitem"
+            className={`inline-flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-2xl border transition-all ${
+              isOpen
+                ? "bg-primary-fixed/50 border-primary shadow-2xs"
+                : "bg-surface-container-low border-outline-variant hover:border-primary/50"
+            }`}
+          >
+            <button
+              type="button"
+              aria-pressed={isOpen}
+              onClick={() => onToggleOpenTrip(item, isOpen)}
+              className="flex items-center gap-2 text-left cursor-pointer"
+              title={isOpen ? "Close plan window" : "Open this trip plan"}
+            >
+              <span className="text-xs font-bold text-on-surface max-w-[200px] truncate">
+                {title}
+              </span>
+              <span className="text-xs text-on-surface-variant hidden sm:inline">
+                {item.startDate} → {item.endDate}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-bold uppercase text-on-surface-variant">
+                {risk}
+              </span>
+              <span
+                className={`text-xs font-semibold ${
+                  isOpen ? "text-primary" : "text-on-surface-variant"
+                }`}
+              >
+                {isOpen ? "• Open" : "• View"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onDeleteTrip(item._id)}
+              aria-label={`Delete ${title}`}
+              className="w-6 h-6 rounded-full hover:bg-error-container text-on-surface-variant hover:text-error flex items-center justify-center cursor-pointer transition-colors"
+              title="Delete this trip plan"
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-base">
+                delete
+              </span>
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function PlanningAssistTab({
   tripSectionRef,
   userProfile,
@@ -78,67 +154,12 @@ export default function PlanningAssistTab({
           </button>
         </div>
 
-        {savedTripPlans.length > 0 && (
-          <div
-            role="list"
-            aria-label="Saved trip plans"
-            className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-outline-variant/80"
-          >
-            {savedTripPlans.map((item) => {
-              const isOpen = item._id === openTripPlanId;
-              const title =
-                item.plan?.trip_summary?.title || item.destinations.map((d) => d.name).join(" → ");
-              const risk = item.plan?.trip_summary?.overall_risk || "plan";
-              return (
-                <div
-                  key={item._id}
-                  role="listitem"
-                  className={`inline-flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-2xl border transition-all ${
-                    isOpen
-                      ? "bg-primary-fixed/50 border-primary shadow-2xs"
-                      : "bg-surface-container-low border-outline-variant hover:border-primary/50"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={isOpen}
-                    onClick={() => onToggleOpenTrip(item, isOpen)}
-                    className="flex items-center gap-2 text-left cursor-pointer"
-                    title={isOpen ? "Close plan window" : "Open this trip plan"}
-                  >
-                    <span className="text-xs font-bold text-on-surface max-w-[200px] truncate">
-                      {title}
-                    </span>
-                    <span className="text-xs text-on-surface-variant hidden sm:inline">
-                      {item.startDate} → {item.endDate}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-bold uppercase text-on-surface-variant">
-                      {risk}
-                    </span>
-                    <span
-                      className={`text-xs font-semibold ${
-                        isOpen ? "text-primary" : "text-on-surface-variant"
-                      }`}
-                    >
-                      {isOpen ? "• Open" : "• View"}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteTrip(item._id)}
-                    aria-label={`Delete ${title}`}
-                    className="w-6 h-6 rounded-full hover:bg-error-container text-on-surface-variant hover:text-error flex items-center justify-center cursor-pointer transition-colors"
-                    title="Delete this trip plan"
-                  >
-                    <span aria-hidden="true" className="material-symbols-outlined text-base">
-                      delete
-                    </span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <SavedTripsList
+          savedTripPlans={savedTripPlans}
+          openTripPlanId={openTripPlanId}
+          onToggleOpenTrip={onToggleOpenTrip}
+          onDeleteTrip={onDeleteTrip}
+        />
       </div>
 
       {(savedTripPlans.length === 0 || showPlanningWizard) && (
