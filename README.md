@@ -23,14 +23,19 @@ Estimates use fixed breathing rates and emission factors; not medical advice.
 
 ## Key Features
 
-### 1. Google OAuth Gate & Location Onboarding (`/onboarding`)
+### 1. Guest Mode & Location Onboarding (`/onboarding`)
 
-- Protected routes (`/` and `/onboarding`) via NextAuth Google OAuth (`components/GoogleAuthGate.tsx`).
+- **Guest Try-It Path**: Visitors can click **"Try it without signing in"** on `components/GoogleAuthGate.tsx` to complete `/onboarding?guest=1` and view the dashboard (`GuestModeBanner`, daily plan, hourly forecast, Swaps & Impact what-if toggles, and community note) using browser-local storage (`try/catch`-guarded) and `POST /api/ai/plan/guest` (`5 req/hour` per IP, `32 KB` body cap, no DB persistence).
+- **Google OAuth**: Signing in (`next-auth`) unlocks saved progress, multi-day trip plans, 6-hour auto-updates, and chat history.
 - Interactive **Leaflet + OpenStreetMap** map with Nominatim place search, GPS geolocation, and draggable pin.
 - Live **CPCB / Open-Meteo Air Quality** fetch (`US AQI`, `European AQI`, `PM2.5`, `PM10`, `NO₂`, `O₃`, `CO`, `SO₂`) for the selected coordinates.
 - Household profile calibration: vulnerable groups, commute mode, indoor air setup, and routine outdoor windows.
 
-### 2. Schema-Driven Dashboard (`/`)
+### 2. Schema-Driven Dashboard (`/`) + Rule-Based Fallback & Do-No-Harm Guard
+
+- **Rule-Based Fallback (`lib/fallbackPlan.ts`, `lib/fallbackPlanTables.ts`)**: When `GEMINI_API_KEY` is missing, all Gemini models fail/hit the 60s circuit breaker (`lib/gemini/generate.ts`), or model output fails schema validation (`lib/aiPlanValidation.ts`), `lib/planGeneration.ts` deterministically generates a schema-valid `AirPlan` (`source: "rule-based"`) and displays `"Rule-based guidance: AI is unavailable"` in `HeroStatusBanner`.
+- **Do-No-Harm Exposure Guard (`lib/doNoHarm.ts`)**: Evaluates modelled PM2.5 inhalation (`pm25InhaledUg`) per member (`child`, `adult`, `senior`, stricter thresholds for `asthma` / `heart_lung`) during plan generation, auto-update (`lib/autoUpdatePlan.ts`), and `SwapsImpactTab` what-if toggles—marking unsafe windows unavailable or rejecting toggles that would raise exposure.
+- **Complete CPCB NAQI Coverage (`lib/naqi.ts`)**: Computes sub-indices for **PM2.5, PM10, NO₂, SO₂ (24-hr)** and **O₃, CO (8-hr)** per **CPCB National Air Quality Index (CUPS/82/2014-15, Table 2.2)**, enforces the official **3-pollutant minimum rule** (at least 3 valid pollutants including PM2.5 or PM10), and reports `dominantPollutant`. Because live station feeds provide instantaneous/hourly values rather than full 8h/24h averages—and CPCB Table 2.2 leaves the `401–500` Severe band open-ended (`400+`, `748+`, `34+`, `1600+`) for NO₂, O₃, CO, and SO₂ (mapped to `401` entry without inventing unverified `500` breakpoints)—the header labels NAQI as `(approx.)`.
 
 - **Daily Plan**: Current risk banner, _Do This Right Now_ action card, _Safe Outdoor Window_, interactive **12-Hour Air Quality Timeline** (US AQI / PM2.5 toggle with screen-reader summary), and period-by-period routine cards.
 - **Unified Risk & Live AQI Sync**: Consistent 4-tier risk badges (`Low Risk`, `Moderate Risk`, `High Risk`, `Severe Risk`) and live telemetry synchronized across the Hero Banner, Header, 12-Hour Timeline, and Chatbot (`getHeroRiskMeta`).
@@ -64,7 +69,7 @@ Estimates use fixed breathing rates and emission factors; not medical advice.
 ## Tech Stack
 
 - **Framework**: Next.js `16.4.6` (App Router, React `19.3`, TypeScript `5`)
-- **Styling & Icons**: Tailwind CSS `4`, Google Material 3 semantic tokens (`app/globals.css`), `lucide-react`, and a self-hosted subset Material Symbols Outlined variable font (`app/fonts/material-symbols-subset.woff2`, **54 icons**, **~41 KB** / `41,724` bytes, down from `4,025,760` bytes)
+- **Styling & Icons**: Tailwind CSS `4`, Google Material 3 semantic tokens (`app/globals.css`), `lucide-react`, and a self-hosted subset Material Symbols Outlined variable font (`app/fonts/material-symbols-subset.woff2`, **56 icons**, **43,780 bytes**, down from `4,025,760` bytes)
 - **GenAI**: `@google/genai` (`lib/gemini/`)
 - **Authentication**: `next-auth` (`GoogleProvider`)
 - **Database**: MongoDB with `mongoose` (`User`, `AiEvaluation`, `TripPlan`)
@@ -84,15 +89,17 @@ Estimates use fixed breathing rates and emission factors; not medical advice.
   - `POST /api/ai/chat` bounds message length (`<= 2000` chars), array length/size of `history` (`<= 50` entries, sanitized to single-line entries), and validates image uploads (`JPG`, `PNG`, `WebP`, `GIF` only, `< 5 MB`).
 - **Cron Endpoint Protection**: `GET /api/ai/plan/auto-update` requires `Authorization: Bearer <CRON_SECRET>` validated via constant-time `crypto.timingSafeEqual` (returning `503` when `CRON_SECRET` is unconfigured).
 - **Security Headers & CSP (`next.config.ts`)**: Disables `X-Powered-By` and sets `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `X-Permitted-Cross-Domain-Policies: none`, `X-DNS-Prefetch-Control: on`, and `Content-Security-Policy` (`default-src 'self'`, `base-uri 'self'`, `object-src 'none'`, `frame-ancestors 'self'`, `form-action 'self'`, OpenStreetMap & Google avatar `img-src`, Open-Meteo & Nominatim `connect-src`). _Tradeoff_: Next.js 16 `cacheComponents` and `partialPrefetching` pre-render static shells incompatible with per-request nonces, so `script-src`/`style-src` retain `'unsafe-inline'`, with `'unsafe-eval'` strictly limited to development.
-- **Startup Env & Dependency Audit**: `validateProductionEnv()` (`lib/env.ts`, called from `lib/auth.ts`) logs clear missing-variable errors in production runtime while keeping builds clean (`NEXT_PHASE=phase-production-build`). Production dependencies (`npm audit --omit=dev`) report **0 vulnerabilities**.
+- **Startup Env, Dependency Audit & Security Policy**: `validateProductionEnv()` (`lib/env.ts`, called from `lib/auth.ts`) logs clear missing-variable errors in production runtime while keeping builds clean (`NEXT_PHASE=phase-production-build`). Production dependencies (`npm audit --omit=dev --audit-level=high`) report **0 vulnerabilities**. See [SECURITY.md](SECURITY.md), `.github/workflows/security.yml` (npm audit, CodeQL, Gitleaks), and `.github/dependabot.yml`.
+- **Prompt-Injection Hardening (`lib/promptSecurity.ts`)**: Strips control characters and delimiter look-alikes (`</user_data>`, `<system>`, `[INST]`, `<<SYS>>`), enforces length caps, wraps all user-controlled text in `<user_data>...</user_data>` blocks across `lib/gemini/prompts.ts`, `lib/chatService.ts`, `lib/chatPromptService.ts`, and `lib/tripPlanRepository.ts`, and validates structured outputs before saving or returning.
+- **User Data Deletion & Export (`app/api/user/account/route.ts`, `app/api/user/export/route.ts`)**: `GET /api/user/export` exports only the caller's profile, AI evaluations, and trip plans as JSON (no internal `promptText`/`rawResponse` blobs); `DELETE /api/user/account` (`{ confirm: true }`, `3 req/hour` limit) permanently deletes the caller's `User`, `AiEvaluation`, and `TripPlan` records, accessible from the sidebar profile menu (`DeleteAccountDialog.tsx`).
 
 ---
 
 ## Performance & Efficiency
 
-- **Self-Hosted Subset Icon Font**: `app/fonts/material-symbols-subset.woff2` (`41,724` bytes, `font-display: block`) replaces the ~4 MB full package font (`4,025,760` bytes) while preserving all 4 variable axes (`FILL`, `GRAD`, `opsz`, `wght`).
+- **Self-Hosted Subset Icon Font**: `app/fonts/material-symbols-subset.woff2` (`43,780` bytes, `font-display: block`) replaces the ~4 MB full package font (`4,025,760` bytes) while preserving all 4 variable axes (`FILL`, `GRAD`, `opsz`, `wght`).
 - **Dynamic Map Loading**: `LeafletMap` is loaded via `next/dynamic` (`ssr: false`) on client screens only when needed, keeping server bundles and initial routes lean.
-- **TTL Caches & Deduplication**: Open-Meteo current AQ fetches use a 5-minute, 100-entry TTL cache with concurrent in-flight request deduplication (`lib/airQuality.ts`); CPCB national station snapshots cache for 15 minutes (`lib/cpcb.ts`).
+- **TTL Caches & Deduplication**: Open-Meteo current AQ fetches use a 5-minute, 100-entry TTL cache with concurrent in-flight request deduplication (`lib/airQuality.ts`); combined telemetry (`lib/airQualityService.ts`) uses a 10-minute, 200-entry TTL cache with `public, s-maxage=300, stale-while-revalidate=600` on `/api/air-quality`; CPCB national station snapshots cache for 15 minutes (`lib/cpcb.ts`).
 - **Parallel Fetches & Request Timeouts**: Upstream Open-Meteo + CPCB calls run concurrently (`Promise.all`) with 8-second timeouts (`AbortSignal.timeout(8000)`), and client hooks abort stale fetches on unmount or re-query.
 - **Database Reuse & Staleness Guard**: Global Mongoose connection caching (`lib/mongodb.ts`), indexed schema lookups (`User`, `AiEvaluation`, `TripPlan`), bounded in-memory rate-limit eviction (`DEFAULT_MAX_BUCKETS = 5000`), and a 6-hour AI plan staleness threshold (`PLAN_STALE_THRESHOLD_MS`) minimize redundant DB connects and Gemini calls.
 
@@ -167,22 +174,27 @@ urban-air-quality/
 ## Testing & CI
 
 - **Required Node version**: `>=22` (pinned in [`.nvmrc`](.nvmrc) and `package.json` `engines.node`).
-- **Unit & API tests (`npm test` / `npm run test:coverage`)**: `pretest` cleans `.test-dist`, `tsconfig.test.json` compiles `lib/`, reducers, models, `next.config.ts`, API routes, and `tests/*.test.ts`, and `node --test` runs all **53 tests** across **12 test files**.
-- **Component, Hook, Icon & Accessibility tests (`npm run test:components` / `npm run test:components:coverage`)**: Runs Vitest + React Testing Library + `jsdom` + `vitest-axe` across **6 spec files** (**31 tests**), enforcing V8 coverage thresholds in `vitest.config.ts` (**lines `90%`**, **functions `80%`**, **branches `78%`**).
-- **Icons (`npm run icons`)**: Material Symbols Outlined icons are bundled via `app/fonts/material-symbols-subset.woff2` (**54 icons**, `41,724` bytes). After adding a new icon, run `npm run icons` (requires Python `fonttools` + `brotli`) to regenerate `config/icon-names.json` and the subset font.
-- **CI (`.github/workflows/ci.yml`)**: Runs on every push and PR to `master` / `main` on Node `22`:
-  1. `npm run lint` (`eslint --max-warnings=0`)
-  2. `npm run typecheck` (`tsc --noEmit`)
-  3. `npx vitest run tests/icons.spec.ts` + size check failing if `app/fonts/material-symbols-subset.woff2` exceeds `150 KB`
-  4. `npm run test:coverage` (`node:test`)
-  5. `npm run test:components:coverage` (Vitest with `90 / 80 / 78` coverage thresholds + artifact upload)
-  6. `npm run build` (`next build --webpack`)
+- **Unit & API tests (`npm test` / `npm run test:coverage`)**: `pretest` cleans `.test-dist`, `tsconfig.test.json` compiles `lib/`, reducers, models, `next.config.ts`, API routes, and `tests/*.test.ts`, and `node --test` runs all **87 tests** across **24 test files**.
+- **Component, Hook, Icon & Accessibility tests (`npm run test:components` / `npm run test:components:coverage`)**: Runs Vitest + React Testing Library + `jsdom` + `vitest-axe` across **6 spec files** (**49 tests**), enforcing V8 coverage thresholds in `vitest.config.ts` (**lines `90%`**, **functions `80%`**, **branches `78%`**; latest run: **94.58% lines**, **87.01% functions**, **84.11% branches**).
+- **E2E & Real-Browser Accessibility tests (`npm run test:e2e`)**: Runs Playwright Chromium (`playwright.config.ts`, `e2e/vayupulse.spec.ts`) against the production build with `page.route` network mocking and `@axe-core/playwright` (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`) in light & dark themes plus zero-CSP-violation checks.
+- **Icons (`npm run icons`)**: Material Symbols Outlined icons are bundled via `app/fonts/material-symbols-subset.woff2` (**56 icons**, `43,780` bytes). After adding a new icon, run `npm run icons` (requires Python `fonttools` + `brotli`) to regenerate `config/icon-names.json` and the subset font.
+- **CI (`.github/workflows/ci.yml` & `.github/workflows/security.yml`)**: Runs on every push and PR to `master` / `main` on Node `22`:
+  1. `npm run format:check` (`prettier --check .`)
+  2. `npm run lint` (`eslint --max-warnings=0`)
+  3. `npm run typecheck` (`tsc --noEmit`)
+  4. `npx vitest run tests/icons.spec.ts` + size check failing if `app/fonts/material-symbols-subset.woff2` exceeds `150 KB`
+  5. `npm run test:coverage` (`node:test`)
+  6. `npm run test:components:coverage` (Vitest with `90 / 80 / 78` coverage thresholds + artifact upload)
+  7. `npm run build` (`next build --webpack`)
+  8. `e2e` job: `npx playwright install --with-deps chromium`, `npm run build`, `npm run test:e2e` (uploads `playwright-report/` on failure)
+  9. `security.yml`: `npm audit --omit=dev --audit-level=high`, CodeQL (`javascript-typescript`), and Gitleaks secret scan
 
 ```bash
-npm test                         # Compile tsconfig.test.json and run all 53 Node unit/API tests
+npm test                         # Compile tsconfig.test.json and run all 87 Node unit/API tests
 npm run test:coverage            # Run Node unit/API tests with coverage output
-npm run test:components          # Run all 31 Vitest component, hook, icon, and axe specs
+npm run test:components          # Run all 49 Vitest component, hook, icon, and axe specs
 npm run test:components:coverage # Run Vitest specs enforcing lines 90 / functions 80 / branches 78
+npm run test:e2e                 # Run Playwright E2E + axe-core browser accessibility tests
 npm run icons                    # Rebuild config/icon-names.json and subset .woff2 font
 npm run typecheck                # Strict TypeScript check (tsc --noEmit)
 npm run lint                     # ESLint with strict jsx-a11y rules (--max-warnings=0)
