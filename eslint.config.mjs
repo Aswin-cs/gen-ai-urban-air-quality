@@ -27,6 +27,33 @@ const eslintConfig = defineConfig([
       "jsx-a11y/tabindex-no-positive": "error",
     },
   },
+  {
+    files: [
+      "app/**/*.ts",
+      "components/**/*.ts",
+      "hooks/**/*.ts",
+      "lib/**/*.ts",
+      "models/**/*.ts",
+      "types/**/*.ts",
+    ],
+    rules: {
+      "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
+      "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
+      complexity: ["error", 12],
+      "max-depth": ["error", 4],
+      "max-params": ["error", 4],
+    },
+  },
+  {
+    files: ["app/**/*.tsx", "components/**/*.tsx", "hooks/**/*.tsx"],
+    rules: {
+      "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
+      "max-lines-per-function": ["error", { max: 100, skipBlankLines: true, skipComments: true }],
+      complexity: ["error", 12],
+      "max-depth": ["error", 4],
+      "max-params": ["error", 4],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
