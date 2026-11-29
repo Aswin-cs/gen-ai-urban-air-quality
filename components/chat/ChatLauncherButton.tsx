@@ -21,7 +21,7 @@ export default function ChatLauncherButton({
       onClick={() => dispatch({ type: "TOGGLE_OPEN" })}
       aria-expanded={chatOpen}
       aria-controls="vayu-chat-dialog"
-      aria-label={chatOpen ? "Close VayuPulse AI Chat" : "Open VayuPulse AI Chat"}
+      aria-label={chatOpen ? "Close VayuPulse AI chat" : "Ask VayuPulse AI chat"}
       className={`pointer-events-auto h-14 px-5 rounded-2xl text-on-primary shadow-[0_4px_16px_rgba(11,87,208,0.3)] hover:shadow-[0_6px_20px_rgba(11,87,208,0.4)] flex items-center gap-3 transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] cursor-pointer active:scale-95 ${
         chatOpen ? "bg-primary ring-2 ring-primary-fixed" : "bg-primary-container hover:bg-primary"
       }`}

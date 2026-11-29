@@ -263,17 +263,30 @@ test("authenticated chat send, delete-my-data dialog, keyboard navigation, and a
   ).toBeFocused();
 
   // Chat send
-  await page.getByRole("button", { name: /Ask VayuPulse AI/i }).click();
-  await page.getByRole("textbox", { name: /Ask about local air quality/i }).fill("Safe to walk?");
+  await page.getByRole("button", { name: /Ask VayuPulse AI chat/i }).click();
+  await settle(page);
+  await runAxeInLightAndDark(page, "open chat");
+  await page.getByRole("textbox", { name: /Ask VayuPulse AI a question/i }).fill("Safe to walk?");
   await page.getByRole("button", { name: /Send message/i }).click();
   await expect(page.getByText(/Use the 13:00-14:00 window/i)).toBeVisible();
+  await settle(page);
+
+  // Close chat before opening the account menu
+  await page.getByRole("button", { name: /Close VayuPulse AI chat/i }).click();
+  await settle(page);
+  await expect(page.locator("#vayu-chat-dialog")).not.toBeVisible();
 
   // Delete-my-data dialog
-  await page.getByRole("button", { name: /Account menu/i }).click();
+  const accountMenuBtn = page.getByRole("button", { name: /Account menu/i });
+  await accountMenuBtn.click();
   await page.getByRole("menuitem", { name: /Delete my data/i }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const deleteDialog = page.getByRole("dialog", { name: /Delete your account/i });
+  await expect(deleteDialog).toBeVisible();
+  await settle(page);
+  await runAxeInLightAndDark(page, "delete account dialog");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(deleteDialog).not.toBeVisible();
+  await expect(accountMenuBtn).toBeFocused();
 
   expect(cspViolations).toEqual([]);
 });

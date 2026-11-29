@@ -473,7 +473,7 @@ describe("Chat Components & Accessibility", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Open VayuPulse AI Chat/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Ask VayuPulse AI chat/i }));
     expect(dispatch).toHaveBeenCalledWith({ type: "TOGGLE_OPEN" });
     expect((await axe(container)).violations).toEqual([]);
 
