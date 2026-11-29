@@ -75,6 +75,7 @@ function useOnboardingStatusCheck(
     const controller = new AbortController();
 
     async function checkStatus() {
+      // Skip duplicate status fetches across transient session re-renders once hydrated
       if (hasLoadedStatusRef.current) {
         if (isMounted) dispatch({ type: "SET_CHECKING_STATUS", checking: false });
         return;
@@ -104,6 +105,10 @@ function useOnboardingStatusCheck(
   }, [userEmail, authStatus, dispatch]);
 }
 
+/**
+ * Orchestrates multi-step onboarding form state, profile hydration for returning users,
+ * Nominatim location search, live air quality preview, and AI plan submission.
+ */
 export function useOnboardingForm(params: {
   userEmail?: string | null;
   authStatus: "loading" | "authenticated" | "unauthenticated";

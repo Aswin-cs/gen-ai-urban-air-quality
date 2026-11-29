@@ -67,6 +67,10 @@ function buildCurrentAqSnapshot(
   };
 }
 
+/**
+ * Combines nearest CPCB ground station readings (when within range and configured) with
+ * Open-Meteo current & 48-hour forecast data so pollution telemetry remains resilient.
+ */
 export async function fetchCombinedAirQuality(lat: number, lng: number) {
   const [cpcb, omData] = await Promise.all([
     fetchNearestCpcbAq(lat, lng).catch(() => null),

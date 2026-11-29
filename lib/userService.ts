@@ -209,6 +209,10 @@ function formatUserStatusResponse(
   };
 }
 
+/**
+ * Loads authenticated user profile, hydrated AI plan, and triggers lazy >6h stale plan
+ * auto-recalibration while ensuring both onboardingCompleted and an AiEvaluation exist.
+ */
 export async function loadAuthenticatedUserStatus(email: string) {
   await connectToDatabase();
   const dbUser = await User.findOne({ email }).populate({

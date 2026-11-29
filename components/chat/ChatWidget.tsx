@@ -1,5 +1,9 @@
 "use client";
 
+/**
+ * Floating VayuPulse AI chat assistant widget composing header, quick-action chips,
+ * saved-trip picker, embedded Planning Assist modal, message thread, and multimodal composer.
+ */
 import {
   useRef,
   type ChangeEvent,
@@ -118,6 +122,10 @@ function ChatDialogPanel(
   );
 }
 
+/**
+ * Top-level chat assistant container. Keeps the Planning Assist focus trap anchored to
+ * the modal ref while delegating interactive sections to dedicated subcomponents.
+ */
 export default function ChatWidget(props: ChatWidgetProps) {
   const { state, dispatch, userProfile, chatLauncherRef } = props;
   const shortLoc = userProfile.location ? userProfile.location.split(",")[0] : "your locality";
@@ -129,6 +137,7 @@ export default function ChatWidget(props: ChatWidgetProps) {
   );
 
   return (
+    // Keep pointer-events-none on wrapper so closed drawer never blocks underlying dashboard taps
     <div
       id="ai-chat-assistant"
       className="fixed bottom-6 right-6 z-50 flex flex-col items-end pointer-events-none"

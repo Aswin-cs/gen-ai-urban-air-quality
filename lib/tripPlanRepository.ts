@@ -211,6 +211,9 @@ async function listPaginatedTripPlans(
   };
 }
 
+/**
+ * Fetches paginated (or full active list) trip plans belonging to the authenticated user.
+ */
 export async function listTripPlansForUser(
   email: string,
   pageParam: string | null,
@@ -239,6 +242,10 @@ export async function listTripPlansForUser(
   };
 }
 
+/**
+ * Persists checked roadmap step IDs and packing item labels for a saved TripPlan after
+ * validating them against the plan's known items.
+ */
 export async function updateTripPlanProgress(params: {
   email: string;
   tripPlanId: string;

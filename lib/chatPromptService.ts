@@ -1,3 +1,7 @@
+/**
+ * Validates chat API request payloads, builds grounded prompt context from live AQI,
+ * 12-hour forecast, household profile, and optional trip itineraries, and strips unsafe inputs.
+ */
 import { errorResponse } from "./apiAuth";
 import { MAX_UPLOAD_BASE64_LENGTH } from "./constants";
 import {

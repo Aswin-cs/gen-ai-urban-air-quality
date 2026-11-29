@@ -105,6 +105,7 @@ export async function persistGeneratedAiPlan(params: {
     const dbUser = await User.findOne({ email: params.userEmail });
     if (!dbUser) return null;
 
+    // Keep a single canonical active AiEvaluation per user to avoid stale plan drift
     await AiEvaluation.deleteMany({
       $or: [{ user: dbUser._id }, { userEmail: dbUser.email.toLowerCase() }],
     });
@@ -181,6 +182,10 @@ async function findActiveEvaluationDoc(email: string) {
   return { evalDoc };
 }
 
+/**
+ * Updates checklist completion maps (`roadmap` / `indoorChecklist`) on the user's active
+ * AiEvaluation after validating keys against the plan's known step identifiers.
+ */
 export async function saveUserPlanProgress(
   email: string,
   roadmap: unknown,

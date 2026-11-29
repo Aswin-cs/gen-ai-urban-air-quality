@@ -10,6 +10,10 @@ import { usePlanFetch, type AiEvalMeta } from "./usePlanFetch";
 import { usePlanProgress } from "./usePlanProgress";
 import { useTripPlans } from "./useTripPlans";
 
+/**
+ * Coordinates the dashboard's primary data lifecycle: initial hydration from `/api/user/status`
+ * and localStorage fallback, checklist progress syncing, manual/auto recalibration, and trip plans.
+ */
 export function usePlan(authStatus: "loading" | "authenticated" | "unauthenticated") {
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [language, setLanguage] = useState<SupportedLanguage>("en");

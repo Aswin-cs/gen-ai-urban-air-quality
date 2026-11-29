@@ -1,3 +1,7 @@
+/**
+ * Server-side chat grounding helpers: AQI classification, saved trip summary formatting,
+ * and VayuPulse system instruction construction.
+ */
 import mongoose from "mongoose";
 import connectToDatabase from "@/lib/mongodb";
 import TripPlan from "@/models/TripPlan";

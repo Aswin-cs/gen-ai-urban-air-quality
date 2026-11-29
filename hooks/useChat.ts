@@ -224,6 +224,7 @@ function useSendChatHandler(params: {
       if (e) e.preventDefault();
       const userText = (overrideText || state.input).trim();
       const attachedImage = overrideText ? null : state.image;
+      // Use explicit !== undefined check because null intentionally suppresses activeTripPlan
       const tripContext = overrideTripPlan !== undefined ? overrideTripPlan : activeTripPlan;
       if ((!userText && !attachedImage && !tripContext) || state.isReplying) return;
 
@@ -253,6 +254,10 @@ function useSendChatHandler(params: {
   );
 }
 
+/**
+ * Manages client state, image attachment validation, Escape-key focus restoration,
+ * paginated saved-trip loading, and chat API submission for VayuPulse AI.
+ */
 export function useChat(params: {
   userProfile: UserProfileState;
   aiPlan: AirPlan | null;
