@@ -23,7 +23,7 @@ export default function RecalibratingOverlay({
   return (
     <div
       role="status"
-      aria-live="assertive"
+      aria-live="polite"
       aria-busy="true"
       className="fixed inset-0 bg-surface-bright/80 backdrop-blur-md z-[100] flex items-center justify-center p-6 animate-fade-in select-none"
     >

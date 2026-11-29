@@ -1,10 +1,42 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import { formatAqiScaleLabel, getHeroRiskMeta } from "@/lib/airQuality";
+import { isSoundEnabled, setSoundEnabled } from "@/lib/sound";
 import { normalizeLanguage, SUPPORTED_LANGUAGES, type SupportedLanguage } from "@/lib/validation";
 import type { AirPlan, UserProfileState } from "@/types/airPlan";
+
+function subscribeSoundPreference(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener("vayupulse-sound-change", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("vayupulse-sound-change", callback);
+  };
+}
+
+function SoundToggleButton() {
+  const soundEnabled = useSyncExternalStore(subscribeSoundPreference, isSoundEnabled, () => true);
+  const isMuted = !soundEnabled;
+
+  return (
+    <button
+      type="button"
+      onClick={() => setSoundEnabled(!soundEnabled)}
+      aria-pressed={isMuted}
+      aria-label={isMuted ? "Unmute notification sounds" : "Mute notification sounds"}
+      title={isMuted ? "Unmute notification sounds" : "Mute notification sounds"}
+      className="w-11 h-11 min-w-11 min-h-11 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+    >
+      <span aria-hidden="true" className="material-symbols-outlined text-lg text-primary">
+        {isMuted ? "volume_off" : "volume_up"}
+      </span>
+    </button>
+  );
+}
 
 interface DashboardHeaderProps {
   mobileNavOpen: boolean;
@@ -134,6 +166,7 @@ export default function DashboardHeader({
       <HeaderTelemetryPill userProfile={userProfile} aiPlan={aiPlan} />
 
       <div className="flex items-center gap-2.5">
+        <SoundToggleButton />
         <ThemeToggle />
         <label className="flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high rounded-full px-3 py-1.5 border border-outline-variant text-xs font-semibold text-on-surface transition-colors">
           <span aria-hidden="true" className="material-symbols-outlined text-base text-primary">

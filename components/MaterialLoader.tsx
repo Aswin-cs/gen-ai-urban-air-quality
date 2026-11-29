@@ -130,13 +130,7 @@ export default function MaterialLoader({
                 <span className="w-3.5 h-3.5 rounded-full border-2 border-outline-variant shrink-0 ml-[1px]" />
               )}
               <span
-                className={
-                  step.active
-                    ? "font-medium text-on-surface"
-                    : step.done
-                      ? "text-on-surface-variant"
-                      : "text-on-surface-variant/70"
-                }
+                className={step.active ? "font-medium text-on-surface" : "text-on-surface-variant"}
               >
                 {step.label}
               </span>

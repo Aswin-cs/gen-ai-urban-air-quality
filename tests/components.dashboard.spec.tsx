@@ -21,6 +21,7 @@ import DashboardMainContent from "@/components/dashboard/DashboardMainContent";
 import RecalibratingOverlay from "@/components/dashboard/RecalibratingOverlay";
 import { initialChatState } from "@/hooks/chatReducer";
 import { useDashboardUi } from "@/hooks/useDashboardUi";
+import { isSoundEnabled, playAiResponseSound, setSoundEnabled } from "@/lib/sound";
 import type { AirPlan, HourlyTimelinePoint } from "@/types/airPlan";
 
 const signOutMock = vi.fn();
@@ -826,6 +827,9 @@ describe("Dashboard Components & Accessibility", () => {
       />
     );
     expect(screen.getByText(/Recalibrating Air Quality Plan/i)).toBeInTheDocument();
+    const overlayStatus = overlayC.querySelector('[role="status"]');
+    expect(overlayStatus).toHaveAttribute("aria-live", "polite");
+    expect(overlayStatus).toHaveAttribute("aria-busy", "true");
     expect((await axe(overlayC)).violations).toEqual([]);
 
     rerenderOverlay(
@@ -1459,5 +1463,68 @@ describe("Dashboard Components & Accessibility", () => {
     await user.click(screen.getByRole("button", { name: /Daily Plan/i }));
     expect(document.title).toBe("Daily Plan – VayuPulse");
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+  });
+
+  it("DashboardHeader mute toggle flips aria-pressed and muted state skips AudioContext", async () => {
+    window.localStorage.clear();
+    const audioCtxSpy = vi.fn();
+    const originalAudioContext = window.AudioContext;
+    window.AudioContext = audioCtxSpy as unknown as typeof AudioContext;
+
+    try {
+      const user = userEvent.setup();
+      const { unmount } = render(
+        <DashboardHeader
+          mobileNavOpen={false}
+          onToggleMobileNav={vi.fn()}
+          userProfile={{ location: "Delhi", aqi: 120 }}
+          aiPlan={SAMPLE_PLAN}
+          language="en"
+          onLanguageChange={vi.fn()}
+          isRecalibrating={false}
+          onRecalibrate={vi.fn()}
+        />
+      );
+
+      const muteBtn = screen.getByRole("button", { name: /Mute notification sounds/i });
+      expect(muteBtn).toHaveAttribute("aria-pressed", "false");
+      expect(isSoundEnabled()).toBe(true);
+
+      await user.click(muteBtn);
+      expect(muteBtn).toHaveAttribute("aria-pressed", "true");
+      expect(muteBtn).toHaveAccessibleName("Unmute notification sounds");
+      expect(isSoundEnabled()).toBe(false);
+
+      playAiResponseSound();
+      expect(audioCtxSpy).not.toHaveBeenCalled();
+
+      unmount();
+
+      // Also verify prefers-reduced-motion defaults sound to off when no preference is stored
+      window.localStorage.clear();
+      const origMatchMedia = window.matchMedia;
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+      try {
+        expect(isSoundEnabled()).toBe(false);
+        playAiResponseSound();
+        expect(audioCtxSpy).not.toHaveBeenCalled();
+      } finally {
+        window.matchMedia = origMatchMedia;
+      }
+
+      setSoundEnabled(true);
+    } finally {
+      window.AudioContext = originalAudioContext;
+      window.localStorage.clear();
+    }
   });
 });

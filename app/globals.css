@@ -18,7 +18,7 @@
   --color-surface-container-high: #eae7e7;
   --color-surface-container-highest: #e5e2e1;
   --color-on-surface: #1b1b1c;
-  --color-on-surface-variant: #424654;
+  --color-on-surface-variant: #373a46;
   --color-inverse-surface: #303030;
   --color-inverse-on-surface: #f3f0ef;
   --color-outline: #737785;
@@ -180,6 +180,8 @@ html.dark {
   --color-on-secondary: #003915;
   --color-secondary-container: #1b4d2a;
   --color-on-secondary-container: #a1f6a8;
+  --color-tertiary: #ffb77c;
+  --color-on-tertiary: #2e1500;
   --color-error: #f2b8b5;
   --color-on-error: #601410;
   --color-error-container: #8c1d18;

@@ -11,6 +11,23 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ["on-surface-variant", "surface-container-low"],
   ["on-primary", "primary"],
   ["primary", "surface"],
+  ["secondary", "surface"],
+  ["error", "surface"],
+  ["tertiary", "surface"],
+  ["on-secondary-container", "secondary-container"],
+  ["on-error-container", "error-container"],
+  ["on-secondary", "secondary"],
+  ["on-error", "error"],
+  ["on-tertiary", "tertiary"],
+  ["on-tertiary-container", "tertiary-container"],
+  ["on-primary-container", "primary-container"],
+  ["on-surface", "surface-container-highest"],
+  ["on-surface-variant", "surface-container"],
+];
+
+const OPACITY_TEXT_CHECKS: Array<{ fg: string; alpha: number; bg: string }> = [
+  { fg: "on-surface-variant", alpha: 0.8, bg: "surface" },
+  { fg: "on-surface-variant", alpha: 0.7, bg: "surface" },
 ];
 
 const UI_COMPONENT_PAIRS: Array<[string, string]> = [["outline", "surface"]];
@@ -59,23 +76,47 @@ function contrastRatio(fgHex: string, bgHex: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function assertThemeContrast(themeName: string, tokens: TokenMap) {
+function compositeOver(fgHex: string, alpha: number, bgHex: string): string {
+  const [fr, fg, fb] = parseHexRgb(fgHex);
+  const [br, bg, bb] = parseHexRgb(bgHex);
+  const blend = (f: number, b: number) =>
+    Math.round(f * alpha + b * (1 - alpha))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${blend(fr, br)}${blend(fg, bg)}${blend(fb, bb)}`;
+}
+
+function collectThemeContrastFailures(themeName: string, tokens: TokenMap): string[] {
+  const failures: string[] = [];
   for (const [fg, bg] of TEXT_PAIRS) {
     assert.ok(tokens[fg] && tokens[bg], `[${themeName}] Missing token for ${fg}/${bg}`);
     const ratio = contrastRatio(tokens[fg], tokens[bg]);
-    assert.ok(
-      ratio >= 4.5,
-      `[${themeName}] Expected ${fg} (${tokens[fg]}) on ${bg} (${tokens[bg]}) >= 4.5:1, got ${ratio.toFixed(2)}:1`
-    );
+    if (ratio < 4.5) {
+      failures.push(
+        `[${themeName}] ${fg} (${tokens[fg]}) on ${bg} (${tokens[bg]}): ${ratio.toFixed(2)}:1 < 4.5:1`
+      );
+    }
+  }
+  for (const { fg, alpha, bg } of OPACITY_TEXT_CHECKS) {
+    assert.ok(tokens[fg] && tokens[bg], `[${themeName}] Missing token for ${fg}/${bg}`);
+    const blended = compositeOver(tokens[fg], alpha, tokens[bg]);
+    const ratio = contrastRatio(blended, tokens[bg]);
+    if (ratio < 4.5) {
+      failures.push(
+        `[${themeName}] ${fg}/${Math.round(alpha * 100)} (${blended}) on ${bg} (${tokens[bg]}): ${ratio.toFixed(2)}:1 < 4.5:1`
+      );
+    }
   }
   for (const [fg, bg] of UI_COMPONENT_PAIRS) {
     assert.ok(tokens[fg] && tokens[bg], `[${themeName}] Missing token for ${fg}/${bg}`);
     const ratio = contrastRatio(tokens[fg], tokens[bg]);
-    assert.ok(
-      ratio >= 3.0,
-      `[${themeName}] Expected ${fg} (${tokens[fg]}) on ${bg} (${tokens[bg]}) >= 3:1, got ${ratio.toFixed(2)}:1`
-    );
+    if (ratio < 3.0) {
+      failures.push(
+        `[${themeName}] ${fg} (${tokens[fg]}) on ${bg} (${tokens[bg]}): ${ratio.toFixed(2)}:1 < 3:1`
+      );
+    }
   }
+  return failures;
 }
 
 test("app/globals.css light and dark theme tokens satisfy WCAG AA contrast ratios", () => {
@@ -86,6 +127,9 @@ test("app/globals.css light and dark theme tokens satisfy WCAG AA contrast ratio
   const darkOverrides = extractCssBlock(css, /html\.dark\s*\{([\s\S]*?)\n\}/);
   const darkTokens: TokenMap = { ...lightTokens, ...darkOverrides };
 
-  assertThemeContrast("light", lightTokens);
-  assertThemeContrast("dark", darkTokens);
+  const failures = [
+    ...collectThemeContrastFailures("light", lightTokens),
+    ...collectThemeContrastFailures("dark", darkTokens),
+  ];
+  assert.equal(failures.length, 0, failures.join("\n"));
 });

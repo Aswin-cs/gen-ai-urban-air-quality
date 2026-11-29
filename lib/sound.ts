@@ -5,14 +5,57 @@ declare global {
 }
 
 let sharedAudioCtx: AudioContext | null = null;
+const SOUND_ENABLED_KEY = "vayupulse_sound_enabled";
+let inMemoryEnabled: boolean | null = null;
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Returns whether notification chime playback is enabled.
+ * Reads persisted user preference from localStorage, defaulting to off when
+ * `prefers-reduced-motion: reduce` is active and on otherwise.
+ */
+export function isSoundEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const stored = window.localStorage.getItem(SOUND_ENABLED_KEY);
+    if (stored === "true") return true;
+    if (stored === "false") return false;
+    return !prefersReducedMotion();
+  } catch {
+    return inMemoryEnabled ?? !prefersReducedMotion();
+  }
+}
+
+/**
+ * Persists notification chime preference in localStorage.
+ */
+export function setSoundEnabled(enabled: boolean): void {
+  inMemoryEnabled = enabled;
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SOUND_ENABLED_KEY, String(enabled));
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+  window.dispatchEvent(new Event("vayupulse-sound-change"));
+}
 
 /**
  * Plays a loud, high-pitched three-note alert chime via the Web Audio API
  * when an AI backend route responds.
- * Safe no-op if audio playback is unavailable or blocked by browser autoplay policy.
+ * Safe no-op if disabled or if audio playback is unavailable/blocked.
  */
 export function playAiResponseSound(): void {
   if (typeof window === "undefined") return;
+  if (!isSoundEnabled()) return;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
