@@ -65,7 +65,6 @@ export const POST = withAuthApiHandler(
       success: true,
       data: result.parsedJson,
       telemetry: { aqi: resolvedAqi, scale: resolvedScale, pollutants: resolvedPollutants },
-      rawText: result.text,
       modelUsed: result.modelUsed,
       attempts: result.attempts,
       evaluationId,

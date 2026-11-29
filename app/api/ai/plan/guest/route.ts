@@ -76,7 +76,6 @@ export const POST = withPublicApiHandler(
           scale: core.resolvedScale,
           pollutants: core.resolvedPollutants,
         },
-        rawText: core.result.text,
         modelUsed: core.result.modelUsed,
         attempts: core.result.attempts,
       },

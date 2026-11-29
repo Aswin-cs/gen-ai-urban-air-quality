@@ -55,7 +55,6 @@ async function generateAndPersistPlan(
   const planPayload = buildPlanPayload(state);
   let aiPlanData = null;
   let modelUsed = "";
-  let rawResponse = "";
 
   try {
     const aiJson = await generateOnboardingPlanApi(
@@ -69,7 +68,6 @@ async function generateAndPersistPlan(
       playAiResponseSound();
       aiPlanData = aiJson.data;
       modelUsed = aiJson.modelUsed || "";
-      rawResponse = aiJson.rawText || "";
     }
   } catch (err: unknown) {
     logger.warn("AI plan generation notice (proceeding with calibrated fallback):", err);
@@ -95,7 +93,7 @@ async function generateAndPersistPlan(
         airQualityData: state.airQualityData,
         aiPlan: aiPlanData,
         modelUsed,
-        rawResponse: aiPlanData || rawResponse,
+        rawResponse: aiPlanData,
         response: aiPlanData,
       });
     } catch (err: unknown) {

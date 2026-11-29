@@ -1,9 +1,11 @@
 import "./testAlias";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { authStubState } from "./testAlias";
 import { clearRateLimitStoreForTests } from "../lib/rateLimit";
 import { MAX_GUEST_PLAN_BODY_BYTES, RATE_LIMITS } from "../lib/constants";
 import { POST as postGuestPlan } from "../app/api/ai/plan/guest/route";
+import { POST as postPlan } from "../app/api/ai/plan/route";
 
 test("POST /api/ai/plan/guest rejects oversized Content-Length and oversized raw body with 413", async () => {
   clearRateLimitStoreForTests();
@@ -98,4 +100,50 @@ test("POST /api/ai/plan/guest enforces 5 req/hour per-IP rate limit", async () =
   const limitedJson = await limitedRes.json();
   assert.equal(limitedJson.success, false);
   assert.equal(limitedJson.error.code, "RATE_LIMITED");
+});
+
+test("POST /api/ai/plan/guest and POST /api/ai/plan omit rawText from JSON responses", async () => {
+  clearRateLimitStoreForTests();
+  const prevKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(
+      JSON.stringify({
+        current: { us_aqi: 145, pm2_5: 58, pm10: 102, nitrogen_dioxide: 24, ozone: 31 },
+        hourly: { time: ["2026-12-01T14:00"], us_aqi: [145], pm2_5: [58] },
+      }),
+      { status: 200 }
+    )) as typeof fetch;
+
+  try {
+    const guestReq = new Request("https://vayupulse.local/api/ai/plan/guest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.77" },
+      body: JSON.stringify({ location: "Delhi", coords: { lat: 28.61, lng: 77.21 } }),
+    });
+    const guestRes = await postGuestPlan(guestReq);
+    assert.equal(guestRes.status, 200);
+    const guestJson = await guestRes.json();
+    assert.equal(guestJson.success, true);
+    assert.equal("rawText" in guestJson, false);
+    assert.ok(guestJson.data);
+
+    authStubState.session = { user: { email: "tester@vayupulse.local" } };
+    const authReq = new Request("https://vayupulse.local/api/ai/plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ location: "Delhi", coords: { lat: 28.61, lng: 77.21 } }),
+    });
+    const authRes = await postPlan(authReq);
+    assert.equal(authRes.status, 200);
+    const authJson = await authRes.json();
+    assert.equal(authJson.success, true);
+    assert.equal("rawText" in authJson, false);
+    assert.ok(authJson.data);
+  } finally {
+    authStubState.session = null;
+    globalThis.fetch = origFetch;
+    if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+  }
 });

@@ -198,7 +198,6 @@ export async function generateOnboardingPlanApi(payload: Record<string, unknown>
     success: boolean;
     data?: AirPlan;
     modelUsed?: string;
-    rawText?: string;
   }>(isGuest ? "/api/ai/plan/guest" : "/api/ai/plan", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
