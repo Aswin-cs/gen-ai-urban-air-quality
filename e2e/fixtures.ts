@@ -33,7 +33,7 @@ export async function settle(page: Page) {
             const t = a.effect?.getComputedTiming();
             return t && Number.isFinite(t.iterations);
           })
-          .map((a) => a.finished.catch(() => { }))
+          .map((a) => a.finished.catch(() => {}))
       ),
       new Promise<void>((r) => setTimeout(r, 2000)),
     ])
