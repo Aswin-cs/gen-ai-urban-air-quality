@@ -9,6 +9,7 @@ import {
   buildVayuPulsePrompt,
 } from "@/lib/gemini";
 import { DEFAULT_COORDS, PLAN_FORCE_COOLDOWN_MS, PLAN_STALE_THRESHOLD_MS } from "@/lib/constants";
+import { enforceDoNoHarmOnPlan } from "@/lib/doNoHarm";
 import { fetchLiveTelemetry, type TelemetryData } from "@/lib/liveTelemetry";
 import { logger } from "@/lib/logger";
 
@@ -216,14 +217,7 @@ export async function checkAndUpdateStalePlan(
   const promptText = buildVayuPulsePrompt({
     location: locationName,
     aqi: telemetry.aqi,
-    pollutants: {
-      pm25: telemetry.pm25,
-      pm10: telemetry.pm10,
-      no2: telemetry.no2,
-      ozone: telemetry.ozone,
-      co: telemetry.co,
-      so2: telemetry.so2,
-    },
+    pollutants: telemetry,
     hourlyForecast: telemetry.hourlyForecast,
     householdProfile,
   });
@@ -237,6 +231,14 @@ export async function checkAndUpdateStalePlan(
     return { updated: false, reason: "Gemini did not return structured plan" };
   }
 
+  const rawVulns = householdProfile?.vulnerabilities;
+  const vulnerabilities = Array.isArray(rawVulns) ? (rawVulns as string[]) : undefined;
+  const { plan: guardedPlan } = enforceDoNoHarmOnPlan(result.parsedJson, {
+    baselinePm25: telemetry.pm25,
+    hourlyForecast: telemetry.hourlyForecast,
+    vulnerabilities,
+  });
+
   const evaluation = await replaceEvaluationDocument({
     user,
     email: user.email,
@@ -246,7 +248,7 @@ export async function checkAndUpdateStalePlan(
     telemetry,
     householdProfile,
     promptText,
-    parsedJson: result.parsedJson,
+    parsedJson: guardedPlan,
     modelUsed: result.modelUsed,
     attempts: result.attempts,
   });

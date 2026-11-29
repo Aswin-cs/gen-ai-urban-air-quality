@@ -1575,4 +1575,40 @@ describe("Dashboard Components & Accessibility", () => {
     expect(screen.getByText("Rule-based guidance: AI is unavailable")).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
   });
+
+  it("SwapsImpactTab rejects what-if cleanWindow toggle when Do-No-Harm guard detects higher exposure", async () => {
+    const user = userEvent.setup();
+    const unsafePlan: AirPlan = {
+      ...SAMPLE_PLAN,
+      safe_outdoor_window: {
+        available: true,
+        start: "14:00",
+        end: "16:00",
+        reason: "Afternoon",
+        expected_pm25: 160,
+        best_for: ["Walk"],
+      },
+    };
+    const { container } = render(
+      <SwapsImpactTab
+        aiPlan={unsafePlan}
+        userProfile={{
+          location: "Delhi",
+          pollutants: { pm25: 80, pm10: 120, no2: 30 },
+          householdProfile: { commute: "car", vulnerabilities: ["young_children", "asthma"] },
+        }}
+        hourlyTimeline={SAMPLE_TIMELINE}
+        copiedNotice={false}
+        onCopyCommunityNote={vi.fn()}
+      />
+    );
+
+    const cleanWindowSwitch = screen.getByRole("switch", {
+      name: /shift outdoor activity to the clean window/i,
+    });
+    await user.click(cleanWindowSwitch);
+    expect(cleanWindowSwitch).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText(/Do-no-harm guard/i)).toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+  });
 });

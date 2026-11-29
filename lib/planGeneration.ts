@@ -1,5 +1,6 @@
 import { validateAiPlanPayload } from "@/lib/aiPlanValidation";
 import { DEFAULT_COORDS } from "@/lib/constants";
+import { enforceDoNoHarmOnPlan } from "@/lib/doNoHarm";
 import { buildRuleBasedFallbackPlan } from "@/lib/fallbackPlan";
 import {
   AIR_PLAN_RESPONSE_SCHEMA,
@@ -90,7 +91,7 @@ export async function generateAirPlanCore(body: Record<string, unknown>) {
     customPrompt: parsed.customPrompt,
   });
 
-  const result = await runGeminiOrFallback({
+  const rawResult = await runGeminiOrFallback({
     promptText,
     image: parsed.image,
     fallbackInput: {
@@ -102,6 +103,18 @@ export async function generateAirPlanCore(body: Record<string, unknown>) {
       householdProfile: parsed.householdProfile,
     },
   });
+
+  const guarded = rawResult.parsedJson
+    ? enforceDoNoHarmOnPlan(rawResult.parsedJson, {
+        baselinePm25: resolvedPollutants?.pm25,
+        hourlyForecast: resolvedHourly,
+        vulnerabilities: parsed.householdProfile?.vulnerabilities,
+      })
+    : null;
+
+  const result = guarded
+    ? { ...rawResult, parsedJson: guarded.plan as Record<string, unknown> }
+    : rawResult;
 
   return { ...parsed, resolvedAqi, resolvedScale, resolvedPollutants, promptText, result };
 }
