@@ -118,7 +118,11 @@ function RoadmapHeaderCard(props: {
             <span className="material-symbols-outlined text-2xl">route</span>
           </div>
           <div>
-            <h2 className="text-lg font-bold text-on-surface">
+            <h2
+              id="tab-heading-roadmap"
+              tabIndex={-1}
+              className="text-lg font-bold text-on-surface"
+            >
               Your Personalized Air Protection Roadmap
             </h2>
             <p className="text-xs text-on-surface-variant">
@@ -290,16 +294,10 @@ export default function RoadmapTab(props: RoadmapTabProps) {
       className="flex flex-col gap-6 w-full animate-fade-in"
     >
       <RoadmapHeaderCard
-        aiEvalMeta={props.aiEvalMeta}
+        {...props}
         completedCount={completedCount}
         totalSteps={allSteps.length}
         progressPct={progressPct}
-        phaseFilter={phaseFilter}
-        onChangePhaseFilter={props.onChangePhaseFilter}
-        isSavingProgress={props.isSavingProgress}
-        progressSaved={props.progressSaved}
-        hasUnsavedProgress={props.hasUnsavedProgress}
-        onSaveProgress={props.onSaveProgress}
       />
 
       {phases

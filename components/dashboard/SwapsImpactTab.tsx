@@ -153,7 +153,13 @@ function SustainableSwapsCard({ swaps }: { swaps: NonNullable<AirPlan["sustainab
           <span className="material-symbols-outlined text-2xl">swap_horiz</span>
         </div>
         <div>
-          <h3 className="text-base font-bold text-on-surface">Sustainable Lifestyle Swaps</h3>
+          <h3
+            id="tab-heading-sustainable-swaps"
+            tabIndex={-1}
+            className="text-base font-bold text-on-surface"
+          >
+            Sustainable Lifestyle Swaps
+          </h3>
           <p className="text-xs text-on-surface-variant">
             Lower-emission habits tailored to your household
           </p>

@@ -1448,8 +1448,24 @@ describe("Dashboard Components & Accessibility", () => {
 
     await user.click(screen.getByRole("button", { name: /Action Roadmap/i }));
     expect(document.title).toBe("Action Roadmap – VayuPulse");
-    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
-    expect(document.activeElement).toHaveAttribute("tabindex", "-1");
+    const roadmapHeading = document.getElementById("tab-heading-roadmap");
+    expect(roadmapHeading).not.toBeNull();
+    expect(document.activeElement).toBe(roadmapHeading);
+    expect(roadmapHeading).toHaveAttribute("tabindex", "-1");
+
+    await user.click(screen.getByRole("button", { name: /Family & Home/i }));
+    expect(document.title).toBe("Family & Home – VayuPulse");
+    const indoorHeading = document.getElementById("tab-heading-indoor-air-lab");
+    expect(indoorHeading).not.toBeNull();
+    expect(document.activeElement).toBe(indoorHeading);
+    expect(indoorHeading).toHaveAttribute("tabindex", "-1");
+
+    await user.click(screen.getByRole("button", { name: /Swaps & Impact/i }));
+    expect(document.title).toBe("Swaps & Impact – VayuPulse");
+    const swapsHeading = document.getElementById("tab-heading-sustainable-swaps");
+    expect(swapsHeading).not.toBeNull();
+    expect(document.activeElement).toBe(swapsHeading);
+    expect(swapsHeading).toHaveAttribute("tabindex", "-1");
 
     await user.click(screen.getByRole("button", { name: /Planning Assist/i }));
     expect(document.title).toBe("Planning Assist – VayuPulse");
@@ -1462,7 +1478,10 @@ describe("Dashboard Components & Accessibility", () => {
 
     await user.click(screen.getByRole("button", { name: /Daily Plan/i }));
     expect(document.title).toBe("Daily Plan – VayuPulse");
-    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+    const dailyHeading = document.getElementById("tab-heading-daily-plan");
+    expect(dailyHeading).not.toBeNull();
+    expect(document.activeElement).toBe(dailyHeading);
+    expect(dailyHeading).toHaveAttribute("tabindex", "-1");
   });
 
   it("DashboardHeader mute toggle flips aria-pressed and muted state skips AudioContext", async () => {

@@ -56,7 +56,13 @@ function IndoorChecklistCard({
             <span className="material-symbols-outlined text-2xl">home_health</span>
           </div>
           <div>
-            <h3 className="text-base font-bold text-on-surface">Indoor Air Plan</h3>
+            <h3
+              id="tab-heading-indoor-air-lab"
+              tabIndex={-1}
+              className="text-base font-bold text-on-surface"
+            >
+              Indoor Air Plan
+            </h3>
             <p className="text-xs text-on-surface-variant capitalize">Setup: {setupLabel}</p>
           </div>
         </div>

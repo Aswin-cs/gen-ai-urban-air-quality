@@ -63,7 +63,13 @@ export default function SafeOutdoorWindowCard({
           <span className="material-symbols-outlined text-xl">verified_user</span>
         </div>
         <div>
-          <h2 className="text-lg font-bold text-on-surface">Safe Outdoor Window</h2>
+          <h2
+            id="tab-heading-daily-plan"
+            tabIndex={-1}
+            className="text-lg font-bold text-on-surface"
+          >
+            Safe Outdoor Window
+          </h2>
           <p className="text-xs text-on-surface-variant">Best time for outdoor activities today</p>
         </div>
       </div>

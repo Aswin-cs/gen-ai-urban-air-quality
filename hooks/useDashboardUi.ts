@@ -30,7 +30,9 @@ export function useDashboardUi() {
       return;
     }
     document.title = `${DASHBOARD_TAB_LABELS[activeTab]} – VayuPulse`;
-    const heading = document.querySelector<HTMLElement>("main h1, h1");
+    const heading =
+      document.getElementById(`tab-heading-${activeTab}`) ??
+      document.querySelector<HTMLElement>("main h1, h1");
     heading?.focus({ preventScroll: true });
   }, [activeTab]);
 
