@@ -16,7 +16,8 @@ const NESTED_DELIMITER_RE =
 
 const ZERO_WIDTH_RE = /[\u200B-\u200D\uFEFF]/g;
 const CONTROL_CHARS_RE = /[\r\n\t\u0000-\u001F\u007F]+/g;
-const HTML_TAG_RE = /<[^>]*>/g;
+const HTML_TAG_RE = /<\/?[a-zA-Z][^>]*>|<!--[\s\S]*?-->/g;
+const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi;
 const RAW_URL_RE = /https?:\/\/[^\s<>"')\]]+/gi;
 const MAX_MODEL_OUTPUT_CHARS = 4000;
 
@@ -83,6 +84,9 @@ export function sanitizeModelOutput(text: string, systemInstruction?: string): s
     cleaned = cleaned.split(systemInstruction).join("");
   }
   cleaned = stripRepeatedly(cleaned, HTML_TAG_RE, "");
+  cleaned = cleaned.replace(MARKDOWN_LINK_RE, (full: string, label: string, url: string) =>
+    isAllowedOutputUrl(url) ? full : label
+  );
   cleaned = cleaned.replace(RAW_URL_RE, (match: string) =>
     isAllowedOutputUrl(match) ? match : ""
   );

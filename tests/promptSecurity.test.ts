@@ -139,3 +139,13 @@ test("sanitizeModelOutput and sanitizeChatReply strip HTML, disallowed URLs, lea
   const longOutput = "x".repeat(4500);
   assert.equal(sanitizeModelOutput(longOutput).length, 4000);
 });
+
+test("sanitizeModelOutput preserves comparison text and handles markdown links cleanly", () => {
+  assert.equal(
+    sanitizeModelOutput("PM2.5 <50 is good, >100 is poor"),
+    "PM2.5 <50 is good, >100 is poor"
+  );
+  assert.equal(sanitizeModelOutput("<script>alert(1)</script>Hello"), "alert(1)Hello");
+  assert.equal(sanitizeModelOutput("[click](https://evil.example)"), "click");
+  assert.equal(sanitizeModelOutput("[WHO](https://www.who.int/x)"), "[WHO](https://www.who.int/x)");
+});

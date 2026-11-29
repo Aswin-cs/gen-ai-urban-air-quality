@@ -39,9 +39,9 @@ export default defineConfig({
         "lib/validation.ts",
       ],
       thresholds: {
-        lines: 90,
-        functions: 85,
-        branches: 80,
+        lines: 95,
+        functions: 90,
+        branches: 85,
       },
     },
   },
