@@ -175,26 +175,28 @@ urban-air-quality/
 ## Testing & CI
 
 - **Required Node version**: `>=22` (pinned in [`.nvmrc`](.nvmrc) and `package.json` `engines.node`).
-- **Unit & API tests (`npm test` / `npm run test:coverage`)**: `pretest` cleans `.test-dist`, `tsconfig.test.json` compiles `lib/`, reducers, models, `next.config.ts`, API routes, and `tests/*.test.ts`, and `node --test` runs all **121 tests** across **33 test files** (enforcing `90%` lines, `88%` functions, `82%` branches on CI Node 22 with test files excluded).
-- **Component, Hook, Icon & Accessibility tests (`npm run test:components` / `npm run test:components:coverage`)**: Runs Vitest + React Testing Library + `jsdom` + `vitest-axe` across **7 spec files** (**56 tests**), enforcing V8 coverage thresholds in `vitest.config.ts` (**lines `95%`**, **functions `90%`**, **branches `85%`**; latest run: **97.72% lines**, **90.96% functions**, **85.35% branches**).
-- **E2E & Real-Browser Accessibility tests (`npm run test:e2e`)**: Runs Playwright Chromium (`playwright.config.ts`, `e2e/vayupulse.spec.ts`) against the production build with `page.route` network mocking and `@axe-core/playwright` (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`) in light & dark themes plus zero-CSP-violation checks.
+- **Unit, API, Property & Contract tests (`npm test` / `npm run test:coverage`)**: `pretest` cleans `.test-dist`, `tsconfig.test.json` compiles `lib/`, reducers, models, `next.config.ts`, API routes, and `tests/*.test.ts`, and `node --test` runs all **141 tests** across **38 test files** (including `fast-check` property-based and contract tests; enforcing `90%` lines, `88%` functions, `82%` branches on CI Node 22 with test files excluded; latest run: **97.88% lines**, **94.50% functions**, **84.44% branches**).
+- **Component, Hook, Icon & Accessibility tests (`npm run test:components` / `npm run test:components:coverage`)**: Runs Vitest + React Testing Library + `jsdom` + `vitest-axe` across **10 spec files** (**68 tests**), measuring `components/`, `hooks/`, `app/`, and client `lib/` with V8 coverage thresholds in `vitest.config.ts` (**lines `75%`**, **functions `81%`**, **branches `81%`**; latest run: **76.66% lines**, **82.62% functions**, **82.66% branches**).
+- **E2E & Real-Browser Accessibility tests (`npm run test:e2e`)**: Runs Playwright across **2 projects** (`chromium` Desktop Chrome and `mobile-chrome` Pixel 5) and **2 spec files** (`e2e/vayupulse.spec.ts`, `e2e/resilience.spec.ts`; **5 tests** per project) against the production build with `page.route` network mocking, `screenshot: "only-on-failure"`, and `@axe-core/playwright` (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`) in light & dark themes plus zero-CSP-violation checks.
+- **Combined Coverage (`npm run test:all`)**: Runs both `npm run test:coverage` and `npm run test:components:coverage` sequentially.
 - **Icons (`npm run icons`)**: Material Symbols Outlined icons are bundled via `app/fonts/material-symbols-subset.woff2` (**56 icons**, `43,780` bytes). After adding a new icon, run `npm run icons` (requires Python `fonttools` + `brotli`) to regenerate `config/icon-names.json` and the subset font.
 - **CI (`.github/workflows/ci.yml` & `.github/workflows/security.yml`)**: Runs on every push and PR to `master` / `main` on Node `22`:
   1. `npm run format:check` (`prettier --check .`)
   2. `npm run lint` (`eslint --max-warnings=0`)
   3. `npm run typecheck` (`tsc --noEmit`)
   4. `npx vitest run tests/icons.spec.ts` + size check failing if `app/fonts/material-symbols-subset.woff2` exceeds `150 KB`
-  5. `npm run test:coverage` (`node:test`)
-  6. `npm run test:components:coverage` (Vitest with `90 / 80 / 78` coverage thresholds + artifact upload)
+  5. `npm run test:coverage` (`node:test`) + `$GITHUB_STEP_SUMMARY`
+  6. `npm run test:components:coverage` (Vitest with `75 / 81 / 81` coverage thresholds + artifact upload + `$GITHUB_STEP_SUMMARY`)
   7. `npm run build` (`next build --webpack`)
-  8. `e2e` job: `npx playwright install --with-deps chromium`, `npm run build`, `npm run test:e2e` (uploads `playwright-report/` on failure)
+  8. `e2e` job: `npx playwright install --with-deps chromium`, `npm run build`, `npm run test:e2e` (uploads `playwright-report/` & `test-results/` on failure)
   9. `security.yml`: `npm audit --omit=dev --audit-level=high`, CodeQL (`javascript-typescript`), and Gitleaks secret scan
 
 ```bash
-npm test                         # Compile tsconfig.test.json and run all 121 Node unit/API tests
-npm run test:coverage            # Run Node unit/API tests with coverage output
-npm run test:components          # Run all 56 Vitest component, hook, icon, and axe specs
-npm run test:components:coverage # Run Vitest specs enforcing lines 95 / functions 90 / branches 85
+npm test                         # Compile tsconfig.test.json and run all 141 Node unit/API/property tests
+npm run test:coverage            # Run Node tests with coverage output
+npm run test:components          # Run all 68 Vitest component, hook, icon, and axe specs
+npm run test:components:coverage # Run Vitest specs enforcing lines 75 / functions 81 / branches 81
+npm run test:all                 # Run both Node and Vitest coverage suites
 npm run test:e2e                 # Run Playwright E2E + axe-core browser accessibility tests
 npm run icons                    # Rebuild config/icon-names.json and subset .woff2 font
 npm run typecheck                # Strict TypeScript check (tsc --noEmit)
