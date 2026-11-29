@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Session } from "next-auth";
@@ -128,6 +128,7 @@ export default function SidebarAccountFooter({
 }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const handleCloseDeleteDialog = useCallback(() => setDeleteDialogOpen(false), []);
 
   return (
     <div className="flex flex-col gap-2 pt-4 border-t border-outline-variant/30 relative">
@@ -198,7 +199,7 @@ export default function SidebarAccountFooter({
       )}
       <DeleteAccountDialog
         open={deleteDialogOpen}
-        onClose={() => setDeleteDialogOpen(false)}
+        onClose={handleCloseDeleteDialog}
         triggerRef={menuTriggerRef}
       />
     </div>

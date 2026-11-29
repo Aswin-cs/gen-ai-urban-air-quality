@@ -18,6 +18,7 @@ export function useChatEscapeKey(
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       dispatch({ type: "SET_SAVED_TRIPS_PICKER_OPEN", open: false });
       if (!state.chatOpen) return;
       if (state.planningAssistMode && state.showPlanningWizard) {

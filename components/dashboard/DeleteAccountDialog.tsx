@@ -21,8 +21,14 @@ function clearLocalUserData() {
   }
 }
 
+interface DialogKeyEvent {
+  key: string;
+  shiftKey: boolean;
+  preventDefault: () => void;
+}
+
 function handleDialogKeyDown(
-  e: KeyboardEvent,
+  e: DialogKeyEvent,
   opts: {
     isDeleting: boolean;
     onClose: () => void;
@@ -45,15 +51,15 @@ function handleDialogKeyDown(
   }
 }
 
-export default function DeleteAccountDialog({
-  open,
-  onClose,
-  triggerRef,
-}: DeleteAccountDialogProps) {
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const cancelBtnRef = useRef<HTMLButtonElement>(null);
-  const confirmBtnRef = useRef<HTMLButtonElement>(null);
+function useDeleteDialogEffects(opts: {
+  open: boolean;
+  isDeleting: boolean;
+  onClose: () => void;
+  triggerRef: React.RefObject<HTMLElement | null>;
+  cancelBtnRef: React.RefObject<HTMLButtonElement | null>;
+  confirmBtnRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const { open, isDeleting, onClose, triggerRef, cancelBtnRef, confirmBtnRef } = opts;
   const wasOpenRef = useRef(false);
 
   useEffect(() => {
@@ -64,7 +70,7 @@ export default function DeleteAccountDialog({
       wasOpenRef.current = false;
       triggerRef.current?.focus();
     }
-  }, [open, triggerRef]);
+  }, [open, triggerRef, cancelBtnRef]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -77,7 +83,27 @@ export default function DeleteAccountDialog({
       });
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, isDeleting, onClose]);
+  }, [open, isDeleting, onClose, cancelBtnRef, confirmBtnRef]);
+}
+
+export default function DeleteAccountDialog({
+  open,
+  onClose,
+  triggerRef,
+}: DeleteAccountDialogProps) {
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement>(null);
+  const confirmBtnRef = useRef<HTMLButtonElement>(null);
+
+  useDeleteDialogEffects({
+    open,
+    isDeleting,
+    onClose,
+    triggerRef,
+    cancelBtnRef,
+    confirmBtnRef,
+  });
 
   if (!open) return null;
 
@@ -104,6 +130,14 @@ export default function DeleteAccountDialog({
       setIsDeleting(false);
     }
   };
+
+  const onButtonKeyDown = (e: DialogKeyEvent) =>
+    handleDialogKeyDown(e, {
+      isDeleting,
+      onClose,
+      first: cancelBtnRef.current,
+      last: confirmBtnRef.current,
+    });
 
   return (
     <div className="fixed inset-0 z-[110] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
@@ -132,6 +166,7 @@ export default function DeleteAccountDialog({
             type="button"
             disabled={isDeleting}
             onClick={onClose}
+            onKeyDown={onButtonKeyDown}
             className="min-h-10 px-4 py-2 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Cancel
@@ -139,6 +174,7 @@ export default function DeleteAccountDialog({
           <button
             ref={confirmBtnRef}
             type="button"
+            onKeyDown={onButtonKeyDown}
             disabled={isDeleting}
             onClick={() => void handleConfirmDelete()}
             className="min-h-10 px-4 py-2 rounded-full bg-error text-on-error text-xs font-semibold cursor-pointer hover:opacity-95 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error"

@@ -1676,7 +1676,18 @@ describe("Dashboard Components & Accessibility", () => {
       await user.tab();
       expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Cancel$/i }));
 
-      // Escape closes dialog and returns focus to trigger
+      // Escape closes dialog and returns focus to trigger (from Cancel and from Confirm)
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(menuTrigger);
+
+      // Re-open, Tab to Confirm button, press Escape -> closes and returns focus to trigger
+      await user.click(menuTrigger);
+      await user.click(screen.getByRole("menuitem", { name: /Delete my data/i }));
+      await user.tab();
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: /^Delete my data$/i })
+      );
       await user.keyboard("{Escape}");
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(document.activeElement).toBe(menuTrigger);

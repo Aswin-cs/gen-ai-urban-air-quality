@@ -284,7 +284,15 @@ test("authenticated chat send, delete-my-data dialog, keyboard navigation, and a
   await expect(deleteDialog).toBeVisible();
   await settle(page);
   await runAxeInLightAndDark(page, "delete account dialog");
+  await expect(page.getByRole("button", { name: /^Cancel$/ })).toBeFocused();
   await page.keyboard.press("Escape");
+  if (await deleteDialog.isVisible()) {
+    const debugState = await page.evaluate(() => ({
+      active: document.activeElement?.outerHTML.slice(0, 200),
+      dialogs: document.querySelectorAll('[role="dialog"]').length,
+    }));
+    console.log("Delete dialog still visible after Escape:", debugState);
+  }
   await expect(deleteDialog).not.toBeVisible();
   await expect(accountMenuBtn).toBeFocused();
 
