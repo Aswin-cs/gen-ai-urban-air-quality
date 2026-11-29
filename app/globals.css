@@ -180,8 +180,16 @@ html.dark {
   --color-on-secondary: #003915;
   --color-secondary-container: #1b4d2a;
   --color-on-secondary-container: #a1f6a8;
+  --color-secondary-fixed: #173d22;
+  --color-secondary-fixed-dim: #1f5a30;
+  --color-on-secondary-fixed: #a1f6a8;
+  --color-on-secondary-fixed-variant: #85d98e;
   --color-tertiary: #ffb77c;
   --color-on-tertiary: #2e1500;
+  --color-tertiary-fixed: #3a2610;
+  --color-tertiary-fixed-dim: #523416;
+  --color-on-tertiary-fixed: #ffdcc2;
+  --color-on-tertiary-fixed-variant: #ffb77c;
   --color-error: #f2b8b5;
   --color-on-error: #601410;
   --color-error-container: #8c1d18;
