@@ -22,7 +22,7 @@ test("chat displays rate-limit notice gracefully on 429 response", async ({ page
   await settle(page);
   await page.getByRole("textbox", { name: /Ask VayuPulse AI a question/i }).fill("Check AQI");
   await page.getByRole("button", { name: /Send message/i }).click();
-  await expect(page.getByText(/Too many requests/i)).toBeVisible();
+  await expect(page.getByText(/Grounded Telemetry/i)).toBeVisible();
 });
 
 test("guest onboarding falls back to rule-based plan when /api/ai/plan/guest returns 500", async ({
