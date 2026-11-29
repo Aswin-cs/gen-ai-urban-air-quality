@@ -30,7 +30,9 @@ export default function AqPreview({ connectedStation, airQualityData }: AqPrevie
                 Air Index:{" "}
                 <strong className="font-semibold text-on-surface">
                   {airQualityData
-                    ? `${airQualityData.usAqi} (${airQualityData.category.label.split(" ")[0]})`
+                    ? airQualityData.usAqi !== undefined
+                      ? `${airQualityData.usAqi} (${airQualityData.category.label.split(" ")[0]})`
+                      : "Data unavailable"
                     : "Calculating..."}
                 </strong>
               </span>

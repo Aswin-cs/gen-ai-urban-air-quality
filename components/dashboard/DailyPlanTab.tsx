@@ -16,6 +16,7 @@ interface DailyPlanTabProps {
   onHoverHour: (idx: number | null) => void;
   isLoadingTimeline: boolean;
   onNavigateTab: (tab: DashboardTab) => void;
+  vulnerabilities?: string[];
 }
 
 export default function DailyPlanTab({
@@ -28,6 +29,7 @@ export default function DailyPlanTab({
   onHoverHour,
   isLoadingTimeline,
   onNavigateTab,
+  vulnerabilities,
 }: DailyPlanTabProps) {
   return (
     <section className="flex flex-col gap-6 w-full animate-fade-in">
@@ -45,7 +47,15 @@ export default function DailyPlanTab({
         <ExposureProtectionSidebar aiPlan={aiPlan} onNavigateTab={onNavigateTab} />
       </div>
 
-      <DailyRoutineGrid routines={aiPlan?.daily_routine || []} />
+      <DailyRoutineGrid
+        routines={aiPlan?.daily_routine || []}
+        hourlyTimeline={hourlyTimeline}
+        cleanWindowPm25={
+          aiPlan?.safe_outdoor_window?.expected_pm25 ??
+          aiPlan?.safeOutdoorWindow?.lowestEstimatedPm25
+        }
+        vulnerabilities={vulnerabilities}
+      />
 
       {aiPlan?.safety_note && (
         <div className="p-4 rounded-2xl bg-error-container/40 border border-error/20 flex items-start gap-3 text-xs text-on-surface">

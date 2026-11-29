@@ -130,6 +130,28 @@ test("fetchCurrentOpenMeteoAq deduplicates concurrent in-flight requests", async
     assert.equal(fetchCalls, 1);
     assert.deepEqual(a, b);
     assert.equal(a?.usAqi, 72);
+    assert.equal(a?.europeanAqi, undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("fetchCurrentOpenMeteoAq returns undefined for missing us_aqi and european_aqi instead of fake defaults", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    ({
+      ok: true,
+      json: async () => ({
+        current: { pm2_5: 42.3, pm10: 88.1, us_aqi: null, european_aqi: undefined },
+      }),
+    }) as unknown as Response) as typeof fetch;
+
+  try {
+    const res = await fetchCurrentOpenMeteoAq(9.9312, 76.2673);
+    assert.ok(res);
+    assert.equal(res.usAqi, undefined);
+    assert.equal(res.europeanAqi, undefined);
+    assert.equal(res.pm25, 42.3);
   } finally {
     globalThis.fetch = originalFetch;
   }

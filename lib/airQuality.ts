@@ -53,8 +53,8 @@ export function formatTimeTo12Hour(input?: string | null): string {
 }
 
 export interface CurrentOpenMeteoAq {
-  usAqi: number;
-  europeanAqi: number;
+  usAqi?: number;
+  europeanAqi?: number;
   pm25: number;
   pm10: number;
   no2: number;
@@ -82,8 +82,14 @@ async function loadFreshOpenMeteoAq(
     const round1 = (val: unknown, fallback: number) =>
       Number((typeof val === "number" ? val : fallback).toFixed(1));
     const parsed: CurrentOpenMeteoAq = {
-      usAqi: Math.round(typeof c.us_aqi === "number" ? c.us_aqi : 110),
-      europeanAqi: Math.round(typeof c.european_aqi === "number" ? c.european_aqi : 55),
+      usAqi:
+        typeof c.us_aqi === "number" && Number.isFinite(c.us_aqi)
+          ? Math.round(c.us_aqi)
+          : undefined,
+      europeanAqi:
+        typeof c.european_aqi === "number" && Number.isFinite(c.european_aqi)
+          ? Math.round(c.european_aqi)
+          : undefined,
       pm25: round1(c.pm2_5, 40),
       pm10: round1(c.pm10, 70),
       no2: round1(c.nitrogen_dioxide, 25),

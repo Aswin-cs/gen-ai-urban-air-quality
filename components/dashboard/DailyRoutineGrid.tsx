@@ -1,7 +1,9 @@
 "use client";
 
 import { formatTimeTo12Hour } from "@/lib/airQuality";
-import type { AirPlan } from "@/types/airPlan";
+import { pm25InhaledUg, type ImpactMember } from "@/lib/impactMath";
+import { getPeriodName } from "@/lib/validation";
+import type { AirPlan, HourlyTimelinePoint } from "@/types/airPlan";
 
 type DailyRoutineItem = NonNullable<AirPlan["daily_routine"]>[number];
 
@@ -14,9 +16,125 @@ const ROUTINE_RISK_CLASSES: Record<string, string> = {
 
 interface DailyRoutineGridProps {
   routines: DailyRoutineItem[];
+  hourlyTimeline?: HourlyTimelinePoint[];
+  cleanWindowPm25?: number;
+  vulnerabilities?: string[];
 }
 
-export default function DailyRoutineGrid({ routines }: DailyRoutineGridProps) {
+function extractHourFromIso(timeStr: string): number | null {
+  const match = timeStr.match(/T(\d{2}):/);
+  if (match) return Number(match[1]);
+  const parsed = new Date(timeStr);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.getHours();
+}
+
+function parseClockToHours(token: string): number | null {
+  const match = token.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if (!match) return null;
+  let hours = Number(match[1]);
+  const minutes = Number(match[2] ?? "0");
+  const meridiem = match[3]?.toLowerCase();
+  if (meridiem === "pm" && hours < 12) hours += 12;
+  if (meridiem === "am" && hours === 12) hours = 0;
+  return hours + minutes / 60;
+}
+
+function parseRoutineDurationHours(timeRange?: string): number {
+  if (!timeRange) return 2;
+  const parts = timeRange.split(/\s*[-–—to]+\s*/i);
+  if (parts.length < 2) return 2;
+  const start = parseClockToHours(parts[0]);
+  const end = parseClockToHours(parts[1]);
+  if (start === null || end === null) return 2;
+  const diff = end >= start ? end - start : 24 - start + end;
+  return diff > 0 ? Math.min(12, diff) : 2;
+}
+
+function getForecastPm25ForPeriod(
+  period: DailyRoutineItem["period"],
+  hourlyTimeline?: HourlyTimelinePoint[]
+): number | null {
+  if (!hourlyTimeline || hourlyTimeline.length === 0) return null;
+  const matching = hourlyTimeline.filter((point) => {
+    if (!Number.isFinite(point.pm25) || point.pm25 < 0) return false;
+    const hour = extractHourFromIso(point.time);
+    return hour !== null && getPeriodName(hour) === period;
+  });
+  if (matching.length === 0) return null;
+  const sum = matching.reduce((acc, item) => acc + item.pm25, 0);
+  return sum / matching.length;
+}
+
+function resolveMemberTier(vulnerabilities?: string[]): ImpactMember {
+  if (vulnerabilities?.includes("children")) return "child";
+  if (vulnerabilities?.includes("seniors")) return "senior";
+  return "adult";
+}
+
+function computeSavedPm25Ug(params: {
+  routine: DailyRoutineItem;
+  hourlyTimeline?: HourlyTimelinePoint[];
+  cleanWindowPm25?: number;
+  member: ImpactMember;
+}): number | null {
+  const { routine, hourlyTimeline, cleanWindowPm25, member } = params;
+  if (
+    typeof cleanWindowPm25 !== "number" ||
+    !Number.isFinite(cleanWindowPm25) ||
+    cleanWindowPm25 < 0
+  ) {
+    return null;
+  }
+  const periodPm25 = getForecastPm25ForPeriod(routine.period, hourlyTimeline);
+  if (periodPm25 === null || periodPm25 <= cleanWindowPm25) return null;
+
+  const hours = parseRoutineDurationHours(routine.time_range);
+  const deltaInhaled =
+    pm25InhaledUg(periodPm25, hours, member) - pm25InhaledUg(cleanWindowPm25, hours, member);
+  const rounded = Math.round(deltaInhaled);
+  return rounded > 0 ? rounded : null;
+}
+
+function RoutineCardImpact({
+  routine,
+  savedUg,
+}: {
+  routine: DailyRoutineItem;
+  savedUg: number | null;
+}) {
+  if (!routine.impact?.badge && savedUg === null) return null;
+  return (
+    <div className="mt-4 flex flex-col gap-1.5">
+      {routine.impact?.badge && (
+        <div className="p-2.5 rounded-2xl bg-surface-container flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-primary text-base shrink-0"
+          >
+            insights
+          </span>
+          <span className="text-xs font-semibold text-on-surface">{routine.impact.badge}</span>
+          {routine.impact.estimated && (
+            <span className="text-xs text-on-surface-variant ml-auto">(est.)</span>
+          )}
+        </div>
+      )}
+      {savedUg !== null && (
+        <p className="text-[11px] font-medium text-primary px-1">
+          Shifting this saves ≈ {savedUg} µg PM2.5
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function DailyRoutineGrid({
+  routines,
+  hourlyTimeline,
+  cleanWindowPm25,
+  vulnerabilities,
+}: DailyRoutineGridProps) {
+  const member = resolveMemberTier(vulnerabilities);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
@@ -64,22 +182,15 @@ export default function DailyRoutineGrid({ routines }: DailyRoutineGridProps) {
               )}
             </div>
 
-            {routine.impact?.badge && (
-              <div className="mt-4 p-2.5 rounded-2xl bg-surface-container flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="material-symbols-outlined text-primary text-base shrink-0"
-                >
-                  insights
-                </span>
-                <span className="text-xs font-semibold text-on-surface">
-                  {routine.impact.badge}
-                </span>
-                {routine.impact.estimated && (
-                  <span className="text-xs text-on-surface-variant ml-auto">(est.)</span>
-                )}
-              </div>
-            )}
+            <RoutineCardImpact
+              routine={routine}
+              savedUg={computeSavedPm25Ug({
+                routine,
+                hourlyTimeline,
+                cleanWindowPm25,
+                member,
+              })}
+            />
           </div>
         ))}
       </div>

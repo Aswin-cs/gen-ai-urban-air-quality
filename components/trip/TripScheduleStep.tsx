@@ -38,7 +38,7 @@ export default function TripScheduleStep({
           >
             <Navigation className="w-3 h-3 text-primary" aria-hidden="true" />
             <span>
-              {i + 1}. {d.name} (AQI {d.usAqi})
+              {i + 1}. {d.name} ({d.usAqi !== undefined ? `AQI ${d.usAqi}` : "Data unavailable"})
             </span>
           </span>
         ))}

@@ -179,7 +179,9 @@ function TripDestinationsList({
                 <span
                   className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${badge.badgeBg} ${badge.badgeText} ${badge.badgeBorder}`}
                 >
-                  AQI {dest.usAqi} • {badge.shortLabel}
+                  {dest.usAqi !== undefined
+                    ? `AQI ${dest.usAqi} • ${badge.shortLabel}`
+                    : "Data unavailable"}
                 </span>
               )}
               <button

@@ -83,10 +83,19 @@ export function useAirQualityPreview(
       dispatch({ type: "SET_FETCHING_AQ", fetching: false });
 
       if (aq) {
+        const category =
+          aq.usAqi !== undefined
+            ? getAqiMeta(aq.usAqi)
+            : {
+                ...getAqiMeta(undefined),
+                label: "Data unavailable",
+                shortLabel: "Data unavailable",
+                description: "Real-time air index is currently unavailable.",
+              };
         const aqResult: OpenMeteoAirQuality = {
           ...aq,
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          category: getAqiMeta(aq.usAqi),
+          category,
         };
         dispatch({ type: "SET_AIR_QUALITY", data: aqResult, source, station: stationOverride });
         return aqResult;

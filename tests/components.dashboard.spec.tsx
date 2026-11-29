@@ -8,6 +8,7 @@ import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import HeroStatusBanner from "@/components/dashboard/HeroStatusBanner";
 import DailyPlanTab from "@/components/dashboard/DailyPlanTab";
 import OnboardingLockScreen from "@/components/dashboard/OnboardingLockScreen";
+import DailyRoutineGrid from "@/components/dashboard/DailyRoutineGrid";
 import RoadmapTab from "@/components/dashboard/RoadmapTab";
 import IndoorAirLabTab from "@/components/dashboard/IndoorAirLabTab";
 import SwapsImpactTab from "@/components/dashboard/SwapsImpactTab";
@@ -562,11 +563,26 @@ describe("Dashboard Components & Accessibility", () => {
 
     const onCopy = vi.fn();
     const { container: c4, rerender: r4 } = render(
-      <SwapsImpactTab aiPlan={SAMPLE_PLAN} copiedNotice={false} onCopyCommunityNote={onCopy} />
+      <SwapsImpactTab
+        aiPlan={SAMPLE_PLAN}
+        userProfile={{
+          location: "Delhi",
+          pollutants: { pm25: 110, pm10: 190, no2: 45 },
+          householdProfile: { commute: "car", vulnerabilities: ["children"] },
+        }}
+        hourlyTimeline={SAMPLE_TIMELINE}
+        copiedNotice={false}
+        onCopyCommunityNote={onCopy}
+      />
     );
     fireEvent.click(screen.getByRole("button", { name: /Copy Community Note/i }));
     expect(onCopy).toHaveBeenCalled();
     expect(screen.getByText(/Metro \+ EV feeder/i)).toBeInTheDocument();
+    expect(screen.getByText(/Impact in numbers/i)).toBeInTheDocument();
+    expect(screen.getByText(/Awareness estimate, not medical advice/i)).toBeInTheDocument();
+    expect(screen.getByText(/cigarettes avoided today/i)).toBeInTheDocument();
+    expect(screen.getByText(/µg PM2\.5 not inhaled/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\.4 kg CO2e saved/i)).toBeInTheDocument();
     expect((await axe(c4)).violations).toEqual([]);
 
     r4(
@@ -867,5 +883,117 @@ describe("Dashboard Components & Accessibility", () => {
       />
     );
     expect(screen.getByText(/Welcome to VayuPulse/i)).toBeInTheDocument();
+  });
+
+  it("DailyRoutineGrid shows PM2.5 savings when forecast is present and renders nothing when forecast is missing", () => {
+    const routine = SAMPLE_PLAN.daily_routine![0];
+    const { rerender } = render(
+      <DailyRoutineGrid
+        routines={[routine]}
+        hourlyTimeline={SAMPLE_TIMELINE}
+        cleanWindowPm25={58}
+      />
+    );
+    expect(screen.getByText(/~35% lower peak dose/i)).toBeInTheDocument();
+    expect(screen.getByText(/Avoids peak inversion smog/i)).toBeInTheDocument();
+    expect(screen.getByText("Shifting this saves ≈ 66 µg PM2.5")).toBeInTheDocument();
+
+    rerender(
+      <DailyRoutineGrid
+        routines={[
+          {
+            ...routine,
+            period: "evening",
+            time_range: "5:00 PM - 7:00 PM",
+            impact: undefined,
+          } as unknown as NonNullable<AirPlan["daily_routine"]>[number],
+        ]}
+        hourlyTimeline={[]}
+        cleanWindowPm25={58}
+        vulnerabilities={["children"]}
+      />
+    );
+    expect(screen.queryByText(/Shifting this saves/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Avoids peak inversion smog/i)).toBeInTheDocument();
+
+    rerender(
+      <DailyRoutineGrid
+        routines={[
+          {
+            ...routine,
+            period: "afternoon",
+            time_range: "1:00 PM - 3:00 PM",
+          },
+        ]}
+        hourlyTimeline={[{ time: "2026-12-05T14:00", label: "2 PM", aqi: 90, pm25: 50, pm10: 80 }]}
+        cleanWindowPm25={58}
+      />
+    );
+    expect(screen.queryByText(/Shifting this saves/i)).not.toBeInTheDocument();
+
+    rerender(
+      <DailyRoutineGrid
+        routines={[
+          {
+            ...routine,
+            period: "evening",
+            time_range: "5:30 PM - 7:30 PM",
+          },
+        ]}
+        hourlyTimeline={[
+          { time: "2026-12-05T18:00", label: "6 PM", aqi: 180, pm25: 108, pm10: 140 },
+        ]}
+        cleanWindowPm25={58}
+        vulnerabilities={["seniors"]}
+      />
+    );
+    expect(screen.getByText("Shifting this saves ≈ 45 µg PM2.5")).toBeInTheDocument();
+  });
+
+  it("SwapsImpactTab What-If toggles recompute numbers client-side with before/after diff, aria-live updates, and pass axe", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const { container } = render(
+      <SwapsImpactTab
+        aiPlan={SAMPLE_PLAN}
+        userProfile={{
+          location: "Delhi",
+          pollutants: { pm25: 110, pm10: 190, no2: 45 },
+          householdProfile: { commute: "two_wheeler", vulnerabilities: ["adult"] },
+        }}
+        hourlyTimeline={SAMPLE_TIMELINE}
+        copiedNotice={false}
+        onCopyCommunityNote={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/What if I\.\.\./i)).toBeInTheDocument();
+    const purifierSwitch = screen.getByRole("switch", { name: /run purifier at night/i });
+    const cleanWindowSwitch = screen.getByRole("switch", {
+      name: /shift outdoor activity to the clean window/i,
+    });
+    const metroSwitch = screen.getByRole("switch", { name: /take metro instead of car/i });
+
+    expect(purifierSwitch).toHaveAttribute("aria-checked", "false");
+    expect(cleanWindowSwitch).toHaveAttribute("aria-checked", "false");
+    expect(metroSwitch).toHaveAttribute("aria-checked", "false");
+
+    const liveRegion = container.querySelector('[aria-live="polite"].sr-only');
+    expect(liveRegion).toHaveTextContent(/Showing baseline daily impact numbers/i);
+
+    fireEvent.click(purifierSwitch);
+    expect(purifierSwitch).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/Before → After:/i)).toBeInTheDocument();
+    expect(liveRegion).toHaveTextContent(/Simulated impact:/i);
+
+    fireEvent.click(cleanWindowSwitch);
+    fireEvent.click(metroSwitch);
+    expect(cleanWindowSwitch).toHaveAttribute("aria-checked", "true");
+    expect(metroSwitch).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/^1\.8 kg CO2e saved$/i)).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    expect((await axe(container)).violations).toEqual([]);
+    vi.unstubAllGlobals();
   });
 });

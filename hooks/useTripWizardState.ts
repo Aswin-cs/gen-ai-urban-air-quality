@@ -28,7 +28,7 @@ async function lookupDestinationAq(lat: number, lng: number) {
       pm10: aq.pm10,
       no2: aq.no2,
       ozone: aq.ozone,
-      categoryLabel: getAqiMeta(aq.usAqi).shortLabel,
+      categoryLabel: aq.usAqi !== undefined ? getAqiMeta(aq.usAqi).shortLabel : "Data unavailable",
     };
   }
   const fallbackAqi = lat > 26 ? 156 : lat > 18 ? 98 : 52;

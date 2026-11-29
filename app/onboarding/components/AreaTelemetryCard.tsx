@@ -80,11 +80,13 @@ function TelemetryMetricsGrid({
             </span>
             <div className="flex items-baseline gap-1.5">
               <span className="text-3xl font-extrabold text-on-surface leading-none">
-                {airQualityData.usAqi}
+                {airQualityData.usAqi ?? "Data unavailable"}
               </span>
-              <span className="text-xs font-semibold text-on-surface-variant">
-                {aqSource === "CPCB" ? "Indian AQI" : "US AQI"}
-              </span>
+              {airQualityData.usAqi !== undefined && (
+                <span className="text-xs font-semibold text-on-surface-variant">
+                  {aqSource === "CPCB" ? "Indian AQI" : "US AQI"}
+                </span>
+              )}
             </div>
           </div>
           <div className="h-10 w-[1px] bg-outline-variant hidden sm:block" aria-hidden="true" />

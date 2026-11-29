@@ -1,4 +1,5 @@
 import { CPCB_MAX_STATION_DISTANCE_KM } from "./constants";
+import { computeCpcbNaqi } from "./naqi";
 
 const CPCB_RESOURCE_ID = "3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69";
 const CPCB_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
@@ -169,15 +170,19 @@ export async function fetchNearestCpcbAq(
   const candidates = groupCpcbStations(records, lat, lng);
   if (candidates.length === 0) return null;
 
-  const best =
-    candidates.find((s) => s.subIndices["PM2.5"] != null || s.subIndices["PM10"] != null) ||
-    candidates[0];
+  const best = candidates.find(
+    (s) => s.subIndices["PM2.5"] != null || s.subIndices["PM10"] != null
+  );
+  if (!best) return null;
 
-  const values = Object.values(best.subIndices).filter((v) => Number.isFinite(v) && v > 0);
-  if (values.length === 0) return null;
+  const aqi = computeCpcbNaqi({
+    pm25: best.subIndices["PM2.5"],
+    pm10: best.subIndices["PM10"],
+  });
+  if (aqi === null) return null;
 
   return {
-    aqi: Math.round(Math.max(...values)),
+    aqi,
     pm25: best.subIndices["PM2.5"],
     pm10: best.subIndices["PM10"],
     no2: best.subIndices["NO2"],

@@ -6,8 +6,8 @@ export type CommuteKey = "two_wheeler" | "car" | "metro" | "walk" | "wfh";
 export type IndoorSetupKey = "purifier" | "natural";
 
 export interface OpenMeteoAirQuality {
-  usAqi: number;
-  europeanAqi: number;
+  usAqi?: number;
+  europeanAqi?: number;
   pm25: number;
   pm10: number;
   no2: number;

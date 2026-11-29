@@ -145,6 +145,7 @@ function ActiveDashboardTab({
           onHoverHour={aq.setHoveredHourIdx}
           isLoadingTimeline={aq.isLoadingTimeline}
           onNavigateTab={ui.setActiveTab}
+          vulnerabilities={plan.userProfile.householdProfile?.vulnerabilities}
         />
       );
     case "roadmap":
@@ -186,6 +187,8 @@ function ActiveDashboardTab({
       return (
         <SwapsImpactTab
           aiPlan={plan.aiPlan}
+          userProfile={plan.userProfile}
+          hourlyTimeline={aq.hourlyTimeline}
           copiedNotice={ui.copiedNotice}
           onCopyCommunityNote={ui.copyCommunityNote}
         />
