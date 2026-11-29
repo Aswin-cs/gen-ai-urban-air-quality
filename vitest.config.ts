@@ -49,8 +49,8 @@ export default defineConfig({
         "lib/gemini/**", // Server-only Gemini modules covered by node:test
       ],
       thresholds: {
-        lines: 62,
-        functions: 79,
+        lines: 75,
+        functions: 81,
         branches: 81,
       },
     },
