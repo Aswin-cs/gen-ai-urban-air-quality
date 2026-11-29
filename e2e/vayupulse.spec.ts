@@ -21,16 +21,52 @@ const MOCK_FALLBACK_PLAN = buildRuleBasedFallbackPlan({
   },
 });
 
+const settledStylePages = new WeakSet<Page>();
+
+async function settle(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))
+  );
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+  );
+}
+
+function formatAxeViolations(violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"]) {
+  return violations
+    .map(
+      (v) =>
+        `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} -> ${n.any[0]?.message}`).join(" | ")}`
+    )
+    .join("\n");
+}
+
 async function runAxeInLightAndDark(page: Page, contextName: string) {
+  if (!settledStylePages.has(page)) {
+    await page.addStyleTag({
+      content: "*,*::before,*::after{transition:none!important;animation:none!important}",
+    });
+    settledStylePages.add(page);
+  }
+
   await page.evaluate(() => document.documentElement.classList.remove("dark"));
+  await settle(page);
   const lightResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  expect(lightResults.violations, `${contextName} light axe violations`).toEqual([]);
+  expect(
+    lightResults.violations,
+    `${contextName} light axe violations:\n${formatAxeViolations(lightResults.violations)}`
+  ).toEqual([]);
 
   await page.evaluate(() => document.documentElement.classList.add("dark"));
+  await settle(page);
   const darkResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  expect(darkResults.violations, `${contextName} dark axe violations`).toEqual([]);
+  expect(
+    darkResults.violations,
+    `${contextName} dark axe violations:\n${formatAxeViolations(darkResults.violations)}`
+  ).toEqual([]);
 
   await page.evaluate(() => document.documentElement.classList.remove("dark"));
+  await settle(page);
 }
 
 async function installApiMocks(page: Page, options: { authenticated: boolean }) {
