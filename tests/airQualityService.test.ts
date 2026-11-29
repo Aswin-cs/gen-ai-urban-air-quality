@@ -156,3 +156,28 @@ test("fetchCombinedAirQuality passes rounded cache-key coordinates to uncached f
     clearCache();
   }
 });
+
+test("fetchCombinedAirQuality handles abort/network errors, invalid JSON, and missing current fields", async () => {
+  clearCache();
+  const originalFetch = globalThis.fetch;
+
+  try {
+    globalThis.fetch = (async () => {
+      throw new DOMException("Aborted", "AbortError");
+    }) as typeof fetch;
+    assert.equal(await fetchCombinedAirQuality(11.11, 77.11), null);
+
+    globalThis.fetch = (async () => new Response("{invalid-json", { status: 200 })) as typeof fetch;
+    assert.equal(await fetchCombinedAirQuality(11.22, 77.22), null);
+
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({}), { status: 200 })) as typeof fetch;
+    const emptySnapshot = await fetchCombinedAirQuality(11.33, 77.33);
+    assert.equal(emptySnapshot?.current.usAqi, 100);
+    assert.equal(emptySnapshot?.current.pm25, 0);
+    assert.equal(emptySnapshot?.current.time, "");
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearCache();
+  }
+});
