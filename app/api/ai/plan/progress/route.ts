@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { parseBoundedJsonBody } from "@/lib/apiAuth";
 import { withAuthApiHandler } from "@/lib/apiHandler";
-import { RATE_LIMITS } from "@/lib/constants";
+import { MAX_PROGRESS_BODY_BYTES, RATE_LIMITS } from "@/lib/constants";
 import { saveUserPlanProgress } from "@/lib/planService";
 
 /**
@@ -23,7 +23,7 @@ export const POST = withAuthApiHandler(
   async (req, auth) => {
     const parsed = await parseBoundedJsonBody(
       req,
-      32 * 1024,
+      MAX_PROGRESS_BODY_BYTES,
       "Progress payload exceeds 32 KB limit."
     );
     if (!parsed.ok) return parsed.response;

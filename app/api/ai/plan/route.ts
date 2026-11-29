@@ -12,7 +12,7 @@ import { checkAndUpdateStalePlan } from "@/lib/autoUpdatePlan";
 import { errorResponse } from "@/lib/apiAuth";
 import { withAuthApiHandler } from "@/lib/apiHandler";
 import { normalizeLanguage } from "@/lib/validation";
-import { RATE_LIMITS } from "@/lib/constants";
+import { DEFAULT_COORDS, RATE_LIMITS } from "@/lib/constants";
 import {
   persistGeneratedAiPlan,
   resolvePlanTelemetryInputs,
@@ -40,8 +40,8 @@ export const POST = withAuthApiHandler(
     const imageError = validatePlanImageInput(body.image);
     if (imageError) return imageError;
 
-    const safeLat = sanitizeCoordinate(body.coords?.lat, -90, 90, 28.6139);
-    const safeLng = sanitizeCoordinate(body.coords?.lng, -180, 180, 77.209);
+    const safeLat = sanitizeCoordinate(body.coords?.lat, -90, 90, DEFAULT_COORDS.lat);
+    const safeLng = sanitizeCoordinate(body.coords?.lng, -180, 180, DEFAULT_COORDS.lng);
     const { resolvedAqi, resolvedPollutants, resolvedHourly } = await resolvePlanTelemetryInputs({
       lat: safeLat,
       lng: safeLng,

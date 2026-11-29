@@ -37,8 +37,12 @@ function readSelectedImage(
   }
   const reader = new FileReader();
   reader.onload = () => {
+    if (typeof reader.result !== "string") {
+      onError("Failed to read image file.");
+      return;
+    }
     onSuccess({
-      data: reader.result as string,
+      data: reader.result,
       mimeType: file.type || "image/jpeg",
       name: file.name,
       size: file.size,

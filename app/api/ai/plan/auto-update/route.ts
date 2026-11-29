@@ -6,6 +6,7 @@ import { checkAndUpdateStalePlan, updateAllStalePlans } from "@/lib/autoUpdatePl
 import { errorResponse } from "@/lib/apiAuth";
 import { withAuthApiHandler, withPublicApiHandler } from "@/lib/apiHandler";
 import { RATE_LIMITS } from "@/lib/constants";
+import { isPlainRecord } from "@/lib/validation";
 
 function verifyCronBearerToken(req: Request): NextResponse | null {
   const secret = process.env.CRON_SECRET;
@@ -46,10 +47,10 @@ export const POST = withAuthApiHandler(
       } catch {
         return errorResponse("BAD_REQUEST", "Invalid JSON body.", 400);
       }
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      if (!isPlainRecord(parsed)) {
         return errorResponse("BAD_REQUEST", "Request body must be a JSON object.", 400);
       }
-      parsedBody = parsed as Record<string, unknown>;
+      parsedBody = parsed;
     }
 
     if ("force" in parsedBody && typeof parsedBody.force !== "boolean") {

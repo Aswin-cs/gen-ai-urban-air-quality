@@ -3,7 +3,7 @@
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import { getHeroRiskMeta } from "@/lib/airQuality";
-import { SUPPORTED_LANGUAGES, type SupportedLanguage } from "@/lib/validation";
+import { normalizeLanguage, SUPPORTED_LANGUAGES, type SupportedLanguage } from "@/lib/validation";
 import type { AirPlan, UserProfileState } from "@/types/airPlan";
 
 interface DashboardHeaderProps {
@@ -137,7 +137,7 @@ export default function DashboardHeader({
             aria-label="Select preferred language"
             value={language}
             onChange={(e) => {
-              const nextLang = e.target.value as SupportedLanguage;
+              const nextLang = normalizeLanguage(e.target.value);
               if (nextLang !== language) onLanguageChange(nextLang);
             }}
             className="bg-transparent cursor-pointer text-xs font-semibold text-on-surface pr-1 focus-visible:ring-2 focus-visible:ring-primary focus-visible:rounded"

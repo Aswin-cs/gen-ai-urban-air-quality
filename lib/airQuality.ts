@@ -15,12 +15,11 @@ export function getAqiMeta(usAqi?: number): AqiMeta {
   return band ? band.meta : HAZARDOUS_AQI_META;
 }
 
-const VALID_RISK_LEVELS = new Set<HeroRiskMeta["level"]>(["low", "moderate", "high", "severe"]);
+const RISK_LEVEL_LIST = ["low", "moderate", "high", "severe"] as const;
 
 function resolveRiskLevel(riskLevel?: string, aqi?: number): HeroRiskMeta["level"] {
-  if (riskLevel && VALID_RISK_LEVELS.has(riskLevel as HeroRiskMeta["level"])) {
-    return riskLevel as HeroRiskMeta["level"];
-  }
+  const matched = RISK_LEVEL_LIST.find((level) => level === riskLevel);
+  if (matched) return matched;
   if (aqi == null || Number.isNaN(aqi)) return "moderate";
   if (aqi <= 50) return "low";
   if (aqi <= 100) return "moderate";

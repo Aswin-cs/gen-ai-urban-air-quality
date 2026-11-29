@@ -20,6 +20,7 @@ export const RATE_LIMITS = {
 export const PLAN_STALE_THRESHOLD_MS = 6 * 60 * 60 * 1000;
 export const PLAN_FORCE_COOLDOWN_MS = 15 * 60 * 1000;
 export const MAX_UPLOAD_BASE64_LENGTH = 7_200_000;
+export const MAX_PROGRESS_BODY_BYTES = 32 * 1024;
 export const CPCB_MAX_STATION_DISTANCE_KM = 35;
 
 export const STORAGE_KEYS = {

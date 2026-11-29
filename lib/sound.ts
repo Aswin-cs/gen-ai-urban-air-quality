@@ -1,3 +1,9 @@
+declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext;
+  }
+}
+
 let sharedAudioCtx: AudioContext | null = null;
 
 /**
@@ -8,9 +14,7 @@ let sharedAudioCtx: AudioContext | null = null;
 export function playAiResponseSound(): void {
   if (typeof window === "undefined") return;
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
 
     if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {

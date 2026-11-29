@@ -74,7 +74,12 @@ function useWizardSearchEffects(params: {
 
   useEffect(() => {
     function handleOutside(e: MouseEvent | TouchEvent) {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+      const target = e.target;
+      if (
+        searchContainerRef.current &&
+        target instanceof Node &&
+        !searchContainerRef.current.contains(target)
+      ) {
         setIsDropdownOpen(false);
       }
     }

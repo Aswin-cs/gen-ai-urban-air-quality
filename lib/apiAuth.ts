@@ -89,6 +89,10 @@ export function rateLimitResponse(retryAfterSeconds: number) {
   );
 }
 
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return Boolean(val && typeof val === "object" && !Array.isArray(val));
+}
+
 export async function parseBoundedJsonBody(
   req: Request,
   maxBytes: number,
@@ -103,13 +107,13 @@ export async function parseBoundedJsonBody(
   }
   try {
     const parsed: unknown = JSON.parse(rawBody);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    if (!isPlainRecord(parsed)) {
       return {
         ok: false,
         response: errorResponse("BAD_REQUEST", "Request body must be an object.", 400),
       };
     }
-    return { ok: true, body: parsed as Record<string, unknown> };
+    return { ok: true, body: parsed };
   } catch {
     return { ok: false, response: errorResponse("BAD_REQUEST", "Invalid JSON body.", 400) };
   }

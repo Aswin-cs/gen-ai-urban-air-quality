@@ -8,7 +8,7 @@ import {
   DEFAULT_SYSTEM_INSTRUCTION,
   buildVayuPulsePrompt,
 } from "@/lib/gemini";
-import { PLAN_FORCE_COOLDOWN_MS, PLAN_STALE_THRESHOLD_MS } from "@/lib/constants";
+import { DEFAULT_COORDS, PLAN_FORCE_COOLDOWN_MS, PLAN_STALE_THRESHOLD_MS } from "@/lib/constants";
 import { fetchLiveTelemetry, type TelemetryData } from "@/lib/liveTelemetry";
 import { logger } from "@/lib/logger";
 
@@ -109,8 +109,8 @@ function resolveRefreshContext(user: StalePlanUser, latestEval: StalePlanEvaluat
     (latestEval && latestEval.householdProfileSnapshot) ||
     DEFAULT_HOUSEHOLD_PROFILE;
   return {
-    lat: pickLocNum(userLoc.lat, evalLoc.lat, 28.6139),
-    lng: pickLocNum(userLoc.lng, evalLoc.lng, 77.209),
+    lat: pickLocNum(userLoc.lat, evalLoc.lat, DEFAULT_COORDS.lat),
+    lng: pickLocNum(userLoc.lng, evalLoc.lng, DEFAULT_COORDS.lng),
     locationName: userLoc.name || evalLoc.name || "Local Area",
     householdProfile: profile,
   };

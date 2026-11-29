@@ -1,6 +1,7 @@
+import { CPCB_MAX_STATION_DISTANCE_KM } from "./constants";
+
 const CPCB_RESOURCE_ID = "3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69";
 const CPCB_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
-const MAX_STATION_DISTANCE_KM = 35;
 
 interface CpcbRawRecord {
   country?: string;
@@ -118,7 +119,7 @@ function parseStationRow(
   if (!stationName || !validNums) return null;
 
   const dist = haversineKm(userLat, userLng, sLat, sLng);
-  if (dist > MAX_STATION_DISTANCE_KM) return null;
+  if (dist > CPCB_MAX_STATION_DISTANCE_KM) return null;
 
   return {
     stationName,

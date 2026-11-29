@@ -32,7 +32,7 @@ function unwrapAirPlan(raw: unknown): AirPlan | null {
   let candidate = raw;
   if (typeof candidate === "string") {
     try {
-      candidate = JSON.parse(candidate) as unknown;
+      candidate = JSON.parse(candidate);
     } catch {
       return null;
     }

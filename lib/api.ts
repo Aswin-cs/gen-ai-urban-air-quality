@@ -37,6 +37,7 @@ export async function fetchAirQualityTelemetry(lat: number, lng: number, signal?
     success: boolean;
     source?: string;
     current?: {
+      time?: string;
       usAqi?: number;
       pm25?: number;
       pm10?: number;

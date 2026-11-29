@@ -63,9 +63,11 @@ function useDropdownSearchEffects(
 ) {
   useEffect(() => {
     function handleClickOutside(event: MouseEvent | TouchEvent) {
+      const target = event.target;
       if (
         searchContainerRef.current &&
-        !searchContainerRef.current.contains(event.target as Node)
+        target instanceof Node &&
+        !searchContainerRef.current.contains(target)
       ) {
         dispatch({ type: "SET_DROPDOWN_OPEN", open: false });
       }

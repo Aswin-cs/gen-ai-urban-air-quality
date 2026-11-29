@@ -176,84 +176,123 @@ function removeCustomWindow(state: OnboardingFormState, index: number): Onboardi
   };
 }
 
-const SIMPLE_FIELD_REDUCERS: Partial<
-  Record<
-    OnboardingAction["type"],
-    (state: OnboardingFormState, action: OnboardingAction) => OnboardingFormState
-  >
-> = {
-  SET_CHECKING_STATUS: (s, a) => ({
-    ...s,
-    isCheckingUserStatus: (a as { checking: boolean }).checking,
-  }),
-  SET_STEP: (s, a) => ({ ...s, currentStep: (a as { step: 1 | 2 }).step }),
-  SET_COORDS: (s, a) => ({ ...s, coords: (a as { coords: { lat: number; lng: number } }).coords }),
-  SET_STATION: (s, a) => ({
-    ...s,
-    connectedStation: (a as { station: ConnectedStationState }).station,
-  }),
-  SET_DROPDOWN_OPEN: (s, a) => ({ ...s, isDropdownOpen: (a as { open: boolean }).open }),
-  SET_SELECTED_INDEX: (s, a) => ({ ...s, selectedIndex: (a as { index: number }).index }),
-  SET_DETECTING: (s, a) => ({ ...s, isDetecting: (a as { detecting: boolean }).detecting }),
-  SET_SEARCHING_GEOCODE: (s, a) => ({
-    ...s,
-    isSearchingGeocode: (a as { searching: boolean }).searching,
-  }),
-  SET_OSM_RESULTS: (s, a) => ({ ...s, osmResults: (a as { results: OsmSearchResult[] }).results }),
-  SET_GPS_ERROR: (s, a) => ({ ...s, gpsError: (a as { error: string | null }).error }),
-  SET_FETCHING_AQ: (s, a) => ({
-    ...s,
-    isFetchingAirQuality: (a as { fetching: boolean }).fetching,
-  }),
-  SET_COMMUTE: (s, a) => ({ ...s, commute: (a as { commute: CommuteKey }).commute }),
-  SET_INDOOR_SETUP: (s, a) => ({ ...s, indoorSetup: (a as { setup: IndoorSetupKey }).setup }),
-  SET_WINDOWS: (s, a) => ({ ...s, windows: (a as { windows: OnboardingWindows }).windows }),
-  SET_CUSTOM_WINDOW_INPUT: (s, a) => ({ ...s, customWindowInput: (a as { value: string }).value }),
-  SET_SUBMITTING: (s, a) => ({ ...s, isSubmitting: (a as { submitting: boolean }).submitting }),
-  SET_ONBOARDING_SAVED: (s, a) => ({ ...s, isOnboardingSaved: (a as { saved: boolean }).saved }),
-  HYDRATE_EXISTING_USER: (s, a) =>
-    hydrateExistingUser(s, a as Extract<OnboardingAction, { type: "HYDRATE_EXISTING_USER" }>),
-  SET_EDITING_PROFILE: (s, a) => {
-    const act = a as Extract<OnboardingAction, { type: "SET_EDITING_PROFILE" }>;
-    return { ...s, isEditingProfile: act.editing, currentStep: act.step ?? s.currentStep };
-  },
-  SET_LOCATION_QUERY: (s, a) => {
-    const act = a as Extract<OnboardingAction, { type: "SET_LOCATION_QUERY" }>;
-    return {
-      ...s,
-      locationQuery: act.query,
-      osmResults: act.clearResults ? [] : s.osmResults,
-      isSearchingGeocode: act.clearResults ? false : s.isSearchingGeocode,
-    };
-  },
-  SET_AIR_QUALITY: (s, a) => {
-    const act = a as Extract<OnboardingAction, { type: "SET_AIR_QUALITY" }>;
-    return {
-      ...s,
-      airQualityData: act.data,
-      aqSource: act.source,
-      connectedStation: act.station ?? s.connectedStation,
-    };
-  },
-  TOGGLE_VULNERABILITY: (s, a) => {
-    const { key } = a as Extract<OnboardingAction, { type: "TOGGLE_VULNERABILITY" }>;
-    const exists = s.vulnerabilities.includes(key);
-    return {
-      ...s,
-      vulnerabilities: exists
-        ? s.vulnerabilities.filter((v) => v !== key)
-        : [...s.vulnerabilities, key],
-    };
-  },
-  ADD_CUSTOM_WINDOW: (s) => addCustomWindow(s),
-  REMOVE_CUSTOM_WINDOW: (s, a) =>
-    removeCustomWindow(s, (a as Extract<OnboardingAction, { type: "REMOVE_CUSTOM_WINDOW" }>).index),
-};
+function reduceSessionAndFlow(
+  state: OnboardingFormState,
+  action: OnboardingAction
+): OnboardingFormState | null {
+  switch (action.type) {
+    case "SET_CHECKING_STATUS":
+      return { ...state, isCheckingUserStatus: action.checking };
+    case "HYDRATE_EXISTING_USER":
+      return hydrateExistingUser(state, action);
+    case "SET_EDITING_PROFILE":
+      return {
+        ...state,
+        isEditingProfile: action.editing,
+        currentStep: action.step ?? state.currentStep,
+      };
+    case "SET_STEP":
+      return { ...state, currentStep: action.step };
+    case "SET_SUBMITTING":
+      return { ...state, isSubmitting: action.submitting };
+    case "SET_ONBOARDING_SAVED":
+      return { ...state, isOnboardingSaved: action.saved };
+    default:
+      return null;
+  }
+}
+
+function reduceLocationSearch(
+  state: OnboardingFormState,
+  action: OnboardingAction
+): OnboardingFormState | null {
+  switch (action.type) {
+    case "SET_LOCATION_QUERY":
+      return {
+        ...state,
+        locationQuery: action.query,
+        osmResults: action.clearResults ? [] : state.osmResults,
+        isSearchingGeocode: action.clearResults ? false : state.isSearchingGeocode,
+      };
+    case "SET_COORDS":
+      return { ...state, coords: action.coords };
+    case "SET_STATION":
+      return { ...state, connectedStation: action.station };
+    case "SET_DROPDOWN_OPEN":
+      return { ...state, isDropdownOpen: action.open };
+    case "SET_SELECTED_INDEX":
+      return { ...state, selectedIndex: action.index };
+    case "SET_OSM_RESULTS":
+      return { ...state, osmResults: action.results };
+    default:
+      return null;
+  }
+}
+
+function reduceGeolocationAndAq(
+  state: OnboardingFormState,
+  action: OnboardingAction
+): OnboardingFormState | null {
+  switch (action.type) {
+    case "SET_DETECTING":
+      return { ...state, isDetecting: action.detecting };
+    case "SET_SEARCHING_GEOCODE":
+      return { ...state, isSearchingGeocode: action.searching };
+    case "SET_GPS_ERROR":
+      return { ...state, gpsError: action.error };
+    case "SET_FETCHING_AQ":
+      return { ...state, isFetchingAirQuality: action.fetching };
+    case "SET_AIR_QUALITY":
+      return {
+        ...state,
+        airQualityData: action.data,
+        aqSource: action.source,
+        connectedStation: action.station ?? state.connectedStation,
+      };
+    default:
+      return null;
+  }
+}
+
+function reduceLifestyleAction(
+  state: OnboardingFormState,
+  action: OnboardingAction
+): OnboardingFormState {
+  switch (action.type) {
+    case "TOGGLE_VULNERABILITY": {
+      const exists = state.vulnerabilities.includes(action.key);
+      return {
+        ...state,
+        vulnerabilities: exists
+          ? state.vulnerabilities.filter((v) => v !== action.key)
+          : [...state.vulnerabilities, action.key],
+      };
+    }
+    case "SET_COMMUTE":
+      return { ...state, commute: action.commute };
+    case "SET_INDOOR_SETUP":
+      return { ...state, indoorSetup: action.setup };
+    case "SET_WINDOWS":
+      return { ...state, windows: action.windows };
+    case "SET_CUSTOM_WINDOW_INPUT":
+      return { ...state, customWindowInput: action.value };
+    case "ADD_CUSTOM_WINDOW":
+      return addCustomWindow(state);
+    case "REMOVE_CUSTOM_WINDOW":
+      return removeCustomWindow(state, action.index);
+    default:
+      return state;
+  }
+}
 
 export function onboardingReducer(
   state: OnboardingFormState,
   action: OnboardingAction
 ): OnboardingFormState {
-  const handler = SIMPLE_FIELD_REDUCERS[action.type];
-  return handler ? handler(state, action) : state;
+  return (
+    reduceSessionAndFlow(state, action) ??
+    reduceLocationSearch(state, action) ??
+    reduceGeolocationAndAq(state, action) ??
+    reduceLifestyleAction(state, action)
+  );
 }

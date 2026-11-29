@@ -81,45 +81,35 @@ export const initialChatState: ChatState = {
   selectedChatTrip: null,
 };
 
-const SIMPLE_CHAT_HANDLERS: Partial<
-  Record<ChatAction["type"], (state: ChatState, action: ChatAction) => ChatState>
-> = {
-  SET_OPEN: (s, a) => ({ ...s, chatOpen: (a as { open: boolean }).open }),
-  TOGGLE_OPEN: (s) => ({ ...s, chatOpen: !s.chatOpen }),
-  TOGGLE_EXPANDED: (s) => ({ ...s, chatExpanded: !s.chatExpanded }),
-  SET_INPUT: (s, a) => ({ ...s, input: (a as { input: string }).input }),
-  SET_IMAGE: (s, a) => ({
-    ...s,
-    image: (a as { image: ChatImageAttachment | null }).image,
-    imageError: null,
-  }),
-  SET_IMAGE_ERROR: (s, a) => ({ ...s, imageError: (a as { error: string | null }).error }),
-  APPEND_MESSAGE: (s, a) => ({
-    ...s,
-    messages: [...s.messages, (a as { message: ChatMessageItem }).message],
-  }),
-  INIT_GREETING: (s, a) =>
-    s.messages.length > 0 ? s : { ...s, messages: [(a as { message: ChatMessageItem }).message] },
-  SET_SHOW_WIZARD: (s, a) => ({ ...s, showPlanningWizard: (a as { show: boolean }).show }),
-  SET_ADDING_TRIP: (s, a) => ({ ...s, isAddingNewTrip: (a as { adding: boolean }).adding }),
-  SET_SAVED_TRIPS_PICKER_OPEN: (s, a) => ({
-    ...s,
-    showSavedTripsPicker: (a as { open: boolean }).open,
-  }),
-  START_LOADING_TRIP_PICKER: (s) => ({ ...s, isLoadingTripPicker: true }),
-  FINISH_LOADING_TRIP_PICKER: (s) => ({ ...s, isLoadingTripPicker: false }),
-  SELECT_CHAT_TRIP: (s, a) => ({
-    ...s,
-    selectedChatTrip: (a as { trip: SelectedChatTrip | null }).trip,
-    showSavedTripsPicker: false,
-  }),
-};
-
-export function chatReducer(state: ChatState, action: ChatAction): ChatState {
-  const simple = SIMPLE_CHAT_HANDLERS[action.type];
-  if (simple) return simple(state, action);
-
+function reduceUiAction(state: ChatState, action: ChatAction): ChatState | null {
   switch (action.type) {
+    case "SET_OPEN":
+      return { ...state, chatOpen: action.open };
+    case "TOGGLE_OPEN":
+      return { ...state, chatOpen: !state.chatOpen };
+    case "TOGGLE_EXPANDED":
+      return { ...state, chatExpanded: !state.chatExpanded };
+    case "SET_INPUT":
+      return { ...state, input: action.input };
+    case "SET_IMAGE":
+      return { ...state, image: action.image, imageError: null };
+    case "SET_IMAGE_ERROR":
+      return { ...state, imageError: action.error };
+    case "SET_SHOW_WIZARD":
+      return { ...state, showPlanningWizard: action.show };
+    case "SET_ADDING_TRIP":
+      return { ...state, isAddingNewTrip: action.adding };
+    default:
+      return null;
+  }
+}
+
+function reduceMessageAction(state: ChatState, action: ChatAction): ChatState | null {
+  switch (action.type) {
+    case "APPEND_MESSAGE":
+      return { ...state, messages: [...state.messages, action.message] };
+    case "INIT_GREETING":
+      return state.messages.length > 0 ? state : { ...state, messages: [action.message] };
     case "START_REPLY":
       return {
         ...state,
@@ -134,6 +124,13 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         isReplying: false,
         messages: action.reply ? [...state.messages, action.reply] : state.messages,
       };
+    default:
+      return null;
+  }
+}
+
+function reduceTripPickerAction(state: ChatState, action: ChatAction): ChatState {
+  switch (action.type) {
     case "SET_PLANNING_MODE":
       return {
         ...state,
@@ -141,6 +138,12 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         showPlanningWizard: action.showWizard ?? state.showPlanningWizard,
         isAddingNewTrip: action.addingTrip ?? state.isAddingNewTrip,
       };
+    case "SET_SAVED_TRIPS_PICKER_OPEN":
+      return { ...state, showSavedTripsPicker: action.open };
+    case "START_LOADING_TRIP_PICKER":
+      return { ...state, isLoadingTripPicker: true };
+    case "FINISH_LOADING_TRIP_PICKER":
+      return { ...state, isLoadingTripPicker: false };
     case "SET_TRIP_PICKER_DATA":
       return {
         ...state,
@@ -149,7 +152,17 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         tripPickerTotalPages: action.totalPages,
         tripPickerTotal: action.total,
       };
+    case "SELECT_CHAT_TRIP":
+      return { ...state, selectedChatTrip: action.trip, showSavedTripsPicker: false };
     default:
       return state;
   }
+}
+
+export function chatReducer(state: ChatState, action: ChatAction): ChatState {
+  return (
+    reduceUiAction(state, action) ??
+    reduceMessageAction(state, action) ??
+    reduceTripPickerAction(state, action)
+  );
 }

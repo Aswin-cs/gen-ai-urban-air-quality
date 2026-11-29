@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChatMessageItem } from "@/types/airPlan";
+import UploadedImage from "./UploadedImage";
 
 interface ChatMessageBubbleProps {
   msg: ChatMessageItem;
@@ -36,8 +37,7 @@ export default function ChatMessageBubble({
           }`}
         >
           {msg.imageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- user-uploaded data URL, cannot be optimized
-            <img
+            <UploadedImage
               src={msg.imageUrl}
               alt={
                 msg.text

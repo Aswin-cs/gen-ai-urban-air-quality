@@ -80,6 +80,10 @@ export function getPeriodName(hour: number): "morning" | "afternoon" | "evening"
   return "night";
 }
 
+export function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
 export function validateTripPlanRequest(
   destinations: unknown,
   startDate: unknown,
@@ -105,13 +109,12 @@ export function validateTripPlanRequest(
   const sanitizedDestinations = destinations
     .slice(0, 3)
     .filter((d: unknown): d is TripDestinationInput => {
-      if (!d || typeof d !== "object") return false;
-      const obj = d as Record<string, unknown>;
-      const lat = Number(obj.lat);
-      const lng = Number(obj.lng);
+      if (!isPlainRecord(d)) return false;
+      const lat = Number(d.lat);
+      const lng = Number(d.lng);
       return (
-        typeof obj.name === "string" &&
-        obj.name.trim().length > 0 &&
+        typeof d.name === "string" &&
+        d.name.trim().length > 0 &&
         Number.isFinite(lat) &&
         Number.isFinite(lng) &&
         lat >= -90 &&
@@ -226,10 +229,10 @@ export function validateChatHistoryInput(
     };
   }
   for (const entry of history) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+    if (!isPlainRecord(entry)) {
       return { ok: false, error: "Each history entry must be an object." };
     }
-    const rawText = (entry as { text?: unknown }).text;
+    const rawText = entry.text;
     if (typeof rawText !== "string" || rawText.length > MAX_CHAT_HISTORY_ENTRY_LENGTH) {
       return {
         ok: false,
@@ -244,9 +247,7 @@ export function sanitizeChatHistory(history: unknown): string {
   if (!Array.isArray(history) || history.length === 0) return "";
   const lines = history
     .slice(-4)
-    .filter((h: unknown): h is ChatHistoryEntry =>
-      Boolean(h && typeof (h as ChatHistoryEntry).text === "string")
-    )
+    .filter((h: unknown): h is ChatHistoryEntry => isPlainRecord(h) && typeof h.text === "string")
     .map((h) => {
       const cleaned = sanitizeTextField(h.text, 1000, "");
       if (!cleaned) return "";
@@ -275,23 +276,19 @@ export interface SanitizedHouseholdProfile {
 }
 
 export function sanitizeHouseholdProfile(input: unknown): SanitizedHouseholdProfile | undefined {
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
+  if (!isPlainRecord(input)) {
     return undefined;
   }
-  const obj = input as Record<string, unknown>;
-  const vulnerabilities = Array.isArray(obj.vulnerabilities)
-    ? obj.vulnerabilities
+  const vulnerabilities = Array.isArray(input.vulnerabilities)
+    ? input.vulnerabilities
         .filter((v): v is string => typeof v === "string")
         .map((v) => sanitizeTextField(v, 48, ""))
         .filter(Boolean)
         .slice(0, 10)
     : [];
-  const commute = sanitizeTextField(obj.commute, 48, "two_wheeler");
-  const indoorSetup = sanitizeTextField(obj.indoorSetup, 48, "purifier");
-  const rawWindows =
-    obj.windows && typeof obj.windows === "object" && !Array.isArray(obj.windows)
-      ? (obj.windows as Record<string, unknown>)
-      : {};
+  const commute = sanitizeTextField(input.commute, 48, "two_wheeler");
+  const indoorSetup = sanitizeTextField(input.indoorSetup, 48, "purifier");
+  const rawWindows = isPlainRecord(input.windows) ? input.windows : {};
 
   return {
     vulnerabilities,

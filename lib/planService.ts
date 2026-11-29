@@ -3,6 +3,7 @@ import User from "@/models/User";
 import AiEvaluation from "@/models/AiEvaluation";
 import { fetchLiveTelemetry } from "@/lib/autoUpdatePlan";
 import { errorResponse } from "@/lib/apiAuth";
+import { MAX_UPLOAD_BASE64_LENGTH } from "@/lib/constants";
 import { isAllowedImageMime, validateProgressBooleanMap } from "@/lib/validation";
 import { logger } from "@/lib/logger";
 
@@ -17,7 +18,7 @@ export interface PlanPollutantsInput {
 
 export function validatePlanImageInput(image: { data?: string; mimeType?: string } | undefined) {
   if (!image || typeof image.data !== "string" || image.data.length === 0) return null;
-  if (image.data.length > 7_200_000) {
+  if (image.data.length > MAX_UPLOAD_BASE64_LENGTH) {
     return errorResponse(
       "BAD_REQUEST",
       "Uploaded image exceeds the 5 MB maximum file size limit.",
@@ -73,21 +74,15 @@ export async function resolvePlanTelemetryInputs(params: {
   };
 }
 
-const ALLOWED_EVAL_TYPES = new Set([
+const ALLOWED_EVAL_TYPES = [
   "onboarding_air_plan",
   "recalibration",
   "room_audit",
   "custom_prompt",
-] as const);
+] as const;
 
-type AllowedEvaluationType =
-  "onboarding_air_plan" | "recalibration" | "room_audit" | "custom_prompt";
-
-function resolveEvaluationType(raw?: string): AllowedEvaluationType {
-  if (raw && ALLOWED_EVAL_TYPES.has(raw as AllowedEvaluationType)) {
-    return raw as AllowedEvaluationType;
-  }
-  return "recalibration";
+function resolveEvaluationType(raw?: string) {
+  return ALLOWED_EVAL_TYPES.find((t) => t === raw) ?? "recalibration";
 }
 
 export async function persistGeneratedAiPlan(params: {

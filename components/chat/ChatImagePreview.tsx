@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChatImageAttachment } from "@/hooks/chatReducer";
+import UploadedImage from "./UploadedImage";
 
 interface ChatImagePreviewProps {
   chatImage: ChatImageAttachment | null;
@@ -39,8 +40,7 @@ export default function ChatImagePreview({
       {chatImage && (
         <div className="flex items-center justify-between gap-2.5 p-2 rounded-2xl bg-surface-container border border-primary/25">
           <div className="flex items-center gap-2.5 min-w-0">
-            {/* eslint-disable-next-line @next/next/no-img-element -- user-uploaded data URL, cannot be optimized */}
-            <img
+            <UploadedImage
               src={chatImage.data}
               alt=""
               width={40}

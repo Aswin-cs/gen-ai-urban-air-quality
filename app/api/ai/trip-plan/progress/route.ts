@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { errorResponse, parseBoundedJsonBody } from "@/lib/apiAuth";
 import { withAuthApiHandler } from "@/lib/apiHandler";
-import { RATE_LIMITS } from "@/lib/constants";
+import { MAX_PROGRESS_BODY_BYTES, RATE_LIMITS } from "@/lib/constants";
 import { updateTripPlanProgress } from "@/lib/tripPlanRepository";
 
 /**
@@ -24,7 +24,7 @@ export const POST = withAuthApiHandler(
   async (req, auth) => {
     const parsed = await parseBoundedJsonBody(
       req,
-      32 * 1024,
+      MAX_PROGRESS_BODY_BYTES,
       "Trip progress payload exceeds 32 KB limit."
     );
     if (!parsed.ok) return parsed.response;

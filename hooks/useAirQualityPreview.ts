@@ -49,9 +49,10 @@ function extractTelemetrySnapshot(
     co: c.co ?? 0,
     so2: c.so2 ?? 0,
   };
+  const source: "CPCB" | "Open-Meteo" = rawData.source === "CPCB" ? "CPCB" : "Open-Meteo";
   return {
     aq,
-    source: (rawData.source === "CPCB" ? "CPCB" : "Open-Meteo") as "CPCB" | "Open-Meteo",
+    source,
     stationOverride: mapCpcbStationOverride(rawData.station),
   };
 }

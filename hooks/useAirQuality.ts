@@ -12,7 +12,7 @@ function findTimelineStartIndex(
   current: NonNullable<AirQualityApiResponse["current"]>,
   times: string[]
 ): number {
-  const rawTime = (current as { time?: string }).time;
+  const rawTime = current.time;
   const currentIsoPrefix =
     typeof current.pm25 === "number" && typeof rawTime === "string" ? rawTime.slice(0, 13) : "";
   const idx = currentIsoPrefix ? times.findIndex((t) => t.startsWith(currentIsoPrefix)) : -1;
