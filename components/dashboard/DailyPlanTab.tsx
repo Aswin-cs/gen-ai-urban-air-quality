@@ -63,17 +63,14 @@ export default function DailyPlanTab({
         vulnerabilities={vulnerabilities}
       />
 
-      {aiPlan?.safety_note && (
-        <div className="p-4 rounded-2xl bg-error-container/40 border border-error/20 flex items-start gap-3 text-xs text-on-surface">
-          <span
-            aria-hidden="true"
-            className="material-symbols-outlined text-error text-xl shrink-0"
-          >
-            medical_services
-          </span>
-          <p className="leading-relaxed">{aiPlan.safety_note}</p>
-        </div>
-      )}
+      <div className="p-4 rounded-2xl bg-error-container/40 border border-error/20 flex items-start gap-3 text-xs text-on-surface">
+        <span aria-hidden="true" className="material-symbols-outlined text-error text-xl shrink-0">
+          medical_services
+        </span>
+        <p className="leading-relaxed">
+          {aiPlan?.safety_note || "Guidance is for awareness only and is not medical advice."}
+        </p>
+      </div>
     </section>
   );
 }

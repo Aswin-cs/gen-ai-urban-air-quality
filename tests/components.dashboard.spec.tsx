@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import ThemeToggle from "@/components/ThemeToggle";
+import DashboardFooter from "@/components/dashboard/DashboardFooter";
 import LangSync from "@/components/LangSync";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
@@ -1709,5 +1710,33 @@ describe("Dashboard Components & Accessibility", () => {
       URL.revokeObjectURL = origRevokeObjectUrl;
       localStorage.clear();
     }
+  });
+
+  it("renders medical-advice disclaimer in DashboardFooter and DailyPlanTab fallback when safety_note is absent", async () => {
+    const { container: footerContainer } = render(<DashboardFooter />);
+    expect(
+      screen.getByText(/Guidance is for awareness only and is not medical advice\./i)
+    ).toBeInTheDocument();
+    expect((await axe(footerContainer)).violations).toEqual([]);
+
+    const { safety_note: _omitted, ...planWithoutNote } = SAMPLE_PLAN;
+    void _omitted;
+    const { container: planContainer } = render(
+      <DailyPlanTab
+        aiPlan={planWithoutNote}
+        locationName="Delhi"
+        hourlyTimeline={SAMPLE_TIMELINE}
+        timelineMetric="aqi"
+        onChangeMetric={vi.fn()}
+        hoveredHourIdx={null}
+        onHoverHour={vi.fn()}
+        isLoadingTimeline={false}
+        onNavigateTab={vi.fn()}
+      />
+    );
+    expect(
+      screen.getAllByText(/Guidance is for awareness only and is not medical advice\./i).length
+    ).toBeGreaterThanOrEqual(1);
+    expect((await axe(planContainer)).violations).toEqual([]);
   });
 });

@@ -91,6 +91,9 @@ export default function ChatInput({
         chatFileInputRef={chatFileInputRef}
         chatTextareaRef={chatTextareaRef}
       />
+      <p className="text-[11px] text-on-surface-variant text-center px-2">
+        AI guidance is for awareness, not medical advice.
+      </p>
     </form>
   );
 }

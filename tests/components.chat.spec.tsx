@@ -415,6 +415,12 @@ describe("Chat Components & Accessibility", () => {
       />
     );
     expect(screen.getByText(/Loading saved trip plans/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/AI guidance is for awareness, not medical advice\./i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/AI guidance is for awareness, not medical advice\./i)
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Prev$/i })).toBeDisabled();
     expect((await axe(container)).violations).toEqual([]);
 
