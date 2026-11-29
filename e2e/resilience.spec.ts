@@ -89,22 +89,95 @@ test("authenticated dashboard handles offline/503 air-quality error and skip lin
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("reduced motion never hides content", async ({ page }) => {
-    const assertAnimatedVisible = async () => {
-      await expect
-        .poll(
-          async () =>
-            page.evaluate(() =>
-              Array.from(document.querySelectorAll('[class*="animate-"]'))
-                .filter((el) => {
-                  const s = getComputedStyle(el);
-                  return s.opacity === "0" || s.visibility === "hidden";
-                })
-                .map((el) => el.outerHTML.slice(0, 120))
-            ),
-          { timeout: 3000, message: "animated content stays hidden under reduced motion" }
-        )
-        .toEqual([]);
+  test("reduced motion never hides content", async ({ page }, testInfo) => {
+    const collectDiagnosticReport = async (phase: string) =>
+      page.evaluate((phaseName) => {
+        const describeEl = (el: Element) => ({
+          tag: el.tagName.toLowerCase(),
+          id: el.id || null,
+          className: typeof el.className === "string" ? el.className : "",
+        });
+        const findHiddenAncestor = (el: Element) => {
+          let cur = el.parentElement;
+          while (cur) {
+            const cs = getComputedStyle(cur);
+            const props: string[] = [];
+            if (cs.visibility === "hidden") props.push("visibility:hidden");
+            if (cs.opacity === "0") props.push("opacity:0");
+            if (cs.display === "none") props.push("display:none");
+            if (cur.hasAttribute("hidden")) props.push("[hidden]");
+            if (cur.hasAttribute("inert")) props.push("[inert]");
+            if (cur.getAttribute("aria-hidden") === "true") props.push('aria-hidden="true"');
+            if (props.length > 0) return { ...describeEl(cur), properties: props };
+            cur = cur.parentElement;
+          }
+          return null;
+        };
+
+        return {
+          phase: phaseName,
+          flagged: Array.from(document.querySelectorAll('[class*="animate-"]'))
+            .filter((el) => {
+              const s = getComputedStyle(el);
+              return s.opacity === "0" || s.visibility === "hidden";
+            })
+            .map((el) => {
+              const s = getComputedStyle(el);
+              const rect = el.getBoundingClientRect();
+              return {
+                outerHTML: el.outerHTML.slice(0, 160),
+                opacity: s.opacity,
+                visibility: s.visibility,
+                display: s.display,
+                animationName: s.animationName,
+                animationPlayState: s.animationPlayState,
+                animationFillMode: s.animationFillMode,
+                animationDuration: s.animationDuration,
+                animationDelay: s.animationDelay,
+                animationIterationCount: s.animationIterationCount,
+                animations: el.getAnimations().map((a) => ({
+                  playState: a.playState,
+                  currentTime: a.currentTime,
+                  progress: a.effect?.getComputedTiming().progress ?? null,
+                })),
+                nearestHiddenAncestor: findHiddenAncestor(el),
+                insideMain: Boolean(el.closest("main")),
+                boundingBox: {
+                  x: rect.x,
+                  y: rect.y,
+                  width: rect.width,
+                  height: rect.height,
+                },
+              };
+            }),
+        };
+      }, phase);
+
+    const assertAnimatedVisible = async (phase: string) => {
+      try {
+        await expect
+          .poll(
+            async () =>
+              page.evaluate(() =>
+                Array.from(document.querySelectorAll('[class*="animate-"]'))
+                  .filter((el) => {
+                    const s = getComputedStyle(el);
+                    return s.opacity === "0" || s.visibility === "hidden";
+                  })
+                  .map((el) => el.outerHTML.slice(0, 120))
+              ),
+            { timeout: 3000, message: "animated content stays hidden under reduced motion" }
+          )
+          .toEqual([]);
+      } catch (err) {
+        const report = await collectDiagnosticReport(phase);
+        console.log(JSON.stringify(report, null, 2));
+        await testInfo.attach(`reduced-motion-diagnostics-${phase}`, {
+          body: JSON.stringify(report, null, 2),
+          contentType: "application/json",
+        });
+        throw err;
+      }
 
       const zeroBox = await page.evaluate(() =>
         Array.from(document.querySelectorAll('[class*="animate-"]'))
@@ -129,7 +202,7 @@ test.describe("reduced motion", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("main")).toContainText(/AQI/i);
     await settle(page);
-    await assertAnimatedVisible();
+    await assertAnimatedVisible("guest");
 
     // Authenticated dashboard
     await installApiMocks(page, { authenticated: true });
@@ -137,6 +210,6 @@ test.describe("reduced motion", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("main")).toContainText(/AQI/i);
     await settle(page);
-    await assertAnimatedVisible();
+    await assertAnimatedVisible("authenticated");
   });
 });
