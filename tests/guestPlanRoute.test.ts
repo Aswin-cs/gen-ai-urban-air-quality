@@ -1,0 +1,91 @@
+import "./testAlias";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { clearRateLimitStoreForTests } from "../lib/rateLimit";
+import { MAX_GUEST_PLAN_BODY_BYTES, RATE_LIMITS } from "../lib/constants";
+import { POST as postGuestPlan } from "../app/api/ai/plan/guest/route";
+
+test("POST /api/ai/plan/guest rejects oversized Content-Length and oversized raw body with 413", async () => {
+  clearRateLimitStoreForTests();
+
+  const headerTooBig = new Request("https://vayupulse.local/api/ai/plan/guest", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Length": String(MAX_GUEST_PLAN_BODY_BYTES + 1),
+      "x-forwarded-for": "198.51.100.51",
+    },
+    body: JSON.stringify({ location: "Delhi" }),
+  });
+  const res1 = await postGuestPlan(headerTooBig);
+  assert.equal(res1.status, 413);
+  const json1 = await res1.json();
+  assert.equal(json1.success, false);
+  assert.equal(json1.error.code, "PAYLOAD_TOO_LARGE");
+
+  const hugeString = "x".repeat(MAX_GUEST_PLAN_BODY_BYTES + 100);
+  const bodyTooBig = new Request("https://vayupulse.local/api/ai/plan/guest", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-forwarded-for": "198.51.100.52",
+    },
+    body: JSON.stringify({ location: hugeString }),
+  });
+  const res2 = await postGuestPlan(bodyTooBig);
+  assert.equal(res2.status, 413);
+  const json2 = await res2.json();
+  assert.equal(json2.success, false);
+  assert.equal(json2.error.code, "PAYLOAD_TOO_LARGE");
+});
+
+test("POST /api/ai/plan/guest validates JSON and required location with 400", async () => {
+  clearRateLimitStoreForTests();
+
+  const badJsonReq = new Request("https://vayupulse.local/api/ai/plan/guest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.53" },
+    body: "{not-json",
+  });
+  const res1 = await postGuestPlan(badJsonReq);
+  assert.equal(res1.status, 400);
+  const j1 = await res1.json();
+  assert.equal(j1.error.code, "BAD_REQUEST");
+
+  const missingLocReq = new Request("https://vayupulse.local/api/ai/plan/guest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.54" },
+    body: JSON.stringify({ coords: { lat: 28.61, lng: 77.21 } }),
+  });
+  const res2 = await postGuestPlan(missingLocReq);
+  assert.equal(res2.status, 400);
+  const j2 = await res2.json();
+  assert.equal(j2.error.code, "BAD_REQUEST");
+});
+
+test("POST /api/ai/plan/guest enforces 5 req/hour per-IP rate limit", async () => {
+  clearRateLimitStoreForTests();
+  const ip = "198.51.100.55";
+
+  for (let i = 0; i < RATE_LIMITS.guestPlan.limit; i++) {
+    const req = new Request("https://vayupulse.local/api/ai/plan/guest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
+      body: JSON.stringify({}), // hits 400 after rate-limit check
+    });
+    const res = await postGuestPlan(req);
+    assert.notEqual(res.status, 429);
+  }
+
+  const limitedReq = new Request("https://vayupulse.local/api/ai/plan/guest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
+    body: JSON.stringify({ location: "Delhi" }),
+  });
+  const limitedRes = await postGuestPlan(limitedReq);
+  assert.equal(limitedRes.status, 429);
+  assert.ok(limitedRes.headers.get("Retry-After"));
+  const limitedJson = await limitedRes.json();
+  assert.equal(limitedJson.success, false);
+  assert.equal(limitedJson.error.code, "RATE_LIMITED");
+});

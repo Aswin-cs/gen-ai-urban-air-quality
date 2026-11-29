@@ -8,6 +8,7 @@ import ChatWidget from "@/components/chat/ChatWidget";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardMainContent from "@/components/dashboard/DashboardMainContent";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
+import GuestModeBanner from "@/components/dashboard/GuestModeBanner";
 import OnboardingLockScreen from "@/components/dashboard/OnboardingLockScreen";
 import RecalibratingOverlay from "@/components/dashboard/RecalibratingOverlay";
 import GoogleAuthGate from "@/components/GoogleAuthGate";
@@ -82,6 +83,7 @@ function DashboardFooter() {
 }
 
 function DashboardShellBody({
+  isGuest,
   tripSectionRef,
   ui,
   plan,
@@ -90,6 +92,7 @@ function DashboardShellBody({
   onSubmitTrip,
   handleRecalibrate,
 }: {
+  isGuest: boolean;
   tripSectionRef: React.RefObject<HTMLElement | null>;
   ui: ReturnType<typeof useDashboardUi>;
   plan: ReturnType<typeof usePlan>;
@@ -119,6 +122,7 @@ function DashboardShellBody({
         className="w-full pt-[72px] min-h-screen bg-surface-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <div className="max-w-[1280px] w-full mx-auto px-6 py-6 flex flex-col gap-6">
+          {isGuest && <GuestModeBanner />}
           <DashboardMainContent
             tripSectionRef={tripSectionRef}
             ui={ui}
@@ -144,7 +148,7 @@ function DashboardShell({
   chat,
   onSubmitTrip,
 }: {
-  session: Session;
+  session: Session | null;
   tripSectionRef: React.RefObject<HTMLElement | null>;
   ui: ReturnType<typeof useDashboardUi>;
   plan: ReturnType<typeof usePlan>;
@@ -181,6 +185,7 @@ function DashboardShell({
         session={session}
       />
       <DashboardShellBody
+        isGuest={!session?.user}
         tripSectionRef={tripSectionRef}
         ui={ui}
         plan={plan}
@@ -238,12 +243,22 @@ export default function DashboardPage() {
       </div>
     );
   }
-  if (authStatus === "unauthenticated" || !session?.user) return <GoogleAuthGate />;
-  if (plan.needsOnboarding) return <OnboardingLockScreen />;
+  if (authStatus === "unauthenticated" || !session?.user) {
+    if (plan.isLoading) {
+      return (
+        <div className="min-h-screen w-full bg-surface-bright flex items-center justify-center p-6">
+          <MaterialLoader title="VayuPulse" subtitle="Loading your air plan..." compact />
+        </div>
+      );
+    }
+    if (!plan.aiPlan) return <GoogleAuthGate />;
+  } else if (plan.needsOnboarding) {
+    return <OnboardingLockScreen />;
+  }
 
   return (
     <DashboardShell
-      session={session}
+      session={session ?? null}
       tripSectionRef={tripSectionRef}
       ui={ui}
       plan={plan}

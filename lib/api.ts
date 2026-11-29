@@ -96,25 +96,28 @@ export async function savePlanProgressApi(payload: {
   });
 }
 
-export async function recalibrateAirPlanApi(payload: {
-  location: string;
-  coords?: { lat: number; lng: number };
-  aqi?: number;
-  scale?: "NAQI" | "US_AQI";
-  pollutants?: Pollutants;
-  hourlyForecast: Array<{ time: string; us_aqi: number; pm25: number }>;
-  householdProfile?: UserProfileState["householdProfile"];
-  evaluationType: string;
-  refreshTelemetry: boolean;
-  language: SupportedLanguage;
-}) {
+export async function recalibrateAirPlanApi(
+  payload: {
+    location: string;
+    coords?: { lat: number; lng: number };
+    aqi?: number;
+    scale?: "NAQI" | "US_AQI";
+    pollutants?: Pollutants;
+    hourlyForecast: Array<{ time: string; us_aqi: number; pm25: number }>;
+    householdProfile?: UserProfileState["householdProfile"];
+    evaluationType: string;
+    refreshTelemetry: boolean;
+    language: SupportedLanguage;
+  },
+  isGuest = false
+) {
   return requestJson<{
     success: boolean;
     data?: AirPlan;
     telemetry?: { aqi?: number; scale?: "NAQI" | "US_AQI"; pollutants?: Pollutants };
     evaluationId?: string;
     modelUsed?: string;
-  }>("/api/ai/plan", {
+  }>(isGuest ? "/api/ai/plan/guest" : "/api/ai/plan", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -190,13 +193,13 @@ export async function sendChatMessageApi(payload: {
   });
 }
 
-export async function generateOnboardingPlanApi(payload: Record<string, unknown>) {
+export async function generateOnboardingPlanApi(payload: Record<string, unknown>, isGuest = false) {
   return requestJson<{
     success: boolean;
     data?: AirPlan;
     modelUsed?: string;
     rawText?: string;
-  }>("/api/ai/plan", {
+  }>(isGuest ? "/api/ai/plan/guest" : "/api/ai/plan", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

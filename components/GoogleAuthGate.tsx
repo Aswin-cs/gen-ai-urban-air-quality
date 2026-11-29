@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import GoogleIcon from "@/components/GoogleIcon";
 
@@ -83,9 +84,16 @@ export default function GoogleAuthGate() {
           <span>Continue with Google</span>
         </button>
 
+        <Link
+          href="/onboarding?guest=1"
+          className="w-full min-h-11 rounded-full bg-primary text-on-primary hover:opacity-95 font-semibold text-sm flex items-center justify-center gap-2 shadow-2xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <span>Try it without signing in</span>
+        </Link>
+
         <p className="text-xs text-on-surface-variant">
-          Sign in with your Google account to save your household profile and receive live AI
-          updates.
+          Explore with a local guest profile, or sign in with Google to save progress, trip plans,
+          auto-updates, and chat history.
         </p>
       </div>
     </div>

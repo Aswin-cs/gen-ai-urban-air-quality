@@ -5,7 +5,7 @@ import { savePlanProgressApi } from "@/lib/api";
 import { STORAGE_KEYS } from "@/lib/constants";
 import { logger } from "@/lib/logger";
 
-export function usePlanProgress() {
+export function usePlanProgress(isGuest = false) {
   const [roadmapCompleted, setRoadmapCompleted] = useState<Record<string, boolean>>({});
   const [completedChecklist, setCompletedChecklist] = useState<Record<string, boolean>>({});
   const [isSavingProgress, setIsSavingProgress] = useState(false);
@@ -17,15 +17,21 @@ export function usePlanProgress() {
     setProgressSaved(false);
     try {
       if (typeof window !== "undefined") {
-        localStorage.setItem(
-          STORAGE_KEYS.progress,
-          JSON.stringify({ roadmap: roadmapCompleted, indoorChecklist: completedChecklist })
-        );
+        try {
+          localStorage.setItem(
+            STORAGE_KEYS.progress,
+            JSON.stringify({ roadmap: roadmapCompleted, indoorChecklist: completedChecklist })
+          );
+        } catch {
+          // Ignore storage errors in private/restricted browser modes
+        }
       }
-      await savePlanProgressApi({
-        roadmap: roadmapCompleted,
-        indoorChecklist: completedChecklist,
-      });
+      if (!isGuest) {
+        await savePlanProgressApi({
+          roadmap: roadmapCompleted,
+          indoorChecklist: completedChecklist,
+        });
+      }
       setHasUnsavedProgress(false);
       setProgressSaved(true);
       setTimeout(() => setProgressSaved(false), 3000);
@@ -34,7 +40,7 @@ export function usePlanProgress() {
     } finally {
       setIsSavingProgress(false);
     }
-  }, [roadmapCompleted, completedChecklist]);
+  }, [isGuest, roadmapCompleted, completedChecklist]);
 
   return {
     roadmapCompleted,

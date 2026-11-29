@@ -39,6 +39,16 @@ async function fetchFreshTelemetry(
   return { aqi, aqiScale, pollutants };
 }
 
+function persistPlanLocally(data: AirPlan, profile: UserProfileState) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(STORAGE_KEYS.activePlan, JSON.stringify(data));
+    localStorage.setItem(STORAGE_KEYS.userProfile, JSON.stringify(profile));
+  } catch {
+    // Ignore storage errors in restricted browser modes
+  }
+}
+
 async function executeRecalibration(params: {
   activeLang: SupportedLanguage;
   userProfile: UserProfileState;
@@ -46,9 +56,17 @@ async function executeRecalibration(params: {
   refreshTimeline: (lat: number, lng: number) => Promise<void>;
   setUserProfile: Dispatch<SetStateAction<UserProfileState>>;
   setAiPlan: Dispatch<SetStateAction<AirPlan | null>>;
+  isGuest?: boolean;
 }) {
-  const { activeLang, userProfile, hourlyTimeline, refreshTimeline, setUserProfile, setAiPlan } =
-    params;
+  const {
+    activeLang,
+    userProfile,
+    hourlyTimeline,
+    refreshTimeline,
+    setUserProfile,
+    setAiPlan,
+    isGuest,
+  } = params;
   const lat = userProfile.coords?.lat ?? DEFAULT_COORDS.lat;
   const lng = userProfile.coords?.lng ?? DEFAULT_COORDS.lng;
   const { aqi, aqiScale, pollutants } = await fetchFreshTelemetry(lat, lng, {
@@ -60,21 +78,24 @@ async function executeRecalibration(params: {
   setUserProfile(updatedProfile);
   void refreshTimeline(lat, lng);
 
-  const result = await recalibrateAirPlanApi({
-    location: updatedProfile.location,
-    coords: updatedProfile.coords || { lat, lng },
-    aqi,
-    pollutants,
-    hourlyForecast: hourlyTimeline.map((pt) => ({
-      time: pt.time,
-      us_aqi: pt.aqi,
-      pm25: pt.pm25,
-    })),
-    householdProfile: updatedProfile.householdProfile,
-    language: activeLang,
-    evaluationType: "recalibration",
-    refreshTelemetry: aqi == null,
-  });
+  const result = await recalibrateAirPlanApi(
+    {
+      location: updatedProfile.location,
+      coords: updatedProfile.coords || { lat, lng },
+      aqi,
+      pollutants,
+      hourlyForecast: hourlyTimeline.map((pt) => ({
+        time: pt.time,
+        us_aqi: pt.aqi,
+        pm25: pt.pm25,
+      })),
+      householdProfile: updatedProfile.householdProfile,
+      language: activeLang,
+      evaluationType: "recalibration",
+      refreshTelemetry: aqi == null,
+    },
+    Boolean(isGuest)
+  );
   if (!result.success || !result.data) return;
   playAiResponseSound();
   setAiPlan(result.data);
@@ -83,10 +104,7 @@ async function executeRecalibration(params: {
     updatedProfile.pollutants = result.telemetry.pollutants || updatedProfile.pollutants;
     setUserProfile({ ...updatedProfile });
   }
-  if (typeof window !== "undefined") {
-    localStorage.setItem(STORAGE_KEYS.activePlan, JSON.stringify(result.data));
-    localStorage.setItem(STORAGE_KEYS.userProfile, JSON.stringify(updatedProfile));
-  }
+  persistPlanLocally(result.data, updatedProfile);
 }
 
 export function usePlanAutoUpdate(params: {
@@ -94,8 +112,9 @@ export function usePlanAutoUpdate(params: {
   userProfile: UserProfileState;
   setUserProfile: Dispatch<SetStateAction<UserProfileState>>;
   setAiPlan: Dispatch<SetStateAction<AirPlan | null>>;
+  isGuest?: boolean;
 }) {
-  const { language, userProfile, setUserProfile, setAiPlan } = params;
+  const { language, userProfile, setUserProfile, setAiPlan, isGuest } = params;
   const [isRecalibrating, setIsRecalibrating] = useState(false);
 
   const handleRecalibratePlan = useCallback(
@@ -113,6 +132,7 @@ export function usePlanAutoUpdate(params: {
           refreshTimeline,
           setUserProfile,
           setAiPlan,
+          isGuest,
         });
       } catch (e: unknown) {
         logger.warn("Recalibrate error:", e);
@@ -120,7 +140,7 @@ export function usePlanAutoUpdate(params: {
         setIsRecalibrating(false);
       }
     },
-    [language, userProfile, setUserProfile, setAiPlan]
+    [isGuest, language, userProfile, setUserProfile, setAiPlan]
   );
 
   return { isRecalibrating, handleRecalibratePlan };

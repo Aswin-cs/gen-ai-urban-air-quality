@@ -50,9 +50,9 @@ function hydrateFromLocalStorage(
   setAiPlan: Dispatch<SetStateAction<AirPlan | null>>
 ) {
   if (typeof window === "undefined") return;
-  const savedProfile = localStorage.getItem(STORAGE_KEYS.userProfile);
-  if (savedProfile) {
-    try {
+  try {
+    const savedProfile = localStorage.getItem(STORAGE_KEYS.userProfile);
+    if (savedProfile) {
       const parsed = JSON.parse(savedProfile) as Partial<UserProfileState>;
       setUserProfile((prev) => ({
         ...prev,
@@ -63,18 +63,18 @@ function hydrateFromLocalStorage(
         pollutants: parsed.pollutants || prev.pollutants,
         householdProfile: parsed.householdProfile || prev.householdProfile,
       }));
-    } catch {
-      // Ignore malformed localStorage profile
     }
+  } catch {
+    // Ignore malformed or restricted localStorage profile
   }
-  const savedPlan = localStorage.getItem(STORAGE_KEYS.activePlan);
-  if (savedPlan) {
-    try {
+  try {
+    const savedPlan = localStorage.getItem(STORAGE_KEYS.activePlan);
+    if (savedPlan) {
       const planObj = unwrapAirPlan(JSON.parse(savedPlan));
       if (planObj) setAiPlan(planObj);
-    } catch {
-      // Ignore malformed localStorage plan
     }
+  } catch {
+    // Ignore malformed or restricted localStorage plan
   }
 }
 

@@ -58,10 +58,13 @@ async function generateAndPersistPlan(
   let rawResponse = "";
 
   try {
-    const aiJson = await generateOnboardingPlanApi({
-      ...planPayload,
-      evaluationType: "onboarding_air_plan",
-    });
+    const aiJson = await generateOnboardingPlanApi(
+      {
+        ...planPayload,
+        evaluationType: "onboarding_air_plan",
+      },
+      !userEmail
+    );
     if (aiJson.success && aiJson.data) {
       playAiResponseSound();
       aiPlanData = aiJson.data;
@@ -73,9 +76,13 @@ async function generateAndPersistPlan(
   }
 
   if (typeof window !== "undefined") {
-    localStorage.setItem(STORAGE_KEYS.userProfile, JSON.stringify(planPayload));
-    if (aiPlanData) {
-      localStorage.setItem(STORAGE_KEYS.activePlan, JSON.stringify(aiPlanData));
+    try {
+      localStorage.setItem(STORAGE_KEYS.userProfile, JSON.stringify(planPayload));
+      if (aiPlanData) {
+        localStorage.setItem(STORAGE_KEYS.activePlan, JSON.stringify(aiPlanData));
+      }
+    } catch {
+      // Ignore storage errors in private/restricted browser modes
     }
   }
 

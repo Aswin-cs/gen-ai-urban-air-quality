@@ -1191,4 +1191,44 @@ describe("Custom React Hooks", () => {
     expect(localStorage.getItem("vayupulse_user_profile")).toBeNull();
     expect(localStorage.getItem("vayupulse_progress")).toBeNull();
   });
+
+  it("usePlan in guest (unauthenticated) mode hydrates localStorage, saves progress locally, and recalibrates via guest endpoint", async () => {
+    localStorage.setItem(
+      "vayupulse_user_profile",
+      JSON.stringify({
+        location: "Delhi, India",
+        coords: { lat: 28.61, lng: 77.21 },
+        aqi: 160,
+        aqiScale: "NAQI",
+      })
+    );
+    localStorage.setItem(
+      "vayupulse_active_plan",
+      JSON.stringify({
+        status: { risk_level: "moderate", headline: "Moderate", summary: "OK" },
+        do_this_now: "Wear mask",
+      })
+    );
+    apiMocks.savePlanProgressApi.mockClear();
+    apiMocks.recalibrateAirPlanApi.mockResolvedValueOnce({
+      success: true,
+      data: { status: { risk_level: "high", headline: "Poor", summary: "Updated" } },
+    });
+
+    const { result } = renderHook(() => usePlan("unauthenticated"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.userProfile.location).toBe("Delhi, India");
+    expect(result.current.aiPlan?.do_this_now).toBe("Wear mask");
+
+    await act(async () => {
+      await result.current.handleSaveProgress();
+    });
+    expect(apiMocks.savePlanProgressApi).not.toHaveBeenCalled();
+    expect(result.current.progressSaved).toBe(true);
+
+    await act(async () => {
+      await result.current.handleRecalibratePlan([], async () => {});
+    });
+    expect(apiMocks.recalibrateAirPlanApi).toHaveBeenCalledWith(expect.any(Object), true);
+  });
 });

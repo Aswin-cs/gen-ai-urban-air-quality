@@ -7,6 +7,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import LangSync from "@/components/LangSync";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
+import GuestModeBanner from "@/components/dashboard/GuestModeBanner";
 import HeroStatusBanner from "@/components/dashboard/HeroStatusBanner";
 import DailyPlanTab from "@/components/dashboard/DailyPlanTab";
 import OnboardingLockScreen from "@/components/dashboard/OnboardingLockScreen";
@@ -1545,5 +1546,20 @@ describe("Dashboard Components & Accessibility", () => {
       window.AudioContext = originalAudioContext;
       window.localStorage.clear();
     }
+  });
+
+  it("GuestModeBanner explains sign-in benefits, triggers Google sign-in, and passes axe", async () => {
+    signInMock.mockClear();
+    const user = userEvent.setup();
+    const { container } = render(<GuestModeBanner />);
+
+    expect(screen.getByRole("region", { name: /Guest mode notice/i })).toBeInTheDocument();
+    expect(
+      screen.getByText(/saved progress, trip plans, auto-updates, and chat history/i)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Sign in with Google/i }));
+    expect(signInMock).toHaveBeenCalledWith("google", { callbackUrl: "/auth-check" });
+    expect((await axe(container)).violations).toEqual([]);
   });
 });

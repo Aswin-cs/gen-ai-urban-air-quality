@@ -4,7 +4,6 @@ import type { Dispatch, KeyboardEvent } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
-import GoogleAuthGate from "@/components/GoogleAuthGate";
 import MaterialLoader from "@/components/MaterialLoader";
 import type { OnboardingAction, OnboardingFormState } from "@/hooks/onboardingReducer";
 import { useOnboardingForm } from "@/hooks/useOnboardingForm";
@@ -124,7 +123,6 @@ export default function OnboardingPage() {
       </div>
     );
   }
-  if (authStatus === "unauthenticated" || !session?.user) return <GoogleAuthGate />;
 
   return (
     <div className="bg-surface-container-low text-on-surface font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-primary-fixed selection:text-on-primary-fixed">
@@ -139,7 +137,11 @@ export default function OnboardingPage() {
         tabIndex={-1}
         className="flex-1 w-full max-w-[1440px] mx-auto px-4 py-8 md:py-12 flex justify-center items-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <OnboardingContentView authStatus={authStatus} userEmail={session.user.email} form={form} />
+        <OnboardingContentView
+          authStatus={authStatus}
+          userEmail={session?.user?.email}
+          form={form}
+        />
       </main>
 
       <footer className="py-4 border-t border-outline-variant bg-surface-container-low text-center text-xs text-on-surface-variant">

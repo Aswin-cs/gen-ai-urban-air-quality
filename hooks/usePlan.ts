@@ -25,7 +25,8 @@ export function usePlan(authStatus: "loading" | "authenticated" | "unauthenticat
   const [savedTripPlans, setSavedTripPlans] = useState<SavedTripPlanRecord[]>([]);
   const [openTripPlanId, setOpenTripPlanId] = useState<string | null>(null);
 
-  const progress = usePlanProgress();
+  const isGuest = authStatus !== "authenticated";
+  const progress = usePlanProgress(isGuest);
   usePlanFetch({
     authStatus,
     setUserProfile,
@@ -40,7 +41,13 @@ export function usePlan(authStatus: "loading" | "authenticated" | "unauthenticat
     setActiveTripPlan,
   });
 
-  const autoUpdate = usePlanAutoUpdate({ language, userProfile, setUserProfile, setAiPlan });
+  const autoUpdate = usePlanAutoUpdate({
+    language,
+    userProfile,
+    setUserProfile,
+    setAiPlan,
+    isGuest,
+  });
   const tripPlans = useTripPlans({
     language,
     userProfile,
