@@ -8,6 +8,7 @@ import {
   validateChatRequestBody,
   type ChatRequestPayload,
 } from "@/lib/chatPromptService";
+import { sanitizeChatReply } from "@/lib/chatService";
 
 export const POST = withAuthApiHandler(
   {
@@ -44,7 +45,7 @@ export const POST = withAuthApiHandler(
       responseMimeType: "text/plain",
     });
 
-    const reply = (result.text || "").trim();
+    const reply = sanitizeChatReply(result.text || "", ctx.systemInstruction);
     const suggestPlanningMode = detectLongPlanIntent({
       isPlanningAssist: ctx.isPlanningAssist,
       hasTripPlan,

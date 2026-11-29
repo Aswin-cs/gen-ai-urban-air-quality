@@ -134,7 +134,16 @@ test("DELETE /api/user/account and GET /api/user/export enforce auth, confirm, r
 
     authStubState.session = { user: { email: "caller@vayupulse.local", name: "Caller" } };
 
-    // Missing confirm -> 400
+    // Missing confirm -> 400 (both omitted and false)
+    const missingConfirmDel = await harness.DELETE(
+      new Request("https://vayupulse.local/api/user/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      })
+    );
+    assert.equal(missingConfirmDel.status, 400);
+
     const badDel = await harness.DELETE(
       new Request("https://vayupulse.local/api/user/account", {
         method: "DELETE",
@@ -145,21 +154,31 @@ test("DELETE /api/user/account and GET /api/user/export enforce auth, confirm, r
     assert.equal(badDel.status, 400);
     assert.equal(harness.deletedQueries.length, 0);
 
-    // Export returns only caller data without internal promptText/rawResponse
+    // Export returns only caller data without _id, promptText, rawResponse, or secrets
     const expRes = await harness.GET(new Request("https://vayupulse.local/api/user/export"));
     assert.equal(expRes.status, 200);
     assert.equal(expRes.headers.get("Cache-Control"), "no-store");
     const expJson = await expRes.json();
     assert.equal(expJson.user.email, "caller@vayupulse.local");
+    assert.equal("_id" in expJson.user, false);
+    assert.ok(Array.isArray(expJson.aiEvaluations));
+    assert.ok(Array.isArray(expJson.tripPlans));
+    const serializedExport = JSON.stringify(expJson);
+    assert.ok(!serializedExport.includes('"_id"'));
+    assert.ok(!serializedExport.includes('"promptText"'));
+    assert.ok(!serializedExport.includes('"rawResponse"'));
+    assert.ok(!serializedExport.includes('"secret"'));
     assert.equal(harness.exportedQueries.length, 3);
     for (const q of harness.exportedQueries) {
       assert.ok(JSON.stringify(q.filter).includes("caller@vayupulse.local"));
+      assert.ok(q.select.includes("-_id"));
       assert.ok(!q.select.includes("promptText"));
       assert.ok(!q.select.includes("rawResponse"));
     }
 
     // Valid delete deletes only caller's documents, then hits 429 on rate limit
-    for (let i = 0; i < RATE_LIMITS.userAccountDelete.limit - 1; i++) {
+    clearRateLimitStoreForTests();
+    for (let i = 0; i < RATE_LIMITS.userAccountDelete.limit; i++) {
       const okDel = await harness.DELETE(
         new Request("https://vayupulse.local/api/user/account", {
           method: "DELETE",

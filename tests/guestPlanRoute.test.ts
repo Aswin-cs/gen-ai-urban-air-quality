@@ -61,6 +61,16 @@ test("POST /api/ai/plan/guest validates JSON and required location with 400", as
   assert.equal(res2.status, 400);
   const j2 = await res2.json();
   assert.equal(j2.error.code, "BAD_REQUEST");
+
+  const nonObjectReq = new Request("https://vayupulse.local/api/ai/plan/guest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.56" },
+    body: JSON.stringify(["Delhi"]),
+  });
+  const res3 = await postGuestPlan(nonObjectReq);
+  assert.equal(res3.status, 400);
+  const j3 = await res3.json();
+  assert.equal(j3.error.code, "BAD_REQUEST");
 });
 
 test("POST /api/ai/plan/guest enforces 5 req/hour per-IP rate limit", async () => {

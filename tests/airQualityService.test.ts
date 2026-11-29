@@ -135,3 +135,24 @@ test("fetchCombinedAirQuality does not cache failed upstream responses", async (
     clearCache();
   }
 });
+
+test("fetchCombinedAirQuality passes rounded cache-key coordinates to uncached fetch", async () => {
+  clearCache();
+  const originalFetch = globalThis.fetch;
+  const requestedUrls: string[] = [];
+
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    requestedUrls.push(String(input));
+    return makeOpenMeteoResponse(101);
+  }) as typeof fetch;
+
+  try {
+    await fetchCombinedAirQuality(28.6139, 77.2091);
+    assert.equal(requestedUrls.length, 1);
+    assert.ok(requestedUrls[0].includes("latitude=28.61"));
+    assert.ok(requestedUrls[0].includes("longitude=77.21"));
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearCache();
+  }
+});

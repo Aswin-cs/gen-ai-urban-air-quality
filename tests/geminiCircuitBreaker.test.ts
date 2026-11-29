@@ -138,3 +138,91 @@ test("circuit breaker honors Retry-After and tries earliest-expiry model when al
     clearModelCircuitBreaker();
   }
 });
+
+test("attempt timeout via GEMINI_ATTEMPT_TIMEOUT_MS trips circuit breaker and falls back", async () => {
+  clearModelCircuitBreaker();
+  const prevTimeout = process.env.GEMINI_ATTEMPT_TIMEOUT_MS;
+  process.env.GEMINI_ATTEMPT_TIMEOUT_MS = "25";
+
+  try {
+    const { client, calledModels } = createMockClient(async (model) => {
+      if (model === "slow-model") {
+        await new Promise((resolve) => setTimeout(resolve, 120));
+      }
+      return { text: `ok-${model}` };
+    });
+
+    const first = await generateWithGeminiFallback({
+      prompt: "hello",
+      models: ["slow-model", "fast-model"],
+      client,
+    });
+    assert.equal(first.modelUsed, "fast-model");
+    assert.equal(first.attempts, 2);
+    assert.match(first.fallbackErrors?.[0]?.error ?? "", /timed out/i);
+
+    calledModels.length = 0;
+    const second = await generateWithGeminiFallback({
+      prompt: "hello again",
+      models: ["slow-model", "fast-model"],
+      client,
+    });
+    assert.equal(second.modelUsed, "fast-model");
+    assert.deepEqual(calledModels, ["fast-model"]);
+  } finally {
+    if (prevTimeout === undefined) delete process.env.GEMINI_ATTEMPT_TIMEOUT_MS;
+    else process.env.GEMINI_ATTEMPT_TIMEOUT_MS = prevTimeout;
+    clearModelCircuitBreaker();
+  }
+});
+
+test("parseRetryAfterMs caps cooldown at 5 minutes and isCircuitBreakerError uses tightened message regex", async () => {
+  clearModelCircuitBreaker();
+  const originalNow = Date.now;
+  let nowMs = 1_700_000_000_000;
+  Date.now = () => nowMs;
+
+  try {
+    const { client } = createMockClient(async (model) => {
+      if (model === "huge-retry") {
+        const err = new Error("status: 429") as Error & {
+          headers: { get: (name: string) => string | null };
+        };
+        err.headers = { get: () => "86400" };
+        throw err;
+      }
+      if (model === "non-breaker-num") {
+        throw new Error("Processed 429 items with request id 404");
+      }
+      if (model === "resource-exhausted") {
+        throw new Error("RESOURCE_EXHAUSTED quota");
+      }
+      if (model === "model-not-found") {
+        throw new Error("model-not-found");
+      }
+      return { text: `ok-${model}` };
+    });
+
+    await generateWithGeminiFallback({
+      prompt: "test",
+      models: ["huge-retry", "non-breaker-num", "resource-exhausted", "model-not-found", "good"],
+      client,
+    });
+
+    assert.deepEqual(resolveCandidateModels(["huge-retry", "non-breaker-num", "good"]), [
+      "non-breaker-num",
+      "good",
+    ]);
+    assert.deepEqual(resolveCandidateModels(["resource-exhausted", "model-not-found", "good"]), [
+      "good",
+    ]);
+
+    nowMs += 299_000;
+    assert.deepEqual(resolveCandidateModels(["huge-retry", "good"]), ["good"]);
+    nowMs += 1_000;
+    assert.deepEqual(resolveCandidateModels(["huge-retry", "good"]), ["huge-retry", "good"]);
+  } finally {
+    Date.now = originalNow;
+    clearModelCircuitBreaker();
+  }
+});

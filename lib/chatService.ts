@@ -7,7 +7,11 @@ import connectToDatabase from "@/lib/mongodb";
 import TripPlan from "@/models/TripPlan";
 import { fetchCurrentOpenMeteoAq } from "./airQuality";
 import { logger } from "./logger";
-import { PROMPT_INJECTION_GUARD_INSTRUCTION, wrapUserData } from "./promptSecurity";
+import {
+  PROMPT_INJECTION_GUARD_INSTRUCTION,
+  sanitizeModelOutput,
+  wrapUserData,
+} from "./promptSecurity";
 
 export interface HourlyForecastEntry {
   label?: string;
@@ -208,4 +212,11 @@ CORE RESPONSE RULES:
    - If the image appears to be AI-generated: State clearly at the start that "This image appears to be AI-generated, not a real photograph." Briefly note the visual signs of AI generation, explain that synthetic images cannot be used to assess real-world air quality or indoor hazards, and ask the resident to upload a real photograph if they need a visual inspection. You may still briefly remind them of their current live AQI (${currentAqi}) guidance.
    - If the image is a real photograph: Inspect it for outdoor smog/haze, room/kitchen ventilation, air purifier filters, smoke sources, or mask fit, and combine your visual findings with the live air quality data.
 8. NO EMOJIS anywhere. Keep tone authoritative, calm, and practical. Keep the response in plain text format (2 to 4 concise paragraphs or plain text bullet lines, under 180 words).`;
+}
+
+/**
+ * Sanitizes a raw model chat reply before returning it to the client.
+ */
+export function sanitizeChatReply(reply: string, systemInstruction?: string): string {
+  return sanitizeModelOutput(reply, systemInstruction);
 }

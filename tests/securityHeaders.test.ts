@@ -22,6 +22,8 @@ test("next.config.ts configures Content-Security-Policy and baseline security he
     "Permissions-Policy",
     "X-Permitted-Cross-Domain-Policies",
     "X-DNS-Prefetch-Control",
+    "Cross-Origin-Opener-Policy",
+    "Cross-Origin-Resource-Policy",
     "Content-Security-Policy",
   ];
   for (const key of requiredHeaders) {
@@ -30,6 +32,8 @@ test("next.config.ts configures Content-Security-Policy and baseline security he
 
   assert.equal(headerMap.get("X-Content-Type-Options"), "nosniff");
   assert.equal(headerMap.get("X-Frame-Options"), "SAMEORIGIN");
+  assert.equal(headerMap.get("Cross-Origin-Opener-Policy"), "same-origin");
+  assert.equal(headerMap.get("Cross-Origin-Resource-Policy"), "same-site");
 
   const prodCsp = buildContentSecurityPolicy(false);
   assert.ok(prodCsp.includes("default-src 'self'"));

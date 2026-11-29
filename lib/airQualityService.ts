@@ -106,7 +106,9 @@ export function clearCache(): void {
  * Caches successful results in memory for 10 minutes and deduplicates concurrent requests.
  */
 export async function fetchCombinedAirQuality(lat: number, lng: number) {
-  const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const roundedLat = Number(lat.toFixed(2));
+  const roundedLng = Number(lng.toFixed(2));
+  const key = `${roundedLat.toFixed(2)},${roundedLng.toFixed(2)}`;
   const cached = aqCache.get(key);
   if (cached) {
     if (cached.expiresAt > Date.now()) {
@@ -118,7 +120,7 @@ export async function fetchCombinedAirQuality(lat: number, lng: number) {
   const pending = inFlightRequests.get(key);
   if (pending) return pending;
 
-  const promise = fetchCombinedAirQualityUncached(lat, lng)
+  const promise = fetchCombinedAirQualityUncached(roundedLat, roundedLng)
     .then((result) => {
       if (result) {
         if (aqCache.size >= AQ_CACHE_MAX_ENTRIES && !aqCache.has(key)) {

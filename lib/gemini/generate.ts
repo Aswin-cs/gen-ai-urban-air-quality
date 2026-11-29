@@ -48,7 +48,21 @@ function parseJsonResponse<T>(text: string): T | null {
 }
 
 const DEFAULT_COOLDOWN_MS = 60 * 1000;
+const MAX_RETRY_AFTER_MS = 5 * 60 * 1000;
+const DEFAULT_ATTEMPT_TIMEOUT_MS = 20_000;
 const skippedModels = new Map<string, number>();
+
+class GeminiAttemptTimeoutError extends Error {
+  constructor(model: string, timeoutMs: number) {
+    super(`Gemini model "${model}" timed out after ${timeoutMs}ms`);
+    this.name = "GeminiAttemptTimeoutError";
+  }
+}
+
+function getAttemptTimeoutMs(): number {
+  const raw = Number(process.env.GEMINI_ATTEMPT_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_ATTEMPT_TIMEOUT_MS;
+}
 
 /** Clears the module-level model circuit breaker map (for tests). */
 export function clearModelCircuitBreaker(): void {
@@ -56,10 +70,11 @@ export function clearModelCircuitBreaker(): void {
 }
 
 function isCircuitBreakerError(error: unknown, errorMsg: string): boolean {
+  if (error instanceof GeminiAttemptTimeoutError) return true;
   const errObj = error as { status?: unknown; statusCode?: unknown; code?: unknown } | null;
   const status = Number(errObj?.status ?? errObj?.statusCode ?? errObj?.code);
   if (status === 429 || status === 404 || status === 403) return true;
-  return /\b(429|404|403)\b|invalid[-_\s]?model|model\s+not\s+found|resource_exhausted/i.test(
+  return /\b(?:status|code)[:=\s]*(429|404|403)\b|invalid[-_\s]?model|model[-_\s]+not[-_\s]+found|resource_exhausted/i.test(
     errorMsg
   );
 }
@@ -84,17 +99,19 @@ function parseRetryAfterMs(error: unknown, errorMsg: string, now: number): numbe
   if (rawHeader !== undefined && rawHeader !== null) {
     const asNumber = Number(rawHeader);
     if (Number.isFinite(asNumber) && asNumber > 0) {
-      return asNumber * 1000;
+      return Math.min(asNumber * 1000, MAX_RETRY_AFTER_MS);
     }
     const asDate = Date.parse(String(rawHeader));
     if (Number.isFinite(asDate) && asDate > now) {
-      return asDate - now;
+      return Math.min(asDate - now, MAX_RETRY_AFTER_MS);
     }
   }
   const msgMatch = errorMsg.match(/retry-after[:\s]+(\d+)/i);
   if (msgMatch) {
     const seconds = Number(msgMatch[1]);
-    if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return Math.min(seconds * 1000, MAX_RETRY_AFTER_MS);
+    }
   }
   return DEFAULT_COOLDOWN_MS;
 }
@@ -148,14 +165,28 @@ async function attemptGeminiModel<T>(opts: {
   contents: Array<string | ReturnType<typeof formatImagePart>>;
   config: Record<string, unknown>;
   expectJson: boolean;
+  timeoutMs: number;
 }): Promise<{ text: string; parsedJson: T | null }> {
-  const response = await opts.client.models.generateContent({
-    model: opts.model,
-    contents: opts.contents,
-    config: opts.config,
-  });
-  const text = response.text || "";
-  return { text, parsedJson: opts.expectJson ? parseJsonResponse<T>(text) : null };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const response = await Promise.race([
+      opts.client.models.generateContent({
+        model: opts.model,
+        contents: opts.contents,
+        config: opts.config,
+      }),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new GeminiAttemptTimeoutError(opts.model, opts.timeoutMs)),
+          opts.timeoutMs
+        );
+      }),
+    ]);
+    const text = response.text || "";
+    return { text, parsedJson: opts.expectJson ? parseJsonResponse<T>(text) : null };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 /**
@@ -173,6 +204,7 @@ export async function generateWithGeminiFallback<T = Record<string, unknown>>(
     params.responseMimeType || (params.responseSchema ? "application/json" : "text/plain");
   const config = buildGeminiConfig(params, responseMimeType);
   const expectJson = responseMimeType === "application/json" || Boolean(params.responseSchema);
+  const timeoutMs = getAttemptTimeoutMs();
   const fallbackErrors: Array<{ model: string; error: string }> = [];
 
   for (let i = 0; i < candidateModels.length; i++) {
@@ -184,6 +216,7 @@ export async function generateWithGeminiFallback<T = Record<string, unknown>>(
         contents,
         config,
         expectJson,
+        timeoutMs,
       });
       skippedModels.delete(model);
       logger.info(
