@@ -72,6 +72,7 @@ test("fetchNearestCpcbAq aggregates nearest station within 35 km and computes ma
     const reading = await fetchNearestCpcbAq(28.6139, 77.209);
     assert.ok(reading);
     assert.equal(reading.source, "CPCB");
+    assert.equal(reading.scale, "NAQI");
     assert.equal(reading.station, "ITO, Delhi - CPCB");
     assert.equal(reading.aqi, 373);
     assert.equal(reading.pm25, 215);
@@ -129,6 +130,7 @@ test("fetchNearestCpcbAq computes PM2.5/PM10 NAQI (not raw avg_value) and return
     const reading = await fetchNearestCpcbAq(28.6139, 77.209);
     assert.ok(reading);
     assert.equal(reading.station, "Kiul Station");
+    assert.equal(reading.scale, "NAQI");
     assert.equal(reading.aqi, 247);
     assert.equal(reading.pm25, 104);
     assert.equal(reading.pm10, 125);
@@ -206,6 +208,7 @@ test("fetchNearestCpcbAq computes PM2.5/PM10 NAQI (not raw avg_value) and return
     const reading = await fetchNearestCpcbAq(28.6139, 77.209);
     assert.ok(reading);
     assert.equal(reading.station, "Kiul Station");
+    assert.equal(reading.scale, "NAQI");
     assert.equal(reading.aqi, 247);
     assert.equal(reading.pm25, 104);
     assert.equal(reading.pm10, 125);

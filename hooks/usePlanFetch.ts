@@ -59,6 +59,7 @@ function hydrateFromLocalStorage(
         location: parsed.location || prev.location,
         coords: parsed.coords || prev.coords,
         aqi: parsed.aqi ?? prev.aqi,
+        aqiScale: parsed.aqiScale ?? prev.aqiScale,
         pollutants: parsed.pollutants || prev.pollutants,
         householdProfile: parsed.householdProfile || prev.householdProfile,
       }));
@@ -101,6 +102,7 @@ function buildResolvedUserProfile(user: FetchedStatusUser): UserProfileState {
     location: locObj?.name || "",
     coords,
     aqi: evalTel?.aqi,
+    aqiScale: evalTel?.scale,
     pollutants: resolveEvalPollutants(evalTel),
     householdProfile: user.householdProfile,
   };
@@ -122,6 +124,7 @@ function applyAuthenticatedUserStatus(
     location: resolvedProfile.location || prev.location,
     coords: resolvedProfile.coords || prev.coords,
     aqi: prev.aqi ?? resolvedProfile.aqi,
+    aqiScale: prev.aqiScale ?? resolvedProfile.aqiScale,
     pollutants: prev.pollutants || resolvedProfile.pollutants,
     householdProfile: resolvedProfile.householdProfile || prev.householdProfile,
   }));

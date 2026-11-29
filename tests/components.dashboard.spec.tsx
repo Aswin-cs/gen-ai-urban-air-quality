@@ -1,8 +1,10 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import ThemeToggle from "@/components/ThemeToggle";
+import LangSync from "@/components/LangSync";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import HeroStatusBanner from "@/components/dashboard/HeroStatusBanner";
@@ -14,9 +16,11 @@ import IndoorAirLabTab from "@/components/dashboard/IndoorAirLabTab";
 import SwapsImpactTab from "@/components/dashboard/SwapsImpactTab";
 import PlanningAssistTab from "@/components/dashboard/PlanningAssistTab";
 import DashboardEmptyState from "@/components/dashboard/DashboardEmptyState";
+import HourlyForecastChart from "@/components/dashboard/HourlyForecastChart";
 import DashboardMainContent from "@/components/dashboard/DashboardMainContent";
 import RecalibratingOverlay from "@/components/dashboard/RecalibratingOverlay";
 import { initialChatState } from "@/hooks/chatReducer";
+import { useDashboardUi } from "@/hooks/useDashboardUi";
 import type { AirPlan, HourlyTimelinePoint } from "@/types/airPlan";
 
 const signOutMock = vi.fn();
@@ -235,6 +239,7 @@ describe("Dashboard Components & Accessibility", () => {
     );
 
     expect(screen.getByText("185")).toBeInTheDocument();
+    expect(screen.getByText("US AQI")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Open navigation menu/i }));
     expect(onToggleMobileNav).toHaveBeenCalledTimes(1);
 
@@ -261,6 +266,38 @@ describe("Dashboard Components & Accessibility", () => {
       />
     );
     expect(screen.getByRole("button", { name: /Recalibrating/i })).toBeDisabled();
+
+    rerender(
+      <DashboardHeader
+        mobileNavOpen={false}
+        onToggleMobileNav={onToggleMobileNav}
+        userProfile={{ location: "Delhi", aqi: 150, aqiScale: "NAQI" }}
+        aiPlan={null}
+        language="en"
+        onLanguageChange={onLanguageChange}
+        isRecalibrating={false}
+        onRecalibrate={onRecalibrate}
+      />
+    );
+    expect(screen.getByText("150")).toBeInTheDocument();
+    expect(screen.getByText("NAQI")).toBeInTheDocument();
+    expect(screen.getByText("Moderate Risk")).toBeInTheDocument();
+
+    rerender(
+      <DashboardHeader
+        mobileNavOpen={false}
+        onToggleMobileNav={onToggleMobileNav}
+        userProfile={{ location: "Seattle", aqi: 150, aqiScale: "US_AQI" }}
+        aiPlan={null}
+        language="en"
+        onLanguageChange={onLanguageChange}
+        isRecalibrating={false}
+        onRecalibrate={onRecalibrate}
+      />
+    );
+    expect(screen.getByText("150")).toBeInTheDocument();
+    expect(screen.getByText("US AQI")).toBeInTheDocument();
+    expect(screen.getByText("High Risk")).toBeInTheDocument();
   });
 
   it("DashboardSidebar switches tabs, handles guest sign-in & sign-out menus, and passes axe", async () => {
@@ -578,22 +615,47 @@ describe("Dashboard Components & Accessibility", () => {
     fireEvent.click(screen.getByRole("button", { name: /Copy Community Note/i }));
     expect(onCopy).toHaveBeenCalled();
     expect(screen.getByText(/Metro \+ EV feeder/i)).toBeInTheDocument();
+    expect(screen.getByText(/AI estimate/i)).toBeInTheDocument();
     expect(screen.getByText(/Impact in numbers/i)).toBeInTheDocument();
     expect(screen.getByText(/Awareness estimate, not medical advice/i)).toBeInTheDocument();
-    expect(screen.getByText(/cigarettes avoided today/i)).toBeInTheDocument();
-    expect(screen.getByText(/µg PM2\.5 not inhaled/i)).toBeInTheDocument();
-    expect(screen.getByText(/1\.4 kg CO2e saved/i)).toBeInTheDocument();
+    expect(screen.getByText(/≈ 1\.1 cigarettes avoided today/i)).toBeInTheDocument();
+    expect(screen.getByText(/56 µg PM2\.5 not inhaled/i)).toBeInTheDocument();
+    expect(screen.getByText(/^0 kg CO2e saved$/i)).toBeInTheDocument();
     expect((await axe(c4)).violations).toEqual([]);
 
+    // Forecast-missing case: shows "Forecast unavailable" instead of any number
     r4(
       <SwapsImpactTab
         aiPlan={{ ...SAMPLE_PLAN, sustainable_swaps: undefined }}
+        hourlyTimeline={[]}
         copiedNotice={true}
         onCopyCommunityNote={onCopy}
       />
     );
     expect(screen.getByText(/Copied Note!/i)).toBeInTheDocument();
+    expect(screen.getByText("Forecast unavailable")).toBeInTheDocument();
+    expect(screen.queryByText(/cigarettes avoided today/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/µg PM2\.5 not inhaled/i)).not.toBeInTheDocument();
     expect((await axe(c4)).violations).toEqual([]);
+
+    // Flat-forecast case: before === after => 0 avoided
+    r4(
+      <SwapsImpactTab
+        aiPlan={SAMPLE_PLAN}
+        userProfile={{
+          location: "Delhi",
+          householdProfile: { commute: "wfh", vulnerabilities: ["adult"] },
+        }}
+        hourlyTimeline={[
+          { time: "2026-12-05T10:00", label: "10 AM", aqi: 150, pm25: 80, pm10: 120 },
+          { time: "2026-12-05T14:00", label: "2 PM", aqi: 150, pm25: 80, pm10: 120 },
+        ]}
+        copiedNotice={false}
+        onCopyCommunityNote={onCopy}
+      />
+    );
+    expect(screen.getByText(/≈ 0 cigarettes avoided today/i)).toBeInTheDocument();
+    expect(screen.getByText(/^0 µg PM2\.5 not inhaled$/i)).toBeInTheDocument();
 
     r4(
       <SwapsImpactTab
@@ -990,10 +1052,412 @@ describe("Dashboard Components & Accessibility", () => {
     fireEvent.click(metroSwitch);
     expect(cleanWindowSwitch).toHaveAttribute("aria-checked", "true");
     expect(metroSwitch).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText(/^1\.8 kg CO2e saved$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^0\.4 kg CO2e saved$/i)).toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
 
     expect((await axe(container)).violations).toEqual([]);
     vi.unstubAllGlobals();
+  });
+
+  it("SwapsImpactTab regression: commute 'car' starts at 0 baseline CO2e and metro toggle yields co2eSavedKg(10, 'car', 'metro') exactly once", () => {
+    render(
+      <SwapsImpactTab
+        aiPlan={SAMPLE_PLAN}
+        userProfile={{
+          location: "Delhi",
+          householdProfile: { commute: "car", vulnerabilities: ["adult"] },
+        }}
+        hourlyTimeline={SAMPLE_TIMELINE}
+        copiedNotice={false}
+        onCopyCommunityNote={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/^0 kg CO2e saved$/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: /take metro instead of car/i }));
+    expect(screen.getByText(/^1\.4 kg CO2e saved$/i)).toBeInTheDocument();
+    expect(screen.getByText(/0 → 1\.4 kg CO2e \(\+1\.4 kg\)/i)).toBeInTheDocument();
+  });
+
+  it("HourlyForecastChart skips missing values, shows AQI scale label, and renders unavailable message when no valid metric values exist", () => {
+    const { rerender } = render(
+      <HourlyForecastChart
+        locationName="Delhi"
+        hourlyTimeline={[
+          { time: "2026-12-05T10:00", label: "10 AM", aqi: Number.NaN, pm25: 50, pm10: Number.NaN },
+          {
+            time: "2026-12-05T14:00",
+            label: "2 PM",
+            aqi: 120,
+            scale: "US_AQI",
+            pm25: 45,
+            pm10: 80,
+          },
+        ]}
+        timelineMetric="aqi"
+        onChangeMetric={vi.fn()}
+        hoveredHourIdx={null}
+        onHoverHour={vi.fn()}
+        isLoading={false}
+      />
+    );
+    expect(screen.getAllByText("US AQI 120").length).toBeGreaterThanOrEqual(1);
+
+    rerender(
+      <HourlyForecastChart
+        locationName="Delhi"
+        hourlyTimeline={[
+          {
+            time: "2026-12-05T14:00",
+            label: "Now",
+            isNow: true,
+            aqi: 150,
+            scale: "NAQI",
+            pm25: 75,
+            pm10: 120,
+          },
+        ]}
+        timelineMetric="aqi"
+        onChangeMetric={vi.fn()}
+        hoveredHourIdx={null}
+        onHoverHour={vi.fn()}
+        isLoading={false}
+      />
+    );
+    expect(screen.getAllByText("NAQI 150").length).toBeGreaterThanOrEqual(1);
+
+    rerender(
+      <HourlyForecastChart
+        locationName="Delhi"
+        hourlyTimeline={[
+          {
+            time: "2026-12-05T10:00",
+            label: "10 AM",
+            aqi: Number.NaN,
+            pm25: Number.NaN,
+            pm10: Number.NaN,
+          },
+        ]}
+        timelineMetric="pm25"
+        onChangeMetric={vi.fn()}
+        hoveredHourIdx={null}
+        onHoverHour={vi.fn()}
+        isLoading={false}
+      />
+    );
+    expect(screen.getByText(/12-hour forecast unavailable right now\./i)).toBeInTheDocument();
+  });
+
+  it("LangSync sets documentElement.lang to 'hi' when switched to Hindi and restores 'en' when switched back", () => {
+    document.documentElement.lang = "en";
+    function Harness() {
+      const [language, setLanguage] = React.useState<"en" | "hi" | "ta" | "te" | "ml" | "kn">("en");
+      return (
+        <>
+          <LangSync language={language} />
+          <DashboardHeader
+            mobileNavOpen={false}
+            onToggleMobileNav={vi.fn()}
+            userProfile={{ location: "Delhi", aqi: 150, aqiScale: "NAQI" }}
+            aiPlan={SAMPLE_PLAN}
+            language={language}
+            onLanguageChange={setLanguage}
+            isRecalibrating={false}
+            onRecalibrate={vi.fn()}
+          />
+        </>
+      );
+    }
+
+    render(<Harness />);
+    expect(document.documentElement.lang).toBe("en");
+
+    const select = screen.getByRole("combobox", { name: /Select preferred language/i });
+    fireEvent.change(select, { target: { value: "hi" } });
+    expect(document.documentElement.lang).toBe("hi");
+
+    fireEvent.change(select, { target: { value: "en" } });
+    expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("plan section containers add lang attribute only when language is not 'en'", () => {
+    const { container, rerender } = render(
+      <>
+        <HeroStatusBanner
+          status={SAMPLE_PLAN.status!}
+          doThisNow={SAMPLE_PLAN.do_this_now}
+          dataConfidence="high"
+          language="hi"
+        />
+        <DailyPlanTab
+          aiPlan={SAMPLE_PLAN}
+          locationName="Delhi"
+          hourlyTimeline={SAMPLE_TIMELINE}
+          timelineMetric="aqi"
+          onChangeMetric={vi.fn()}
+          hoveredHourIdx={null}
+          onHoverHour={vi.fn()}
+          isLoadingTimeline={false}
+          onNavigateTab={vi.fn()}
+          language="hi"
+        />
+        <RoadmapTab
+          aiPlan={SAMPLE_PLAN}
+          aiEvalMeta={null}
+          roadmapCompleted={{}}
+          onToggleStep={vi.fn()}
+          phaseFilter="all"
+          onChangePhaseFilter={vi.fn()}
+          isSavingProgress={false}
+          progressSaved={false}
+          hasUnsavedProgress={false}
+          onSaveProgress={vi.fn()}
+          language="hi"
+        />
+        <IndoorAirLabTab
+          aiPlan={SAMPLE_PLAN}
+          completedChecklist={{}}
+          onToggleChecklist={vi.fn()}
+          isSavingProgress={false}
+          progressSaved={false}
+          hasUnsavedProgress={false}
+          onSaveProgress={vi.fn()}
+          language="hi"
+        />
+        <SwapsImpactTab
+          aiPlan={SAMPLE_PLAN}
+          userProfile={{ location: "Delhi", householdProfile: { commute: "car" } }}
+          hourlyTimeline={SAMPLE_TIMELINE}
+          copiedNotice={false}
+          onCopyCommunityNote={vi.fn()}
+          language="hi"
+        />
+      </>
+    );
+
+    expect(container.querySelectorAll('[lang="hi"]').length).toBe(5);
+
+    rerender(
+      <>
+        <HeroStatusBanner
+          status={SAMPLE_PLAN.status!}
+          doThisNow={SAMPLE_PLAN.do_this_now}
+          dataConfidence="high"
+          language="en"
+        />
+        <DailyPlanTab
+          aiPlan={SAMPLE_PLAN}
+          locationName="Delhi"
+          hourlyTimeline={SAMPLE_TIMELINE}
+          timelineMetric="aqi"
+          onChangeMetric={vi.fn()}
+          hoveredHourIdx={null}
+          onHoverHour={vi.fn()}
+          isLoadingTimeline={false}
+          onNavigateTab={vi.fn()}
+          language="en"
+        />
+        <RoadmapTab
+          aiPlan={SAMPLE_PLAN}
+          aiEvalMeta={null}
+          roadmapCompleted={{}}
+          onToggleStep={vi.fn()}
+          phaseFilter="all"
+          onChangePhaseFilter={vi.fn()}
+          isSavingProgress={false}
+          progressSaved={false}
+          hasUnsavedProgress={false}
+          onSaveProgress={vi.fn()}
+          language="en"
+        />
+        <IndoorAirLabTab
+          aiPlan={SAMPLE_PLAN}
+          completedChecklist={{}}
+          onToggleChecklist={vi.fn()}
+          isSavingProgress={false}
+          progressSaved={false}
+          hasUnsavedProgress={false}
+          onSaveProgress={vi.fn()}
+          language="en"
+        />
+        <SwapsImpactTab
+          aiPlan={SAMPLE_PLAN}
+          userProfile={{ location: "Delhi", householdProfile: { commute: "car" } }}
+          hourlyTimeline={SAMPLE_TIMELINE}
+          copiedNotice={false}
+          onCopyCommunityNote={vi.fn()}
+          language="en"
+        />
+      </>
+    );
+
+    expect(container.querySelectorAll("[lang]").length).toBe(0);
+  });
+
+  it("HourlyForecastChart renders an accessible sr-only data table matching chart rows and passes axe", async () => {
+    const timeline: HourlyTimelinePoint[] = [
+      {
+        time: "2026-12-05T10:00",
+        label: "Now",
+        isNow: true,
+        aqi: 150,
+        scale: "NAQI",
+        pm25: 75,
+        pm10: 120,
+      },
+      {
+        time: "2026-12-05T11:00",
+        label: "11 AM",
+        aqi: 110,
+        scale: "US_AQI",
+        pm25: 42,
+        pm10: 78,
+      },
+      {
+        time: "2026-12-05T12:00",
+        label: "12 PM",
+        aqi: 95,
+        scale: "US_AQI",
+        pm25: 34,
+        pm10: 60,
+      },
+    ];
+    const { container } = render(
+      <HourlyForecastChart
+        locationName="Jaipur, India"
+        hourlyTimeline={timeline}
+        timelineMetric="aqi"
+        onChangeMetric={vi.fn()}
+        hoveredHourIdx={null}
+        onHoverHour={vi.fn()}
+        isLoading={false}
+      />
+    );
+
+    const svg = screen.getByRole("img", {
+      name: /12-hour air quality forecast for Jaipur\./i,
+    });
+    expect(svg).toBeInTheDocument();
+
+    const table = container.querySelector("table.sr-only");
+    expect(table).toBeInTheDocument();
+    expect(table?.querySelector("caption")).toHaveTextContent(
+      "Hourly air quality forecast for Jaipur"
+    );
+
+    const colHeaders = Array.from(table?.querySelectorAll('thead th[scope="col"]') ?? []).map(
+      (th) => th.textContent
+    );
+    expect(colHeaders).toEqual(["Time", "AQI", "PM2.5"]);
+
+    const rows = table?.querySelectorAll("tbody tr") ?? [];
+    expect(rows).toHaveLength(timeline.length);
+    expect(rows[0]).toHaveTextContent("NowNAQI 15075 µg/m³");
+    expect(rows[1]).toHaveTextContent("11 AMUS AQI 11042 µg/m³");
+
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("switching dashboard tabs via userEvent updates document.title and focuses the new tab h1 without stealing initial focus", async () => {
+    document.title = "VayuPulse – Initial";
+    const user = userEvent.setup();
+
+    function TabNavigationHarness() {
+      const ui = useDashboardUi();
+      const planMock = {
+        needsOnboarding: false,
+        language: "en" as const,
+        setLanguage: vi.fn(),
+        userProfile: { location: "Kochi, India", coords: { lat: 9.93, lng: 76.26 } },
+        setUserProfile: vi.fn(),
+        aiPlan: SAMPLE_PLAN,
+        aiEvalMeta: null,
+        roadmapCompleted: {},
+        setRoadmapCompleted: vi.fn(),
+        completedChecklist: {},
+        setCompletedChecklist: vi.fn(),
+        isSavingProgress: false,
+        progressSaved: false,
+        hasUnsavedProgress: false,
+        setHasUnsavedProgress: vi.fn(),
+        setProgressSaved: vi.fn(),
+        isLoading: false,
+        isRecalibrating: false,
+        handleSaveProgress: vi.fn(),
+        handleRecalibratePlan: vi.fn(),
+        activeTripPlan: null,
+        setActiveTripPlan: vi.fn(),
+        savedTripPlans: [],
+        setSavedTripPlans: vi.fn(),
+        openTripPlanId: null,
+        setOpenTripPlanId: vi.fn(),
+        isGeneratingTripPlan: false,
+        tripPlanError: null,
+        setTripPlanError: vi.fn(),
+        submitTripPlan: vi.fn(async () => ({ ok: true as const })),
+        deleteTripPlan: vi.fn(async () => {}),
+      };
+      const aqMock = {
+        hourlyTimeline: SAMPLE_TIMELINE,
+        timelineMetric: "aqi" as const,
+        setTimelineMetric: vi.fn(),
+        hoveredHourIdx: null,
+        setHoveredHourIdx: vi.fn(),
+        isLoadingTimeline: false,
+        fetch12HrTimeline: vi.fn(async () => {}),
+        liveTelemetrySyncedRef: { current: false },
+      };
+
+      return (
+        <>
+          <DashboardSidebar
+            activeTab={ui.activeTab}
+            onSelectTab={ui.setActiveTab}
+            mobileNavOpen={ui.mobileNavOpen}
+            onCloseMobileNav={() => ui.setMobileNavOpen(false)}
+            userMenuOpen={ui.userMenuOpen}
+            onToggleUserMenu={() => ui.setUserMenuOpen((prev) => !prev)}
+            onCloseUserMenu={() => ui.setUserMenuOpen(false)}
+            isRecalibrating={false}
+            onRecalibrate={vi.fn()}
+            userProfile={planMock.userProfile}
+            session={null}
+          />
+          <main id="main-content" tabIndex={-1}>
+            <DashboardMainContent
+              tripSectionRef={{ current: null }}
+              ui={ui}
+              plan={planMock}
+              aq={aqMock}
+              chatState={initialChatState}
+              chatDispatch={vi.fn()}
+              onSubmitTripPlan={vi.fn(async () => {})}
+            />
+          </main>
+        </>
+      );
+    }
+
+    render(<TabNavigationHarness />);
+    expect(document.activeElement).toBe(document.body);
+    expect(document.title).toBe("VayuPulse – Initial");
+
+    await user.click(screen.getByRole("button", { name: /Action Roadmap/i }));
+    expect(document.title).toBe("Action Roadmap – VayuPulse");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+    expect(document.activeElement).toHaveAttribute("tabindex", "-1");
+
+    await user.click(screen.getByRole("button", { name: /Planning Assist/i }));
+    expect(document.title).toBe("Planning Assist – VayuPulse");
+    const planningHeading = screen.getByRole("heading", {
+      level: 1,
+      name: /Trip & Outdoor Planning Assist/i,
+    });
+    expect(document.activeElement).toBe(planningHeading);
+    expect(planningHeading).toHaveAttribute("tabindex", "-1");
+
+    await user.click(screen.getByRole("button", { name: /Daily Plan/i }));
+    expect(document.title).toBe("Daily Plan – VayuPulse");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
   });
 });

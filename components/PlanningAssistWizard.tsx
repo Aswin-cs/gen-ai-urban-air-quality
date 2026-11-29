@@ -3,7 +3,7 @@
 import TripDestinationStep from "@/components/trip/TripDestinationStep";
 import TripScheduleStep from "@/components/trip/TripScheduleStep";
 import { useTripWizardState } from "@/hooks/useTripWizardState";
-import { formatOsmPlaceShortName, type OsmSearchResult } from "@/lib/airQuality";
+import { formatOsmPlaceShortName, type AqiScale, type OsmSearchResult } from "@/lib/airQuality";
 
 export interface TripDestination {
   id: string;
@@ -13,6 +13,7 @@ export interface TripDestination {
   lng: number;
   loadingAq: boolean;
   usAqi?: number;
+  scale?: AqiScale;
   pm25?: number;
   pm10?: number;
   no2?: number;

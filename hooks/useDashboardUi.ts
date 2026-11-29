@@ -1,10 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { STORAGE_KEYS } from "@/lib/constants";
 
 export type DashboardTab =
   "daily-plan" | "roadmap" | "indoor-air-lab" | "sustainable-swaps" | "planning-assist";
+
+export const DASHBOARD_TAB_LABELS: Record<DashboardTab, string> = {
+  "daily-plan": "Daily Plan",
+  roadmap: "Action Roadmap",
+  "indoor-air-lab": "Family & Home",
+  "sustainable-swaps": "Swaps & Impact",
+  "planning-assist": "Planning Assist",
+};
 
 export type RoadmapPhaseFilter = "all" | "now" | "today" | "this_week" | "this_month";
 
@@ -14,6 +22,17 @@ export function useDashboardUi() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [copiedNotice, setCopiedNotice] = useState(false);
+  const isFirstTabRenderRef = useRef(true);
+
+  useEffect(() => {
+    if (isFirstTabRenderRef.current) {
+      isFirstTabRenderRef.current = false;
+      return;
+    }
+    document.title = `${DASHBOARD_TAB_LABELS[activeTab]} – VayuPulse`;
+    const heading = document.querySelector<HTMLElement>("main h1, h1");
+    heading?.focus({ preventScroll: true });
+  }, [activeTab]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

@@ -11,6 +11,7 @@ import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import OnboardingLockScreen from "@/components/dashboard/OnboardingLockScreen";
 import RecalibratingOverlay from "@/components/dashboard/RecalibratingOverlay";
 import GoogleAuthGate from "@/components/GoogleAuthGate";
+import LangSync from "@/components/LangSync";
 import MaterialLoader from "@/components/MaterialLoader";
 import type { TripPlanPayload } from "@/components/PlanningAssistWizard";
 import { useAirQuality } from "@/hooks/useAirQuality";
@@ -156,6 +157,7 @@ function DashboardShell({
 
   return (
     <div className="min-h-screen bg-surface-bright text-on-surface antialiased font-sans">
+      <LangSync language={plan.language} />
       {ui.mobileNavOpen && (
         <button
           type="button"
@@ -192,6 +194,7 @@ function DashboardShell({
         dispatch={chat.dispatch}
         userProfile={plan.userProfile}
         aiPlan={plan.aiPlan}
+        language={plan.language}
         isGeneratingTripPlan={plan.isGeneratingTripPlan}
         chatFileInputRef={chat.chatFileInputRef}
         chatLauncherRef={chat.chatLauncherRef}

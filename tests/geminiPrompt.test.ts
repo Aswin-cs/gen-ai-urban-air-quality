@@ -22,6 +22,10 @@ test("buildVayuPulsePrompt normalizes household vulnerabilities, setup, and cust
   assert.equal(parsed.location, "Indiranagar, Bengaluru");
   assert.equal(parsed.language, "kn");
   assert.equal(parsed.current_air_quality.us_aqi, 142);
+  assert.equal(parsed.current_air_quality.pm25, 55.2);
+  assert.equal("ozone" in parsed.current_air_quality, false);
+  assert.equal("co" in parsed.current_air_quality, false);
+  assert.equal("so2" in parsed.current_air_quality, false);
   assert.equal(parsed.household_profile.indoor_setup, "hepa_purifier");
   assert.deepEqual(parsed.household_profile.members, [
     "young_children",

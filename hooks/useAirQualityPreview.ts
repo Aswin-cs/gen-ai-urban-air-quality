@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, type Dispatch } from "react";
-import { fetchCurrentOpenMeteoAq, getAqiMeta } from "@/lib/airQuality";
+import { fetchCurrentOpenMeteoAq, getAqiMeta, type AqiScale } from "@/lib/airQuality";
 import { fetchAirQualityTelemetry } from "@/lib/api";
 import type { OnboardingAction, OpenMeteoAirQuality } from "./onboardingReducer";
 
@@ -11,6 +11,7 @@ function buildFallbackAirQuality(lat: number): OpenMeteoAirQuality {
   return {
     usAqi: fallbackAqi,
     europeanAqi: Math.round(fallbackAqi * 0.5),
+    scale: "US_AQI",
     pm25: fallbackPm25,
     pm10: Number((fallbackPm25 * 1.55).toFixed(1)),
     no2: 38.6,
@@ -18,7 +19,7 @@ function buildFallbackAirQuality(lat: number): OpenMeteoAirQuality {
     co: 520.0,
     so2: 10.8,
     time: "Live Model Sync",
-    category: getAqiMeta(fallbackAqi),
+    category: getAqiMeta(fallbackAqi, "US_AQI"),
   };
 }
 
@@ -39,17 +40,19 @@ function extractTelemetrySnapshot(
 ) {
   const c = rawData?.current;
   if (!c || c.usAqi == null) return null;
+  const source: "CPCB" | "Open-Meteo" = rawData.source === "CPCB" ? "CPCB" : "Open-Meteo";
+  const scale: AqiScale = source === "CPCB" || c.scale === "NAQI" ? "NAQI" : "US_AQI";
   const aq: Awaited<ReturnType<typeof fetchCurrentOpenMeteoAq>> = {
     usAqi: c.usAqi,
     europeanAqi: Math.round(c.usAqi * 0.5),
-    pm25: c.pm25 ?? 0,
-    pm10: c.pm10 ?? 0,
-    no2: c.no2 ?? 0,
-    ozone: c.ozone ?? 0,
-    co: c.co ?? 0,
-    so2: c.so2 ?? 0,
+    scale,
+    pm25: c.pm25,
+    pm10: c.pm10,
+    no2: c.no2,
+    ozone: c.ozone,
+    co: c.co,
+    so2: c.so2,
   };
-  const source: "CPCB" | "Open-Meteo" = rawData.source === "CPCB" ? "CPCB" : "Open-Meteo";
   return {
     aq,
     source,
@@ -83,17 +86,19 @@ export function useAirQualityPreview(
       dispatch({ type: "SET_FETCHING_AQ", fetching: false });
 
       if (aq) {
+        const scale: AqiScale = aq.scale ?? (source === "CPCB" ? "NAQI" : "US_AQI");
         const category =
           aq.usAqi !== undefined
-            ? getAqiMeta(aq.usAqi)
+            ? getAqiMeta(aq.usAqi, scale)
             : {
-                ...getAqiMeta(undefined),
+                ...getAqiMeta(undefined, scale),
                 label: "Data unavailable",
                 shortLabel: "Data unavailable",
                 description: "Real-time air index is currently unavailable.",
               };
         const aqResult: OpenMeteoAirQuality = {
           ...aq,
+          scale,
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           category,
         };

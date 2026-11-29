@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Loader2, MapPin, RotateCcw } from "lucide-react";
+import { formatAqiScaleLabel } from "@/lib/airQuality";
 import type { OpenMeteoAirQuality } from "@/hooks/onboardingReducer";
 
 interface AreaTelemetryCardProps {
@@ -14,12 +15,25 @@ interface AreaTelemetryCardProps {
 }
 
 function TelemetryPollutantCards({ airQualityData }: { airQualityData: OpenMeteoAirQuality }) {
+  const pm25Note =
+    airQualityData.pm25 === undefined
+      ? "Reading unavailable"
+      : airQualityData.pm25 > 60
+        ? "Exceeds standard"
+        : "Within safe zone";
+  const pm25NoteClass =
+    airQualityData.pm25 !== undefined && airQualityData.pm25 > 60
+      ? "text-error"
+      : airQualityData.pm25 !== undefined
+        ? "text-secondary"
+        : "text-on-surface-variant";
+
   const pollutants = [
     {
       label: "PM2.5 Fine Dust",
       value: airQualityData.pm25,
-      note: airQualityData.pm25 > 60 ? "Exceeds standard" : "Within safe zone",
-      noteClass: airQualityData.pm25 > 60 ? "text-error" : "text-secondary",
+      note: pm25Note,
+      noteClass: pm25NoteClass,
     },
     {
       label: "PM10 Coarse Dust",
@@ -50,7 +64,15 @@ function TelemetryPollutantCards({ airQualityData }: { airQualityData: OpenMeteo
         >
           <div className="text-xs font-medium text-on-surface-variant">{p.label}</div>
           <div className="text-lg font-bold text-on-surface mt-0.5">
-            {p.value} <span className="text-xs font-normal text-on-surface-variant">µg/m³</span>
+            {p.value !== undefined ? (
+              <>
+                {p.value} <span className="text-xs font-normal text-on-surface-variant">µg/m³</span>
+              </>
+            ) : (
+              <span className="text-xs font-semibold text-on-surface-variant">
+                Data unavailable
+              </span>
+            )}
           </div>
           <div className={`text-xs font-medium mt-0.5 ${p.noteClass}`}>{p.note}</div>
         </div>
@@ -84,7 +106,9 @@ function TelemetryMetricsGrid({
               </span>
               {airQualityData.usAqi !== undefined && (
                 <span className="text-xs font-semibold text-on-surface-variant">
-                  {aqSource === "CPCB" ? "Indian AQI" : "US AQI"}
+                  {formatAqiScaleLabel(
+                    airQualityData.scale ?? (aqSource === "CPCB" ? "NAQI" : "US_AQI")
+                  )}
                 </span>
               )}
             </div>

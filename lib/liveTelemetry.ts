@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 
 export interface TelemetryData {
   aqi: number;
+  scale: "NAQI" | "US_AQI";
   pm25: number;
   pm10: number;
   no2: number;
@@ -71,6 +72,7 @@ function buildFallbackTelemetry(lat: number): TelemetryData {
   const fallbackPm25 = lat > 26 ? 94.2 : lat > 18 ? 62.5 : 28.4;
   return {
     aqi: fallbackAqi,
+    scale: "US_AQI",
     pm25: fallbackPm25,
     pm10: Number((fallbackPm25 * 1.55).toFixed(1)),
     no2: 38.6,
@@ -89,6 +91,7 @@ function mapLiveTelemetry(
   const current: OpenMeteoCurrentPayload = data.current || {};
   const telemetry: TelemetryData = {
     aqi: cpcb ? cpcb.aqi : Math.round(current.us_aqi ?? 145),
+    scale: cpcb ? "NAQI" : "US_AQI",
     pm25: pickPollutant(cpcb?.pm25, current.pm2_5, 88),
     pm10: pickPollutant(cpcb?.pm10, current.pm10, 136),
     no2: pickPollutant(cpcb?.no2, current.nitrogen_dioxide, 44),

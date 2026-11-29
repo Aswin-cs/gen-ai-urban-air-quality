@@ -160,7 +160,7 @@ urban-air-quality/
 - **Screen Reader Labels & Live Regions**: Semantic landmarks (`header`, `main`, `aside`, `footer`), `aria-labelledby` dialogs, `aria-current="page"`, labeled form inputs/comboboxes/selects, `role="log"` (`aria-live="polite"`) AI chat stream, `role="status"` loading announcements, and descriptive `alt` text on uploaded images.
 - **Focus Styles & Scaling**: High-contrast `:focus-visible` outlines (`scroll-padding-top: 72px`), `prefers-contrast: more` overrides, and rem-based Tailwind text scaling (`>= 12px`).
 - **Reduced Motion & Dark Mode Contrast**: Respects `prefers-reduced-motion`, with light and `html.dark` Tailwind v4 semantic `@theme` tokens tuned for WCAG 2.2 AA contrast.
-- **Automated Checks**: Strict `jsx-a11y` ESLint rules (`--max-warnings=0`) plus `vitest-axe` zero-violation checks across component test suites.
+- **Automated Checks**: Strict `jsx-a11y` ESLint rules (`--max-warnings=0`), `vitest-axe` zero-violation checks across component test suites, and WCAG AA token contrast tests (`tests/contrast.test.ts`). See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for the full file-to-WCAG criterion mapping.
 
 ---
 

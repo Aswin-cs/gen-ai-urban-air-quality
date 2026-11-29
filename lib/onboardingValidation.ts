@@ -11,6 +11,7 @@ export const MAX_ONBOARDING_BODY_BYTES = 200 * 1024;
 
 export interface ValidatedAirQualityData {
   usAqi: number;
+  scale?: "NAQI" | "US_AQI";
   pm25?: number;
   pm10?: number;
   no2?: number;
@@ -21,7 +22,7 @@ export interface ValidatedAirQualityData {
 }
 
 const OPTIONAL_POLLUTANT_RANGES: Array<
-  [keyof Omit<ValidatedAirQualityData, "usAqi" | "category">, number]
+  [keyof Omit<ValidatedAirQualityData, "usAqi" | "scale" | "category">, number]
 > = [
   ["pm25", 2000],
   ["pm10", 5000],
@@ -75,7 +76,8 @@ export function validateAirQualityData(
     return { ok: false, error: "airQualityData.usAqi must be a number between 0 and 1000." };
   }
 
-  const data: ValidatedAirQualityData = { usAqi, category: "" };
+  const scale = input.scale === "NAQI" || input.scale === "US_AQI" ? input.scale : undefined;
+  const data: ValidatedAirQualityData = { usAqi, scale, category: "" };
   const pollutantError = parseOptionalPollutants(input, data);
   if (pollutantError) return { ok: false, error: pollutantError };
 

@@ -54,8 +54,10 @@ function buildCurrentAqSnapshot(
   omCurrent: OpenMeteoCurrent
 ) {
   const resolvedAqi = cpcb ? cpcb.aqi : Math.round(Number(omCurrent.us_aqi ?? 100));
+  const scale: "NAQI" | "US_AQI" = cpcb ? "NAQI" : "US_AQI";
   return {
     usAqi: resolvedAqi,
+    scale,
     europeanAqi: Math.round(Number(omCurrent.european_aqi ?? resolvedAqi * 0.5)),
     pm25: roundPollutant(cpcb?.pm25, omCurrent.pm2_5),
     pm10: roundPollutant(cpcb?.pm10, omCurrent.pm10),

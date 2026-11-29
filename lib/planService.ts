@@ -44,10 +44,19 @@ function extractPollutantsFromTelemetry(
   };
 }
 
+function pickResolvedScale(
+  requested: "NAQI" | "US_AQI" | undefined,
+  liveScale: "NAQI" | "US_AQI",
+  useLiveAqi: boolean
+): "NAQI" | "US_AQI" {
+  return useLiveAqi ? liveScale : (requested ?? liveScale);
+}
+
 export async function resolvePlanTelemetryInputs(params: {
   lat: number;
   lng: number;
   aqi?: number;
+  scale?: "NAQI" | "US_AQI";
   pollutants?: PlanPollutantsInput;
   hourlyForecast?: Array<{ time: string; us_aqi?: number; pm25?: number; ozone?: number }>;
   refreshTelemetry?: boolean;
@@ -60,16 +69,21 @@ export async function resolvePlanTelemetryInputs(params: {
   if (!needsFetch) {
     return {
       resolvedAqi: params.aqi,
+      resolvedScale: params.scale,
       resolvedPollutants: params.pollutants,
       resolvedHourly: params.hourlyForecast,
     };
   }
 
   const live = await fetchLiveTelemetry(lat, lng);
+  const useLiveAqi = Boolean(refreshTelemetry) || params.aqi == null;
+  const useLivePollutants = Boolean(refreshTelemetry) || !hasPollutants;
   return {
-    resolvedAqi: refreshTelemetry || params.aqi == null ? live.aqi : params.aqi,
-    resolvedPollutants:
-      refreshTelemetry || !hasPollutants ? extractPollutantsFromTelemetry(live) : params.pollutants,
+    resolvedAqi: useLiveAqi ? live.aqi : params.aqi,
+    resolvedScale: pickResolvedScale(params.scale, live.scale, useLiveAqi),
+    resolvedPollutants: useLivePollutants
+      ? extractPollutantsFromTelemetry(live)
+      : params.pollutants,
     resolvedHourly: hasHourly ? params.hourlyForecast : live.hourlyForecast,
   };
 }
@@ -85,13 +99,14 @@ function resolveEvaluationType(raw?: string) {
   return ALLOWED_EVAL_TYPES.find((t) => t === raw) ?? "recalibration";
 }
 
-export async function persistGeneratedAiPlan(params: {
+interface PersistPlanParams {
   userEmail: string;
   location?: string;
   safeLat: number;
   safeLng: number;
   evaluationType?: string;
   resolvedAqi?: number;
+  resolvedScale?: "NAQI" | "US_AQI";
   resolvedPollutants?: PlanPollutantsInput;
   householdProfile?: Record<string, unknown>;
   parsedJson: Record<string, unknown>;
@@ -99,36 +114,47 @@ export async function persistGeneratedAiPlan(params: {
   modelUsed: string;
   promptText: string;
   attempts: number;
-}): Promise<string | null> {
+}
+
+function buildAiEvalDocumentData(
+  dbUser: NonNullable<Awaited<ReturnType<typeof User.findOne>>>,
+  params: PersistPlanParams
+) {
+  return {
+    user: dbUser._id,
+    userEmail: dbUser.email,
+    evaluationType: resolveEvaluationType(params.evaluationType),
+    location: {
+      name: params.location || dbUser.defaultLocation?.name || "Local Area",
+      lat: params.safeLat,
+      lng: params.safeLng,
+    },
+    telemetry: {
+      aqi: params.resolvedAqi,
+      scale: params.resolvedScale,
+      ...params.resolvedPollutants,
+    },
+    householdProfileSnapshot: params.householdProfile || dbUser.householdProfile,
+    aiPlan: params.parsedJson,
+    modelUsed: params.modelUsed,
+    rawResponse: params.parsedJson || { text: params.rawText },
+    response: params.parsedJson || { text: params.rawText },
+    promptText: params.promptText,
+    attempts: params.attempts,
+    status: "active" as const,
+  };
+}
+
+export async function persistGeneratedAiPlan(params: PersistPlanParams): Promise<string | null> {
   try {
     await connectToDatabase();
     const dbUser = await User.findOne({ email: params.userEmail });
     if (!dbUser) return null;
 
-    // Keep a single canonical active AiEvaluation per user to avoid stale plan drift
     await AiEvaluation.deleteMany({
       $or: [{ user: dbUser._id }, { userEmail: dbUser.email.toLowerCase() }],
     });
-
-    const evalDoc = await AiEvaluation.create({
-      user: dbUser._id,
-      userEmail: dbUser.email,
-      evaluationType: resolveEvaluationType(params.evaluationType),
-      location: {
-        name: params.location || dbUser.defaultLocation?.name || "Local Area",
-        lat: params.safeLat,
-        lng: params.safeLng,
-      },
-      telemetry: { aqi: params.resolvedAqi, ...params.resolvedPollutants },
-      householdProfileSnapshot: params.householdProfile || dbUser.householdProfile,
-      aiPlan: params.parsedJson,
-      modelUsed: params.modelUsed,
-      rawResponse: params.parsedJson || { text: params.rawText },
-      response: params.parsedJson || { text: params.rawText },
-      promptText: params.promptText,
-      attempts: params.attempts,
-      status: "active",
-    });
+    const evalDoc = await AiEvaluation.create(buildAiEvalDocumentData(dbUser, params));
 
     if (params.location) {
       dbUser.defaultLocation = { name: params.location, lat: params.safeLat, lng: params.safeLng };

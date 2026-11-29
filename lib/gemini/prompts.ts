@@ -107,15 +107,21 @@ function collectTypicalWindows(
 
 function buildCurrentAirQualityPayload(input: VayuPulsePromptInput) {
   const p = input.pollutants ?? {};
-  return {
-    us_aqi: input.aqi ?? null,
-    pm25: p.pm25 ?? null,
-    pm10: p.pm10 ?? null,
-    no2: p.no2 ?? null,
-    ozone: p.ozone ?? null,
-    co: p.co ?? null,
-    so2: p.so2 ?? null,
-  };
+  const entries: Array<[string, number | undefined]> = [
+    ["us_aqi", input.aqi],
+    ["pm25", p.pm25],
+    ["pm10", p.pm10],
+    ["no2", p.no2],
+    ["ozone", p.ozone],
+    ["co", p.co],
+    ["so2", p.so2],
+  ];
+  return Object.fromEntries(
+    entries.filter(
+      (entry): entry is [string, number] =>
+        typeof entry[1] === "number" && Number.isFinite(entry[1])
+    )
+  );
 }
 
 /**

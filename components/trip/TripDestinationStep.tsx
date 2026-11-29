@@ -3,7 +3,12 @@
 import type { RefObject } from "react";
 import dynamic from "next/dynamic";
 import { ArrowRight, Loader2, MapPin, Plus, Search, X } from "lucide-react";
-import { formatOsmPlaceShortName, getAqiMeta, type OsmSearchResult } from "@/lib/airQuality";
+import {
+  formatAqiScaleLabel,
+  formatOsmPlaceShortName,
+  getAqiMeta,
+  type OsmSearchResult,
+} from "@/lib/airQuality";
 import type { TripDestination } from "@/components/PlanningAssistWizard";
 
 const LeafletMap = dynamic(() => import("@/app/onboarding/components/LeafletMap"), {
@@ -147,7 +152,7 @@ function TripDestinationsList({
   return (
     <div className="flex flex-col gap-1.5">
       {destinations.map((dest, idx) => {
-        const badge = getAqiMeta(dest.loadingAq ? undefined : dest.usAqi);
+        const badge = getAqiMeta(dest.loadingAq ? undefined : dest.usAqi, dest.scale);
         return (
           <div
             key={dest.id}
@@ -167,7 +172,9 @@ function TripDestinationsList({
                 <p className="text-xs text-on-surface-variant">
                   {dest.loadingAq
                     ? "Fetching Open-Meteo air quality..."
-                    : `PM2.5: ${dest.pm25} µg/m³ • PM10: ${dest.pm10} µg/m³`}
+                    : dest.pm25 !== undefined || dest.pm10 !== undefined
+                      ? `PM2.5: ${dest.pm25 !== undefined ? `${dest.pm25} µg/m³` : "Data unavailable"} • PM10: ${dest.pm10 !== undefined ? `${dest.pm10} µg/m³` : "Data unavailable"}`
+                      : "Data unavailable"}
                 </p>
               </div>
             </button>
@@ -180,7 +187,7 @@ function TripDestinationsList({
                   className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${badge.badgeBg} ${badge.badgeText} ${badge.badgeBorder}`}
                 >
                   {dest.usAqi !== undefined
-                    ? `AQI ${dest.usAqi} • ${badge.shortLabel}`
+                    ? `${formatAqiScaleLabel(dest.scale)} ${dest.usAqi} • ${badge.shortLabel}`
                     : "Data unavailable"}
                 </span>
               )}
@@ -206,8 +213,11 @@ export default function TripDestinationStep(props: TripDestinationStepProps) {
   const matchedDest = destinations.find(
     (d) => Math.abs(d.lat - mapCenter.lat) < 0.002 && Math.abs(d.lng - mapCenter.lng) < 0.002
   );
-  const pm25Display =
-    matchedDest?.pm25 !== undefined ? `${matchedDest.pm25} µg/m³` : "Tap map or search";
+  const pm25Display = matchedDest
+    ? matchedDest.pm25 !== undefined
+      ? `${matchedDest.pm25} µg/m³`
+      : "Data unavailable"
+    : "Tap map or search";
 
   return (
     <>

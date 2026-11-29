@@ -2,6 +2,7 @@
 
 import type { RoadmapPhaseFilter } from "@/hooks/useDashboardUi";
 import { formatTimeTo12Hour } from "@/lib/airQuality";
+import { getContentLangAttr, type SupportedLanguage } from "@/lib/validation";
 import type { AirPlan } from "@/types/airPlan";
 
 type RoadmapPhaseGroup = NonNullable<AirPlan["roadmap"]>[number];
@@ -33,6 +34,7 @@ interface RoadmapTabProps {
   progressSaved: boolean;
   hasUnsavedProgress: boolean;
   onSaveProgress: () => void;
+  language?: SupportedLanguage;
 }
 
 function RoadmapSaveActions(props: {
@@ -275,7 +277,7 @@ function RoadmapPhaseCard({
 }
 
 export default function RoadmapTab(props: RoadmapTabProps) {
-  const { aiPlan, roadmapCompleted, onToggleStep, phaseFilter } = props;
+  const { aiPlan, roadmapCompleted, onToggleStep, phaseFilter, language } = props;
   const phases = aiPlan?.roadmap || [];
   const allSteps = phases.flatMap((p) => p.steps || []);
   const completedCount = allSteps.filter((st) => roadmapCompleted[st.id]).length;
@@ -283,7 +285,10 @@ export default function RoadmapTab(props: RoadmapTabProps) {
     allSteps.length > 0 ? Math.round((completedCount / allSteps.length) * 100) : 0;
 
   return (
-    <section className="flex flex-col gap-6 w-full animate-fade-in">
+    <section
+      lang={getContentLangAttr(language)}
+      className="flex flex-col gap-6 w-full animate-fade-in"
+    >
       <RoadmapHeaderCard
         aiEvalMeta={props.aiEvalMeta}
         completedCount={completedCount}

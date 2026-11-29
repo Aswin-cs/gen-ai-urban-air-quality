@@ -27,6 +27,11 @@ export function normalizeLanguage(lang: unknown): SupportedLanguage {
   return "en";
 }
 
+/** Returns a `lang` attribute only when the content language differs from `"en"`. */
+export function getContentLangAttr(language?: SupportedLanguage): SupportedLanguage | undefined {
+  return language && language !== "en" ? language : undefined;
+}
+
 export interface TripDestinationInput {
   name: string;
   fullName?: string;

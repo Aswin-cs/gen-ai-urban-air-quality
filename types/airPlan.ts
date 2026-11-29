@@ -1,3 +1,5 @@
+import type { AqiScale } from "@/lib/airQualityConstants";
+
 export type RiskLevel = "low" | "moderate" | "high" | "severe";
 export type MainConcern = "pm25" | "pm10" | "ozone" | "no2" | "mixed";
 
@@ -20,6 +22,7 @@ export interface UserProfileState {
   location: string;
   coords?: { lat: number; lng: number };
   aqi?: number;
+  aqiScale?: AqiScale;
   pollutants?: Pollutants;
   householdProfile?: HouseholdProfileState;
 }
@@ -28,6 +31,7 @@ export interface HourlyTimelinePoint {
   time: string;
   label: string;
   aqi: number;
+  scale?: AqiScale;
   pm25: number;
   pm10: number;
   isNow?: boolean;

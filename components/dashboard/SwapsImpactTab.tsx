@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import {
-  co2eSavedKg,
   computeDailyImpactSummary,
+  computeWhatIfImpact,
   type DailyImpactSummaryInput,
   type DailyImpactSummaryResult,
+  type WhatIfToggles,
 } from "@/lib/impactMath";
+import { getContentLangAttr, type SupportedLanguage } from "@/lib/validation";
 import type { AirPlan, HourlyTimelinePoint, UserProfileState } from "@/types/airPlan";
 
 interface SwapsImpactTabProps {
@@ -15,16 +17,12 @@ interface SwapsImpactTabProps {
   hourlyTimeline?: HourlyTimelinePoint[];
   copiedNotice: boolean;
   onCopyCommunityNote: (note?: string) => void;
+  language?: SupportedLanguage;
 }
 
-type WhatIfKey = "purifier" | "cleanWindow" | "metro";
-type WhatIfState = Record<WhatIfKey, boolean>;
+type WhatIfKey = keyof WhatIfToggles;
 
-const INITIAL_WHAT_IF: WhatIfState = {
-  purifier: false,
-  cleanWindow: false,
-  metro: false,
-};
+const INITIAL_WHAT_IF: WhatIfToggles = { purifier: false, cleanWindow: false, metro: false };
 
 const WHAT_IF_OPTIONS: ReadonlyArray<{ key: WhatIfKey; label: string }> = [
   { key: "purifier", label: "run purifier at night" },
@@ -32,39 +30,14 @@ const WHAT_IF_OPTIONS: ReadonlyArray<{ key: WhatIfKey; label: string }> = [
   { key: "metro", label: "take metro instead of car" },
 ];
 
-const WHAT_IF_CAR_TO_METRO_KM = 10;
-
-function formatCigarettes(val: number): number {
-  return Number(val.toFixed(1));
-}
-
-function formatCo2e(val: number): number {
-  return Number(val.toFixed(2));
-}
-
-function computeWhatIfImpact(
-  baseInput: DailyImpactSummaryInput,
-  toggles: WhatIfState
-): DailyImpactSummaryResult {
-  const extraPct =
-    (toggles.purifier ? 18 : 0) + (toggles.cleanWindow ? 15 : 0) + (toggles.metro ? 5 : 0);
-  const adjustedPct = Math.min(100, (baseInput.reductionPercentage ?? 0) + extraPct);
-  const adjusted = computeDailyImpactSummary({
-    ...baseInput,
-    reductionPercentage: adjustedPct,
-  });
-  const metroBonus = toggles.metro ? co2eSavedKg(WHAT_IF_CAR_TO_METRO_KM, "car", "metro") : 0;
-  return {
-    cigarettesAvoided: adjusted.cigarettesAvoided,
-    pm25NotInhaledUg: adjusted.pm25NotInhaledUg,
-    co2eSavedKg: Number((adjusted.co2eSavedKg + metroBonus).toFixed(6)),
-  };
-}
+const roundTo = (val: number, decimals: number): number => Number(val.toFixed(decimals));
 
 function ImpactInNumbersRow({ impact }: { impact: DailyImpactSummaryResult }) {
-  const cigarettesText = formatCigarettes(impact.cigarettesAvoided);
-  const pm25Text = Math.round(impact.pm25NotInhaledUg);
-  const co2eText = formatCo2e(impact.co2eSavedKg);
+  const metrics = [
+    `≈ ${roundTo(impact.cigarettesAvoided, 1)} cigarettes avoided today`,
+    `${Math.round(impact.pm25NotInhaledUg)} µg PM2.5 not inhaled`,
+    `${roundTo(impact.co2eSavedKg, 2)} kg CO2e saved`,
+  ];
 
   return (
     <div className="p-3.5 rounded-2xl bg-surface-container-lowest border border-outline-variant flex flex-col gap-2.5">
@@ -74,21 +47,35 @@ function ImpactInNumbersRow({ impact }: { impact: DailyImpactSummaryResult }) {
           Awareness estimate, not medical advice
         </span>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
-        <div className="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/60">
-          <p className="text-xs font-semibold text-primary">
-            ≈ {cigarettesText} cigarettes avoided today
-          </p>
+      {impact.hasForecast ? (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
+          {metrics.map((label) => (
+            <div
+              key={label}
+              className="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/60"
+            >
+              <p className="text-xs font-semibold text-primary">{label}</p>
+            </div>
+          ))}
         </div>
-        <div className="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/60">
-          <p className="text-xs font-semibold text-primary">{pm25Text} µg PM2.5 not inhaled</p>
-        </div>
-        <div className="px-2.5 py-2 rounded-xl bg-surface-container-low border border-outline-variant/60">
-          <p className="text-xs font-semibold text-primary">{co2eText} kg CO2e saved</p>
-        </div>
-      </div>
+      ) : (
+        <p className="text-xs text-on-surface-variant text-center py-2">Forecast unavailable</p>
+      )}
     </div>
   );
+}
+
+function formatWhatIfAnnouncement(
+  hasActive: boolean,
+  before: DailyImpactSummaryResult,
+  after: DailyImpactSummaryResult
+): string {
+  if (!before.hasForecast) return "Forecast unavailable.";
+  if (!hasActive) return "Showing baseline daily impact numbers.";
+  const cigDiff = roundTo(after.cigarettesAvoided - before.cigarettesAvoided, 1);
+  const pm25Diff = Math.round(after.pm25NotInhaledUg - before.pm25NotInhaledUg);
+  const co2eDiff = roundTo(after.co2eSavedKg - before.co2eSavedKg, 2);
+  return `Simulated impact: ${roundTo(after.cigarettesAvoided, 1)} cigarettes avoided (+${cigDiff}), ${Math.round(after.pm25NotInhaledUg)} µg PM2.5 not inhaled (+${pm25Diff} µg), ${roundTo(after.co2eSavedKg, 2)} kg CO2e saved (+${co2eDiff} kg).`;
 }
 
 function WhatIfPanel({
@@ -97,18 +84,16 @@ function WhatIfPanel({
   before,
   after,
 }: {
-  toggles: WhatIfState;
+  toggles: WhatIfToggles;
   onToggle: (key: WhatIfKey) => void;
   before: DailyImpactSummaryResult;
   after: DailyImpactSummaryResult;
 }) {
   const hasActive = toggles.purifier || toggles.cleanWindow || toggles.metro;
-  const cigDiff = formatCigarettes(after.cigarettesAvoided - before.cigarettesAvoided);
+  const cigDiff = roundTo(after.cigarettesAvoided - before.cigarettesAvoided, 1);
   const pm25Diff = Math.round(after.pm25NotInhaledUg - before.pm25NotInhaledUg);
-  const co2eDiff = formatCo2e(after.co2eSavedKg - before.co2eSavedKg);
-  const liveAnnouncement = hasActive
-    ? `Simulated impact: ${formatCigarettes(after.cigarettesAvoided)} cigarettes avoided (+${cigDiff}), ${Math.round(after.pm25NotInhaledUg)} µg PM2.5 not inhaled (+${pm25Diff} µg), ${formatCo2e(after.co2eSavedKg)} kg CO2e saved (+${co2eDiff} kg).`
-    : "Showing baseline daily impact numbers.";
+  const co2eDiff = roundTo(after.co2eSavedKg - before.co2eSavedKg, 2);
+  const liveAnnouncement = formatWhatIfAnnouncement(hasActive, before, after);
 
   return (
     <div className="p-3.5 rounded-2xl bg-surface-container-lowest border border-outline-variant flex flex-col gap-2.5">
@@ -134,18 +119,18 @@ function WhatIfPanel({
           );
         })}
       </div>
-      {hasActive && (
+      {hasActive && before.hasForecast && (
         <div className="text-[11px] text-on-surface-variant bg-surface-container-low rounded-xl px-3 py-2 border border-outline-variant/60 flex flex-wrap gap-x-3 gap-y-1">
           <span>
-            Before → After: {formatCigarettes(before.cigarettesAvoided)} →{" "}
-            {formatCigarettes(after.cigarettesAvoided)} cig (+{cigDiff})
+            Before → After: {roundTo(before.cigarettesAvoided, 1)} →{" "}
+            {roundTo(after.cigarettesAvoided, 1)} cig (+{cigDiff})
           </span>
           <span>
             {Math.round(before.pm25NotInhaledUg)} → {Math.round(after.pm25NotInhaledUg)} µg PM2.5 (+
             {pm25Diff} µg)
           </span>
           <span>
-            {formatCo2e(before.co2eSavedKg)} → {formatCo2e(after.co2eSavedKg)} kg CO2e (+{co2eDiff}{" "}
+            {roundTo(before.co2eSavedKg, 2)} → {roundTo(after.co2eSavedKg, 2)} kg CO2e (+{co2eDiff}{" "}
             kg)
           </span>
         </div>
@@ -209,7 +194,7 @@ function ImpactSummaryCard({
   onCopyCommunityNote,
 }: {
   aiPlan: AirPlan;
-  whatIf: WhatIfState;
+  whatIf: WhatIfToggles;
   onToggleWhatIf: (key: WhatIfKey) => void;
   baselineImpact: DailyImpactSummaryResult;
   activeImpact: DailyImpactSummaryResult;
@@ -226,6 +211,9 @@ function ImpactSummaryCard({
             <div className="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant flex flex-col items-center text-center gap-2">
               <span className="text-3xl font-bold text-primary font-headline">
                 ~{summary.estimated_exposure_reduction_pct}%
+              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">
+                AI estimate
               </span>
               <span className="text-xs font-semibold text-on-surface">{summary.headline}</span>
             </div>
@@ -276,22 +264,26 @@ export default function SwapsImpactTab({
   hourlyTimeline,
   copiedNotice,
   onCopyCommunityNote,
+  language,
 }: SwapsImpactTabProps) {
-  const [whatIf, setWhatIf] = useState<WhatIfState>(INITIAL_WHAT_IF);
+  const [whatIf, setWhatIf] = useState<WhatIfToggles>(INITIAL_WHAT_IF);
   const baseInput: DailyImpactSummaryInput = {
-    currentPm25: userProfile?.pollutants?.pm25,
     hourlyPm25: hourlyTimeline?.map((point) => point.pm25),
-    reductionPercentage: aiPlan.impact_summary?.estimated_exposure_reduction_pct,
+    hourlyTimes: hourlyTimeline?.map((point) => point.time),
+    safeOutdoorWindow: aiPlan.safe_outdoor_window,
     commuteMode: userProfile?.householdProfile?.commute,
     vulnerabilities: userProfile?.householdProfile?.vulnerabilities,
   };
   const baselineImpact = computeDailyImpactSummary(baseInput);
-  const activeImpact = computeWhatIfImpact(baseInput, whatIf);
+  const activeImpact = computeWhatIfImpact(baseInput, baselineImpact, whatIf);
   const handleToggleWhatIf = (key: WhatIfKey) =>
     setWhatIf((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
-    <section className="flex flex-col gap-6 w-full animate-fade-in">
+    <section
+      lang={getContentLangAttr(language)}
+      className="flex flex-col gap-6 w-full animate-fade-in"
+    >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full items-stretch">
         <SustainableSwapsCard swaps={aiPlan?.sustainable_swaps || []} />
         <ImpactSummaryCard

@@ -58,9 +58,9 @@ interface SavedTripDoc {
 function pickLiveMetric(
   liveVal: number | undefined,
   cachedVal: number | undefined
-): number | string {
-  if (liveVal !== undefined) return liveVal;
-  return cachedVal !== undefined ? cachedVal : "--";
+): number | undefined {
+  if (typeof liveVal === "number" && Number.isFinite(liveVal)) return liveVal;
+  return typeof cachedVal === "number" && Number.isFinite(cachedVal) ? cachedVal : undefined;
 }
 
 async function mapDestinationLiveAq(dest: TripDestinationSummary) {
@@ -85,7 +85,15 @@ function formatLivePlaceLine(
   index: number
 ): string {
   const status = p.checkedLive ? "LIVE NOW" : "CACHED";
-  return `  ${index + 1}. ${p.name} [${status}]: US AQI ${p.liveAqi}, PM2.5 ${p.livePm25} µg/m³, PM10 ${p.livePm10} µg/m³, NO2 ${p.liveNo2}, Ozone ${p.liveOzone}`;
+  const parts = [
+    p.liveAqi !== undefined ? `US AQI ${p.liveAqi}` : null,
+    p.livePm25 !== undefined ? `PM2.5 ${p.livePm25} µg/m³` : null,
+    p.livePm10 !== undefined ? `PM10 ${p.livePm10} µg/m³` : null,
+    p.liveNo2 !== undefined ? `NO2 ${p.liveNo2}` : null,
+    p.liveOzone !== undefined ? `Ozone ${p.liveOzone}` : null,
+  ].filter(Boolean);
+  const metrics = parts.length > 0 ? parts.join(", ") : "Telemetry unavailable";
+  return `  ${index + 1}. ${p.name} [${status}]: ${metrics}`;
 }
 
 function formatSavedTripContext(

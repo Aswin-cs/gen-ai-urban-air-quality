@@ -15,6 +15,7 @@ import {
 import type { TripPlanPayload } from "@/components/PlanningAssistWizard";
 import type { ChatAction, ChatState } from "@/hooks/chatReducer";
 import { usePlanningModalFocusTrap, type ChipsDragState } from "@/hooks/useChatKeyboard";
+import type { SupportedLanguage } from "@/lib/validation";
 import type { AirPlan, UserProfileState } from "@/types/airPlan";
 import ChatHeader from "./ChatHeader";
 import ChatInput from "./ChatInput";
@@ -29,6 +30,7 @@ interface ChatWidgetProps {
   dispatch: Dispatch<ChatAction>;
   userProfile: UserProfileState;
   aiPlan: AirPlan | null;
+  language?: SupportedLanguage;
   isGeneratingTripPlan: boolean;
   chatFileInputRef: RefObject<HTMLInputElement | null>;
   chatLauncherRef: RefObject<HTMLButtonElement | null>;
@@ -101,6 +103,7 @@ function ChatDialogPanel(
         isGeneratingTripPlan={props.isGeneratingTripPlan}
         selectedChatTripPlaces={state.selectedChatTrip?.places}
         locationName={userProfile.location}
+        language={props.language}
       />
       <ChatInput
         chatInput={state.input}

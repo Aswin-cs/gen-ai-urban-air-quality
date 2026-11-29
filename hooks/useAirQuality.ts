@@ -32,29 +32,27 @@ function buildPoint(
   time: string,
   isNow: boolean,
   current: NonNullable<AirQualityApiResponse["current"]>,
-  raw: { aqi?: number; pm25?: number; pm10?: number }
+  raw: { aqi?: number; pm25?: number; pm10?: number; scale?: "NAQI" | "US_AQI" }
 ): HourlyTimelinePoint {
   const label = isNow
     ? "Now"
     : new Date(time).toLocaleTimeString([], { hour: "numeric", hour12: true });
+  const aqiVal = isNow ? current.usAqi : raw.aqi;
   return {
     time,
     label,
-    aqi: isNow && current.usAqi != null ? Math.round(current.usAqi) : Math.round(raw.aqi ?? 0),
-    pm25:
-      isNow && current.pm25 != null
-        ? Number(current.pm25.toFixed(1))
-        : Number((raw.pm25 ?? 0).toFixed(1)),
-    pm10:
-      isNow && current.pm10 != null
-        ? Number(current.pm10.toFixed(1))
-        : Number((raw.pm10 ?? 0).toFixed(1)),
+    aqi: Math.round(aqiVal ?? raw.aqi ?? 0),
+    scale: isNow && current.usAqi != null ? raw.scale : "US_AQI",
+    pm25: isNow ? pickFixed(current.pm25, raw.pm25, 0) : pickFixed(raw.pm25, undefined, 0),
+    pm10: isNow ? pickFixed(current.pm10, raw.pm10, 0) : pickFixed(raw.pm10, undefined, 0),
     isNow,
   };
 }
 
 function buildTimelinePoints(data: AirQualityApiResponse): HourlyTimelinePoint[] {
   const current = data.current || {};
+  const currentScale: "NAQI" | "US_AQI" =
+    data.source === "CPCB" || current.scale === "NAQI" ? "NAQI" : "US_AQI";
   const times = data.hourly?.time || [];
   const aqis = data.hourly?.us_aqi || [];
   const pm25s = data.hourly?.pm2_5 || [];
@@ -68,6 +66,7 @@ function buildTimelinePoints(data: AirQualityApiResponse): HourlyTimelinePoint[]
       aqi: aqis[idx],
       pm25: pm25s[idx],
       pm10: pm10s[idx],
+      scale: currentScale,
     });
   });
 }
@@ -76,7 +75,7 @@ function mergeTelemetryIntoProfile(
   prev: UserProfileState,
   current: NonNullable<AirQualityApiResponse["current"]>,
   nowPoint: HourlyTimelinePoint | undefined,
-  syncedAqi: number
+  synced: { aqi: number; scale: "NAQI" | "US_AQI" }
 ): UserProfileState {
   const pollutants: Pollutants = {
     ...prev.pollutants,
@@ -84,7 +83,7 @@ function mergeTelemetryIntoProfile(
     pm10: pickFixed(current.pm10, nowPoint?.pm10, prev.pollutants?.pm10 ?? 0),
     no2: pickFixed(current.no2, prev.pollutants?.no2, 0),
   };
-  const nextProfile = { ...prev, aqi: syncedAqi, pollutants };
+  const nextProfile = { ...prev, aqi: synced.aqi, aqiScale: synced.scale, pollutants };
   if (typeof window !== "undefined") {
     try {
       localStorage.setItem(STORAGE_KEYS.userProfile, JSON.stringify(nextProfile));
@@ -95,6 +94,21 @@ function mergeTelemetryIntoProfile(
   return nextProfile;
 }
 
+function resolveSyncPayload(
+  data: AirQualityApiResponse,
+  points: HourlyTimelinePoint[]
+): { aqi: number; scale: "NAQI" | "US_AQI" } | null {
+  const current = data.current || {};
+  const syncedAqi = current.usAqi != null ? Math.round(current.usAqi) : points[0]?.aqi;
+  if (syncedAqi == null) return null;
+  const currentScale: "NAQI" | "US_AQI" =
+    data.source === "CPCB" || current.scale === "NAQI" ? "NAQI" : "US_AQI";
+  return {
+    aqi: syncedAqi,
+    scale: current.usAqi != null ? currentScale : "US_AQI",
+  };
+}
+
 export function useAirQuality(
   coords: { lat: number; lng: number } | undefined,
   onSyncProfileTelemetry: (updater: (prev: UserProfileState) => UserProfileState) => void
@@ -103,7 +117,6 @@ export function useAirQuality(
   const [timelineMetric, setTimelineMetric] = useState<"aqi" | "pm25">("aqi");
   const [hoveredHourIdx, setHoveredHourIdx] = useState<number | null>(null);
   const [isLoadingTimeline, setIsLoadingTimeline] = useState(false);
-
   const reqIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const liveTelemetrySyncedRef = useRef(false);
@@ -123,13 +136,13 @@ export function useAirQuality(
     try {
       const data = await fetchAirQualityTelemetry(lat, lng, controller.signal);
       if (reqId !== reqIdRef.current) return;
-
       const points = buildTimelinePoints(data);
-      const current = data.current || {};
-      const syncedAqi = current.usAqi != null ? Math.round(current.usAqi) : points[0]?.aqi;
-      if (syncedAqi != null) {
+      const synced = resolveSyncPayload(data, points);
+      if (synced) {
         liveTelemetrySyncedRef.current = true;
-        onSyncRef.current((prev) => mergeTelemetryIntoProfile(prev, current, points[0], syncedAqi));
+        onSyncRef.current((prev) =>
+          mergeTelemetryIntoProfile(prev, data.current || {}, points[0], synced)
+        );
       }
       if (points.length > 0) setHourlyTimeline(points);
     } catch (err: unknown) {

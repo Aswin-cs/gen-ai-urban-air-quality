@@ -39,7 +39,9 @@ export default function DashboardEmptyState({
         <span className="material-symbols-outlined text-4xl text-primary">eco</span>
       </div>
       <div className="text-center max-w-md">
-        <h1 className="text-xl font-bold text-on-surface">Welcome to VayuPulse</h1>
+        <h1 tabIndex={-1} className="text-xl font-bold text-on-surface">
+          Welcome to VayuPulse
+        </h1>
         <p className="text-sm text-on-surface-variant mt-2 leading-relaxed">
           Set up your household profile to generate a personalized air quality protection plan
           powered by Gemini AI.

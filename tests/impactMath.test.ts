@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  PURIFIER_REMOVAL_FRACTION,
   cigarettesEquivalent,
   co2eSavedKg,
   computeDailyImpactSummary,
+  computeWhatIfImpact,
   pm25InhaledUg,
   reductionPct,
   type ImpactMember,
@@ -69,31 +71,99 @@ test("reductionPct computes percentage drop and handles zero, negative, and out-
   assert.equal(reductionPct(Number.POSITIVE_INFINITY, 50), 0);
 });
 
-test("computeDailyImpactSummary blends PM2.5, hourly forecast, member tier, and commute mode", () => {
-  const carHousehold = computeDailyImpactSummary({
-    currentPm25: 100,
-    hourlyPm25: [80, 120],
-    reductionPercentage: 44,
+test("computeDailyImpactSummary computes forecast-present, flat-forecast, and forecast-missing cases", () => {
+  // Forecast-present using safe_outdoor_window matching forecast timestamp
+  const withWindow = computeDailyImpactSummary({
+    hourlyPm25: [120, 60, 100],
+    hourlyTimes: ["2026-12-05T10:00", "2026-12-05T14:00", "2026-12-05T18:00"],
+    safeOutdoorWindow: { available: true, start: "13:30", end: "16:00" },
     commuteMode: "car",
+    vulnerabilities: ["adult"],
+  });
+  assert.equal(withWindow.hasForecast, true);
+  assert.equal(Math.round(withWindow.computedReductionPct), 36);
+  assert.equal(Number(withWindow.cigarettesAvoided.toFixed(2)), 1.52);
+  assert.equal(Math.round(withWindow.pm25NotInhaledUg), 133);
+  assert.equal(withWindow.co2eSavedKg, 0);
+
+  // Forecast-present falling back to lowest 2-hour contiguous forecast window
+  const lowest2h = computeDailyImpactSummary({
+    hourlyPm25: [120, 80, 40, 60],
+    commuteMode: "metro",
     vulnerabilities: ["children"],
   });
-  assert.equal(carHousehold.cigarettesAvoided, 2);
-  assert.equal(carHousehold.pm25NotInhaledUg, 105.6);
-  assert.equal(carHousehold.co2eSavedKg, 1.4);
+  assert.equal(lowest2h.hasForecast, true);
+  assert.equal(Number(lowest2h.computedReductionPct.toFixed(2)), 33.33);
+  assert.equal(Math.round(lowest2h.pm25NotInhaledUg), 60);
+  assert.equal(lowest2h.co2eSavedKg, 0);
 
-  const seniorMetro = computeDailyImpactSummary({
-    hourlyPm25: [50, Number.NaN, -5],
-    reductionPercentage: 50,
-    commuteMode: "metro",
-    vulnerabilities: ["seniors"],
+  // Flat-forecast: before === after => 0 reduction, 0 cigarettes, 0 µg not inhaled
+  const flat = computeDailyImpactSummary({
+    hourlyPm25: [80, 80, 80, 80],
+    hourlyTimes: ["2026-12-05T10:00", "2026-12-05T14:00", "2026-12-05T16:00", "2026-12-05T18:00"],
+    safeOutdoorWindow: { available: true, start: "13:30", end: "16:00" },
+    commuteMode: "wfh",
   });
-  assert.equal(seniorMetro.pm25NotInhaledUg, 90);
-  assert.equal(seniorMetro.co2eSavedKg, 0.3);
+  assert.equal(flat.hasForecast, true);
+  assert.equal(flat.computedReductionPct, 0);
+  assert.equal(flat.cigarettesAvoided, 0);
+  assert.equal(flat.pm25NotInhaledUg, 0);
+  assert.equal(flat.co2eSavedKg, 0);
 
-  const empty = computeDailyImpactSummary({ commuteMode: "wfh" });
-  assert.deepEqual(empty, {
+  // Forecast-missing: empty or all invalid readings => hasForecast false
+  const missingEmpty = computeDailyImpactSummary({ commuteMode: "car" });
+  assert.deepEqual(missingEmpty, {
+    hasForecast: false,
+    computedReductionPct: 0,
     cigarettesAvoided: 0,
     pm25NotInhaledUg: 0,
     co2eSavedKg: 0,
   });
+
+  const missingInvalid = computeDailyImpactSummary({
+    hourlyPm25: [Number.NaN, -10],
+    vulnerabilities: ["seniors"],
+  });
+  assert.equal(missingInvalid.hasForecast, false);
+  assert.equal(missingInvalid.cigarettesAvoided, 0);
+  assert.equal(missingInvalid.pm25NotInhaledUg, 0);
+});
+
+test("computeWhatIfImpact computes purifier, cleanWindow, and single metro swap without magic constants", () => {
+  const input = {
+    hourlyPm25: [120, 60],
+    hourlyTimes: ["2026-12-05T10:00", "2026-12-05T14:00"],
+    safeOutdoorWindow: { available: true, start: "13:30", end: "16:00" },
+    commuteMode: "car",
+    vulnerabilities: ["adult"],
+  };
+  const baseline = computeDailyImpactSummary(input);
+  assert.equal(baseline.co2eSavedKg, 0);
+
+  const metroOnly = computeWhatIfImpact(input, baseline, {
+    purifier: false,
+    cleanWindow: false,
+    metro: true,
+  });
+  assert.equal(metroOnly.co2eSavedKg, co2eSavedKg(10, "car", "metro"));
+  assert.equal(metroOnly.pm25NotInhaledUg, baseline.pm25NotInhaledUg);
+
+  const metroOnAlreadyMetro = computeWhatIfImpact(
+    { ...input, commuteMode: "metro" },
+    computeDailyImpactSummary({ ...input, commuteMode: "metro" }),
+    { purifier: false, cleanWindow: false, metro: true }
+  );
+  assert.equal(metroOnAlreadyMetro.co2eSavedKg, 0);
+
+  const purifierOnly = computeWhatIfImpact(input, baseline, {
+    purifier: true,
+    cleanWindow: false,
+    metro: false,
+  });
+  const nightPct = reductionPct(90, 90 * (1 - PURIFIER_REMOVAL_FRACTION));
+  assert.equal(nightPct, 50);
+  assert.equal(
+    purifierOnly.pm25NotInhaledUg,
+    baseline.pm25NotInhaledUg + pm25InhaledUg(90 * (nightPct / 100), 8, "adult")
+  );
 });

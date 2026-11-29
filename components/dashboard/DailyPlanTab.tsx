@@ -1,6 +1,7 @@
 "use client";
 
 import type { DashboardTab } from "@/hooks/useDashboardUi";
+import { getContentLangAttr, type SupportedLanguage } from "@/lib/validation";
 import type { AirPlan, HourlyTimelinePoint } from "@/types/airPlan";
 import DailyRoutineGrid from "./DailyRoutineGrid";
 import ExposureProtectionSidebar from "./ExposureProtectionSidebar";
@@ -17,6 +18,7 @@ interface DailyPlanTabProps {
   isLoadingTimeline: boolean;
   onNavigateTab: (tab: DashboardTab) => void;
   vulnerabilities?: string[];
+  language?: SupportedLanguage;
 }
 
 export default function DailyPlanTab({
@@ -30,9 +32,13 @@ export default function DailyPlanTab({
   isLoadingTimeline,
   onNavigateTab,
   vulnerabilities,
+  language,
 }: DailyPlanTabProps) {
   return (
-    <section className="flex flex-col gap-6 w-full animate-fade-in">
+    <section
+      lang={getContentLangAttr(language)}
+      className="flex flex-col gap-6 w-full animate-fade-in"
+    >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full items-stretch">
         <SafeOutdoorWindowCard
           aiPlan={aiPlan}

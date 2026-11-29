@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  formatAqiScaleLabel,
   formatOsmPlaceShortName,
   formatTimeTo12Hour,
   getAqiMeta,
@@ -59,6 +60,22 @@ describe("Core Client Lib Utilities", () => {
     expect(getHeroRiskMeta(undefined, 90).label).toBe("Moderate Risk");
     expect(getHeroRiskMeta(undefined, 180).label).toBe("High Risk");
     expect(getHeroRiskMeta(undefined, 280).label).toBe("Severe Risk");
+
+    // NAQI vs US AQI band & risk selection
+    expect(formatAqiScaleLabel("NAQI")).toBe("NAQI");
+    expect(formatAqiScaleLabel("US_AQI")).toBe("US AQI");
+    expect(getAqiMeta(50, "NAQI").shortLabel).toBe("Good");
+    expect(getAqiMeta(100, "NAQI").shortLabel).toBe("Satisfactory");
+    expect(getAqiMeta(150, "NAQI").shortLabel).toBe("Moderate");
+    expect(getAqiMeta(150, "US_AQI").shortLabel).toBe("Sensitive");
+    expect(getAqiMeta(250, "NAQI").shortLabel).toBe("Poor");
+    expect(getAqiMeta(350, "NAQI").shortLabel).toBe("Very Poor");
+    expect(getAqiMeta(450, "NAQI").shortLabel).toBe("Severe");
+    expect(getHeroRiskMeta(undefined, 150, "NAQI").label).toBe("Moderate Risk");
+    expect(getHeroRiskMeta(undefined, 150, "US_AQI").label).toBe("High Risk");
+    expect(getHeroRiskMeta(undefined, 90, "NAQI").label).toBe("Low Risk");
+    expect(getHeroRiskMeta(undefined, 250, "NAQI").label).toBe("High Risk");
+    expect(getHeroRiskMeta(undefined, 350, "NAQI").label).toBe("Severe Risk");
 
     expect(formatTimeTo12Hour("00:15")).toBe("12:15 AM");
     expect(formatTimeTo12Hour("12:00")).toBe("12:00 PM");

@@ -78,7 +78,7 @@ function useInitialGreeting(
     const loc = userProfile.location.split(",")[0];
     const aqi = userProfile.aqi ?? 342;
     const pm25 = userProfile.pollutants?.pm25 ?? 178;
-    const aqiDesc = getHeroRiskMeta(aiPlan?.status?.risk_level, aqi).label;
+    const aqiDesc = getHeroRiskMeta(aiPlan?.status?.risk_level, aqi, userProfile.aqiScale).label;
     const timer = setTimeout(() => {
       dispatch({
         type: "INIT_GREETING",
@@ -95,6 +95,7 @@ function useInitialGreeting(
     messagesLength,
     userProfile.location,
     userProfile.aqi,
+    userProfile.aqiScale,
     userProfile.pollutants?.pm25,
     aiPlan?.status?.risk_level,
     dispatch,

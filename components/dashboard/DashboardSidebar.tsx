@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Session } from "next-auth";
 import { signIn, signOut } from "next-auth/react";
-import type { DashboardTab } from "@/hooks/useDashboardUi";
+import { DASHBOARD_TAB_LABELS, type DashboardTab } from "@/hooks/useDashboardUi";
 import type { UserProfileState } from "@/types/airPlan";
 
 interface DashboardSidebarProps {
@@ -22,11 +22,15 @@ interface DashboardSidebarProps {
 }
 
 const NAV_TABS: Array<{ id: DashboardTab; icon: string; label: string }> = [
-  { id: "daily-plan", icon: "today", label: "Daily Plan" },
-  { id: "roadmap", icon: "route", label: "Action Roadmap" },
-  { id: "indoor-air-lab", icon: "family_restroom", label: "Family & Home" },
-  { id: "sustainable-swaps", icon: "eco", label: "Swaps & Impact" },
-  { id: "planning-assist", icon: "travel_explore", label: "Planning Assist" },
+  { id: "daily-plan", icon: "today", label: DASHBOARD_TAB_LABELS["daily-plan"] },
+  { id: "roadmap", icon: "route", label: DASHBOARD_TAB_LABELS.roadmap },
+  { id: "indoor-air-lab", icon: "family_restroom", label: DASHBOARD_TAB_LABELS["indoor-air-lab"] },
+  { id: "sustainable-swaps", icon: "eco", label: DASHBOARD_TAB_LABELS["sustainable-swaps"] },
+  {
+    id: "planning-assist",
+    icon: "travel_explore",
+    label: DASHBOARD_TAB_LABELS["planning-assist"],
+  },
 ];
 
 function SidebarAccountMenu({

@@ -141,6 +141,40 @@ describe("Chat Components & Accessibility", () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  it("ChatMessageBubble sets lang attribute on AI bubbles only when language is not 'en'", () => {
+    const sampleMessages = [
+      { sender: "user" as const, text: "Check AQI", time: "10:00 AM" },
+      { sender: "ai" as const, text: "आज बाहर हवा खराब है।", time: "10:01 AM" },
+    ];
+    const { rerender } = render(
+      <ChatMessageList
+        messages={sampleMessages}
+        planningAssistMode={false}
+        onOpenPlanningAssist={vi.fn()}
+        isAiReplying={false}
+        isGeneratingTripPlan={false}
+        language="hi"
+      />
+    );
+
+    const aiBubble = screen.getByText("आज बाहर हवा खराब है।").closest("div");
+    const userBubble = screen.getByText("Check AQI").closest("div");
+    expect(aiBubble).toHaveAttribute("lang", "hi");
+    expect(userBubble).not.toHaveAttribute("lang");
+
+    rerender(
+      <ChatMessageList
+        messages={sampleMessages}
+        planningAssistMode={false}
+        onOpenPlanningAssist={vi.fn()}
+        isAiReplying={false}
+        isGeneratingTripPlan={false}
+        language="en"
+      />
+    );
+    expect(screen.getByText("आज बाहर हवा खराब है।").closest("div")).not.toHaveAttribute("lang");
+  });
+
   it("ChatInput handles textarea input, Enter submission, trip clear, and alert dismiss", () => {
     const onSubmit = vi.fn((e?: React.FormEvent) => e?.preventDefault());
     const onChangeInput = vi.fn();

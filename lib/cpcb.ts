@@ -20,6 +20,7 @@ interface CpcbRawRecord {
 
 export interface CpcbStationReading {
   aqi: number;
+  scale: "NAQI";
   pm25?: number;
   pm10?: number;
   no2?: number;
@@ -183,6 +184,7 @@ export async function fetchNearestCpcbAq(
 
   return {
     aqi,
+    scale: "NAQI",
     pm25: best.subIndices["PM2.5"],
     pm10: best.subIndices["PM10"],
     no2: best.subIndices["NO2"],

@@ -100,6 +100,7 @@ export interface IAiEvaluation extends Document {
   };
   telemetry: {
     aqi?: number;
+    scale?: "NAQI" | "US_AQI";
     pm25?: number;
     pm10?: number;
     no2?: number;
@@ -163,6 +164,7 @@ const AiEvaluationSchema: Schema<IAiEvaluation> = new Schema(
     },
     telemetry: {
       aqi: { type: Number },
+      scale: { type: String, enum: ["NAQI", "US_AQI"] },
       pm25: { type: Number },
       pm10: { type: Number },
       no2: { type: Number },

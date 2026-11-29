@@ -33,6 +33,7 @@ function buildPlanPayload(state: OnboardingFormState) {
     location: state.locationQuery,
     coords: state.coords,
     aqi: state.airQualityData?.usAqi ?? 145,
+    aqiScale: state.airQualityData?.scale,
     pollutants: resolvePollutantsWithDefaults(state.airQualityData),
     householdProfile: {
       vulnerabilities: state.vulnerabilities,

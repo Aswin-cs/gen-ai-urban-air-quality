@@ -59,7 +59,13 @@ export default function LocationStep(props: LocationStepProps) {
         lat={coords.lat}
         lng={coords.lng}
         stationName={connectedStation.name}
-        pm25={airQualityData ? `${airQualityData.pm25} µg/m³` : "Live Sync"}
+        pm25={
+          airQualityData
+            ? airQualityData.pm25 !== undefined
+              ? `${airQualityData.pm25} µg/m³`
+              : "Data unavailable"
+            : "Live Sync"
+        }
         onLocationChange={onMapLocationChange}
       />
 

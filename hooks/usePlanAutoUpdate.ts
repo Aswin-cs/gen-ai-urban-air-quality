@@ -12,16 +12,18 @@ import type { AirPlan, HourlyTimelinePoint, Pollutants, UserProfileState } from 
 async function fetchFreshTelemetry(
   lat: number,
   lng: number,
-  fallbackAqi: number | undefined,
-  fallbackPollutants: Pollutants | undefined
+  fallback: { aqi?: number; aqiScale?: "NAQI" | "US_AQI"; pollutants?: Pollutants }
 ) {
-  let aqi = fallbackAqi;
-  let pollutants = fallbackPollutants;
+  let aqi = fallback.aqi;
+  let aqiScale = fallback.aqiScale;
+  let pollutants = fallback.pollutants;
   try {
     const aqJson = await fetchAirQualityTelemetry(lat, lng).catch(() => null);
     const aq = aqJson?.current || (await fetchCurrentOpenMeteoAq(lat, lng));
     if (aq && aq.usAqi != null) {
       aqi = aq.usAqi;
+      aqiScale =
+        aqJson?.source === "CPCB" || aq.scale === "NAQI" ? ("NAQI" as const) : ("US_AQI" as const);
       pollutants = {
         pm25: aq.pm25 ?? 0,
         pm10: aq.pm10 ?? 0,
@@ -34,7 +36,7 @@ async function fetchFreshTelemetry(
   } catch (aqErr: unknown) {
     logger.warn("Live telemetry recheck failed, falling back to server telemetry:", aqErr);
   }
-  return { aqi, pollutants };
+  return { aqi, aqiScale, pollutants };
 }
 
 async function executeRecalibration(params: {
@@ -49,13 +51,12 @@ async function executeRecalibration(params: {
     params;
   const lat = userProfile.coords?.lat ?? DEFAULT_COORDS.lat;
   const lng = userProfile.coords?.lng ?? DEFAULT_COORDS.lng;
-  const { aqi, pollutants } = await fetchFreshTelemetry(
-    lat,
-    lng,
-    userProfile.aqi,
-    userProfile.pollutants
-  );
-  const updatedProfile = { ...userProfile, aqi, pollutants };
+  const { aqi, aqiScale, pollutants } = await fetchFreshTelemetry(lat, lng, {
+    aqi: userProfile.aqi,
+    aqiScale: userProfile.aqiScale,
+    pollutants: userProfile.pollutants,
+  });
+  const updatedProfile = { ...userProfile, aqi, aqiScale, pollutants };
   setUserProfile(updatedProfile);
   void refreshTimeline(lat, lng);
 

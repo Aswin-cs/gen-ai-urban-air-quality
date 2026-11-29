@@ -3,24 +3,41 @@ import {
   HAZARDOUS_AQI_META,
   HERO_RISK_META,
   LOADING_AQI_META,
+  NAQI_BANDS,
+  SEVERE_NAQI_META,
+  formatAqiScaleLabel,
   type AqiMeta,
+  type AqiScale,
   type HeroRiskMeta,
 } from "./airQualityConstants";
 
-export type { AqiMeta, HeroRiskMeta };
+export { formatAqiScaleLabel, type AqiMeta, type AqiScale, type HeroRiskMeta };
 
-export function getAqiMeta(usAqi?: number): AqiMeta {
-  if (usAqi === undefined || Number.isNaN(usAqi)) return LOADING_AQI_META;
-  const band = AQI_BANDS.find((entry) => usAqi <= entry.maxAqi);
+export function getAqiMeta(aqi?: number, scale: AqiScale = "US_AQI"): AqiMeta {
+  if (aqi === undefined || Number.isNaN(aqi)) return LOADING_AQI_META;
+  if (scale === "NAQI") {
+    const band = NAQI_BANDS.find((entry) => aqi <= entry.maxAqi);
+    return band ? band.meta : SEVERE_NAQI_META;
+  }
+  const band = AQI_BANDS.find((entry) => aqi <= entry.maxAqi);
   return band ? band.meta : HAZARDOUS_AQI_META;
 }
 
 const RISK_LEVEL_LIST = ["low", "moderate", "high", "severe"] as const;
 
-function resolveRiskLevel(riskLevel?: string, aqi?: number): HeroRiskMeta["level"] {
+function resolveRiskLevel(
+  riskLevel?: string,
+  aqi?: number,
+  scale: AqiScale = "US_AQI"
+): HeroRiskMeta["level"] {
   const matched = RISK_LEVEL_LIST.find((level) => level === riskLevel);
   if (matched) return matched;
   if (aqi == null || Number.isNaN(aqi)) return "moderate";
+  if (scale === "NAQI") {
+    if (aqi <= 100) return "low";
+    if (aqi <= 200) return "moderate";
+    return aqi <= 300 ? "high" : "severe";
+  }
   if (aqi <= 50) return "low";
   if (aqi <= 100) return "moderate";
   return aqi <= 200 ? "high" : "severe";
@@ -28,10 +45,14 @@ function resolveRiskLevel(riskLevel?: string, aqi?: number): HeroRiskMeta["level
 
 /**
  * Normalizes the 4-tier Hero Risk Banner levels ("low" | "moderate" | "high" | "severe")
- * so the Navbar, 12-Hour Timeline, and Chatbot badges match the Hero Risk Banner.
+ * using scale-aware thresholds ("NAQI" vs "US_AQI") when no explicit risk level is set.
  */
-export function getHeroRiskMeta(riskLevel?: string, aqi?: number): HeroRiskMeta {
-  return HERO_RISK_META[resolveRiskLevel(riskLevel, aqi)];
+export function getHeroRiskMeta(
+  riskLevel?: string,
+  aqi?: number,
+  scale: AqiScale = "US_AQI"
+): HeroRiskMeta {
+  return HERO_RISK_META[resolveRiskLevel(riskLevel, aqi, scale)];
 }
 
 /**
@@ -55,18 +76,27 @@ export function formatTimeTo12Hour(input?: string | null): string {
 export interface CurrentOpenMeteoAq {
   usAqi?: number;
   europeanAqi?: number;
-  pm25: number;
-  pm10: number;
-  no2: number;
-  ozone: number;
-  co: number;
-  so2: number;
+  scale?: AqiScale;
+  pm25?: number;
+  pm10?: number;
+  no2?: number;
+  ozone?: number;
+  co?: number;
+  so2?: number;
 }
 
 const AQ_CACHE_TTL_MS = 5 * 60 * 1000;
 const AQ_CACHE_MAX_ENTRIES = 100;
 const aqCache = new Map<string, { data: CurrentOpenMeteoAq; expiresAt: number }>();
 const aqInFlight = new Map<string, Promise<CurrentOpenMeteoAq | null>>();
+
+function parseOptionalInt(val: unknown): number | undefined {
+  return typeof val === "number" && Number.isFinite(val) ? Math.round(val) : undefined;
+}
+
+function parseOptionalMetric(val: unknown): number | undefined {
+  return typeof val === "number" && Number.isFinite(val) ? Number(val.toFixed(1)) : undefined;
+}
 
 async function loadFreshOpenMeteoAq(
   lat: number,
@@ -79,23 +109,17 @@ async function loadFreshOpenMeteoAq(
     if (!res.ok) return null;
     const data = await res.json();
     const c = data?.current || {};
-    const round1 = (val: unknown, fallback: number) =>
-      Number((typeof val === "number" ? val : fallback).toFixed(1));
+    const usAqi = parseOptionalInt(c.us_aqi);
     const parsed: CurrentOpenMeteoAq = {
-      usAqi:
-        typeof c.us_aqi === "number" && Number.isFinite(c.us_aqi)
-          ? Math.round(c.us_aqi)
-          : undefined,
-      europeanAqi:
-        typeof c.european_aqi === "number" && Number.isFinite(c.european_aqi)
-          ? Math.round(c.european_aqi)
-          : undefined,
-      pm25: round1(c.pm2_5, 40),
-      pm10: round1(c.pm10, 70),
-      no2: round1(c.nitrogen_dioxide, 25),
-      ozone: round1(c.ozone, 35),
-      co: round1(c.carbon_monoxide, 450),
-      so2: round1(c.sulphur_dioxide, 10),
+      usAqi,
+      europeanAqi: parseOptionalInt(c.european_aqi),
+      scale: usAqi !== undefined ? "US_AQI" : undefined,
+      pm25: parseOptionalMetric(c.pm2_5),
+      pm10: parseOptionalMetric(c.pm10),
+      no2: parseOptionalMetric(c.nitrogen_dioxide),
+      ozone: parseOptionalMetric(c.ozone),
+      co: parseOptionalMetric(c.carbon_monoxide),
+      so2: parseOptionalMetric(c.sulphur_dioxide),
     };
     if (aqCache.size >= AQ_CACHE_MAX_ENTRIES) {
       const oldestKey = aqCache.keys().next().value;

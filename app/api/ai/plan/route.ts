@@ -24,6 +24,77 @@ function sanitizeCoordinate(val: unknown, min: number, max: number, fallback: nu
   return Number.isFinite(num) && num >= min && num <= max ? num : fallback;
 }
 
+function parseAqiScale(raw: unknown): "NAQI" | "US_AQI" | undefined {
+  return raw === "NAQI" || raw === "US_AQI" ? raw : undefined;
+}
+
+function optionalString(raw: unknown): string | undefined {
+  return typeof raw === "string" ? raw : undefined;
+}
+
+async function generateAndPersistPlan(body: Record<string, unknown>, userEmail?: string | null) {
+  const coords = (body.coords ?? {}) as { lat?: unknown; lng?: unknown };
+  const safeLat = sanitizeCoordinate(coords.lat, -90, 90, DEFAULT_COORDS.lat);
+  const safeLng = sanitizeCoordinate(coords.lng, -180, 180, DEFAULT_COORDS.lng);
+  const location = optionalString(body.location);
+  const { resolvedAqi, resolvedScale, resolvedPollutants, resolvedHourly } =
+    await resolvePlanTelemetryInputs({
+      lat: safeLat,
+      lng: safeLng,
+      aqi: typeof body.aqi === "number" ? body.aqi : undefined,
+      scale: parseAqiScale(body.scale ?? body.aqiScale),
+      pollutants: body.pollutants as Parameters<typeof resolvePlanTelemetryInputs>[0]["pollutants"],
+      hourlyForecast: body.hourlyForecast as Parameters<
+        typeof resolvePlanTelemetryInputs
+      >[0]["hourlyForecast"],
+      refreshTelemetry: Boolean(body.refreshTelemetry),
+    });
+
+  const promptText = buildVayuPulsePrompt({
+    location,
+    aqi: resolvedAqi,
+    pollutants: resolvedPollutants,
+    hourlyForecast: resolvedHourly,
+    householdProfile: body.householdProfile as Parameters<
+      typeof buildVayuPulsePrompt
+    >[0]["householdProfile"],
+    language: normalizeLanguage(body.language),
+    customPrompt: optionalString(body.customPrompt)?.slice(0, 1500),
+  });
+
+  const rawImage = body.image as { data?: string; mimeType?: string } | undefined;
+  const result = await generateWithGeminiFallback({
+    prompt: promptText,
+    systemInstruction: DEFAULT_SYSTEM_INSTRUCTION,
+    responseSchema: AIR_PLAN_RESPONSE_SCHEMA,
+    image: rawImage?.data
+      ? { data: rawImage.data, mimeType: rawImage.mimeType || "image/jpeg" }
+      : undefined,
+  });
+
+  const evaluationId =
+    userEmail && result.parsedJson
+      ? await persistGeneratedAiPlan({
+          userEmail,
+          location,
+          safeLat,
+          safeLng,
+          evaluationType: optionalString(body.evaluationType),
+          resolvedAqi,
+          resolvedScale,
+          resolvedPollutants,
+          householdProfile: body.householdProfile as Record<string, unknown> | undefined,
+          parsedJson: result.parsedJson,
+          rawText: result.text,
+          modelUsed: result.modelUsed,
+          promptText,
+          attempts: result.attempts,
+        })
+      : null;
+
+  return { resolvedAqi, resolvedScale, resolvedPollutants, result, evaluationId };
+}
+
 export const POST = withAuthApiHandler(
   {
     context: "Gemini AI plan generation error",
@@ -40,60 +111,13 @@ export const POST = withAuthApiHandler(
     const imageError = validatePlanImageInput(body.image);
     if (imageError) return imageError;
 
-    const safeLat = sanitizeCoordinate(body.coords?.lat, -90, 90, DEFAULT_COORDS.lat);
-    const safeLng = sanitizeCoordinate(body.coords?.lng, -180, 180, DEFAULT_COORDS.lng);
-    const { resolvedAqi, resolvedPollutants, resolvedHourly } = await resolvePlanTelemetryInputs({
-      lat: safeLat,
-      lng: safeLng,
-      aqi: body.aqi,
-      pollutants: body.pollutants,
-      hourlyForecast: body.hourlyForecast,
-      refreshTelemetry: body.refreshTelemetry,
-    });
-
-    const promptText = buildVayuPulsePrompt({
-      location: body.location,
-      aqi: resolvedAqi,
-      pollutants: resolvedPollutants,
-      hourlyForecast: resolvedHourly,
-      householdProfile: body.householdProfile,
-      language: normalizeLanguage(body.language),
-      customPrompt:
-        typeof body.customPrompt === "string" ? body.customPrompt.slice(0, 1500) : undefined,
-    });
-
-    const result = await generateWithGeminiFallback({
-      prompt: promptText,
-      systemInstruction: DEFAULT_SYSTEM_INSTRUCTION,
-      responseSchema: AIR_PLAN_RESPONSE_SCHEMA,
-      image: body.image
-        ? { data: body.image.data, mimeType: body.image.mimeType || "image/jpeg" }
-        : undefined,
-    });
-
-    const evaluationId =
-      auth.email && result.parsedJson
-        ? await persistGeneratedAiPlan({
-            userEmail: auth.email,
-            location: body.location,
-            safeLat,
-            safeLng,
-            evaluationType: body.evaluationType,
-            resolvedAqi,
-            resolvedPollutants,
-            householdProfile: body.householdProfile,
-            parsedJson: result.parsedJson,
-            rawText: result.text,
-            modelUsed: result.modelUsed,
-            promptText,
-            attempts: result.attempts,
-          })
-        : null;
+    const { resolvedAqi, resolvedScale, resolvedPollutants, result, evaluationId } =
+      await generateAndPersistPlan(body, auth.email);
 
     return NextResponse.json({
       success: true,
       data: result.parsedJson,
-      telemetry: { aqi: resolvedAqi, pollutants: resolvedPollutants },
+      telemetry: { aqi: resolvedAqi, scale: resolvedScale, pollutants: resolvedPollutants },
       rawText: result.text,
       modelUsed: result.modelUsed,
       attempts: result.attempts,

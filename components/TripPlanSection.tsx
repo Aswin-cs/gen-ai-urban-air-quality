@@ -8,6 +8,7 @@ import TripHeroAlertsOverview from "@/components/trip/TripHeroAlertsOverview";
 import TripRoadmapPacking from "@/components/trip/TripRoadmapPacking";
 import type { TripPlanResponse } from "@/components/trip/tripPlanUtils";
 import { saveTripProgressApi } from "@/lib/api";
+import { getContentLangAttr, type SupportedLanguage } from "@/lib/validation";
 
 export type { TripPlanResponse };
 
@@ -25,6 +26,7 @@ interface TripPlanSectionProps {
   onEditTrip: () => void;
   onClose: () => void;
   onDelete: () => void;
+  language?: SupportedLanguage;
   onProgressSaved?: (
     tripPlanId: string,
     progress: { roadmapSteps: string[]; packingItems: string[] }
@@ -181,6 +183,7 @@ export default function TripPlanSection({
   onEditTrip,
   onClose,
   onDelete,
+  language,
   onProgressSaved,
 }: TripPlanSectionProps) {
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
@@ -226,7 +229,10 @@ export default function TripPlanSection({
   const safeDayIdx = Math.min(selectedDayIdx, Math.max(0, plan.days.length - 1));
 
   return (
-    <section className="w-full rounded-3xl bg-surface-container-lowest border border-outline-variant shadow-xs p-5 md:p-8 flex flex-col gap-7 animate-fade-in">
+    <section
+      lang={getContentLangAttr(language)}
+      className="w-full rounded-3xl bg-surface-container-lowest border border-outline-variant shadow-xs p-5 md:p-8 flex flex-col gap-7 animate-fade-in"
+    >
       <TripHeroAlertsOverview
         plan={plan}
         onEditTrip={onEditTrip}

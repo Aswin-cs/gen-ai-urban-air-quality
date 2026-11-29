@@ -1,3 +1,9 @@
+export type AqiScale = "NAQI" | "US_AQI";
+
+export function formatAqiScaleLabel(scale: AqiScale = "US_AQI"): string {
+  return scale === "NAQI" ? "NAQI" : "US AQI";
+}
+
 export interface AqiMeta {
   label: string;
   shortLabel: string;
@@ -112,6 +118,54 @@ export const HAZARDOUS_AQI_META: AqiMeta = {
   badgeBorder: "border-aqi-hazardous-border",
   barColor: "bg-aqi-hazardous-bar",
   riskReductionEstimate: "Critical exposure — strict indoor sealing required",
+};
+
+export const NAQI_BANDS: Array<{ maxAqi: number; meta: AqiMeta }> = [
+  { maxAqi: 50, meta: { ...AQI_BANDS[0].meta, label: "Good", shortLabel: "Good" } },
+  {
+    maxAqi: 100,
+    meta: {
+      ...AQI_BANDS[1].meta,
+      label: "Satisfactory",
+      shortLabel: "Satisfactory",
+      description: "Air quality is satisfactory; minor breathing discomfort to sensitive people.",
+    },
+  },
+  {
+    maxAqi: 200,
+    meta: {
+      ...AQI_BANDS[1].meta,
+      label: "Moderate",
+      shortLabel: "Moderate",
+      description:
+        "Breathing discomfort to people with lung disease, asthma, heart disease, children and older adults.",
+    },
+  },
+  {
+    maxAqi: 300,
+    meta: {
+      ...AQI_BANDS[3].meta,
+      label: "Poor",
+      shortLabel: "Poor",
+      description: "Breathing discomfort to people on prolonged exposure.",
+    },
+  },
+  {
+    maxAqi: 400,
+    meta: {
+      ...AQI_BANDS[4].meta,
+      label: "Very Poor",
+      shortLabel: "Very Poor",
+      description: "Respiratory illness to the people on prolonged exposure.",
+    },
+  },
+];
+
+export const SEVERE_NAQI_META: AqiMeta = {
+  ...HAZARDOUS_AQI_META,
+  label: "Severe",
+  shortLabel: "Severe",
+  description: "Affects healthy people and seriously impacts those with existing diseases.",
 };
 
 export const HERO_RISK_META: Record<HeroRiskMeta["level"], HeroRiskMeta> = {

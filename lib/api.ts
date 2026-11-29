@@ -39,6 +39,7 @@ export async function fetchAirQualityTelemetry(lat: number, lng: number, signal?
     current?: {
       time?: string;
       usAqi?: number;
+      scale?: "NAQI" | "US_AQI";
       pm25?: number;
       pm10?: number;
       no2?: number;
@@ -74,7 +75,7 @@ export async function fetchUserStatus(signal?: AbortSignal) {
         updatedAt?: string;
         evaluationType?: string;
         aiPlan?: AirPlan | string | null;
-        telemetry?: { aqi?: number } & Partial<Pollutants>;
+        telemetry?: { aqi?: number; scale?: "NAQI" | "US_AQI" } & Partial<Pollutants>;
         progress?: {
           roadmap?: Record<string, boolean>;
           indoorChecklist?: Record<string, boolean>;
@@ -99,6 +100,7 @@ export async function recalibrateAirPlanApi(payload: {
   location: string;
   coords?: { lat: number; lng: number };
   aqi?: number;
+  scale?: "NAQI" | "US_AQI";
   pollutants?: Pollutants;
   hourlyForecast: Array<{ time: string; us_aqi: number; pm25: number }>;
   householdProfile?: UserProfileState["householdProfile"];
@@ -109,7 +111,7 @@ export async function recalibrateAirPlanApi(payload: {
   return requestJson<{
     success: boolean;
     data?: AirPlan;
-    telemetry?: { aqi?: number; pollutants?: Pollutants };
+    telemetry?: { aqi?: number; scale?: "NAQI" | "US_AQI"; pollutants?: Pollutants };
     evaluationId?: string;
     modelUsed?: string;
   }>("/api/ai/plan", {

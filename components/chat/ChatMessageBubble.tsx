@@ -1,5 +1,6 @@
 "use client";
 
+import { getContentLangAttr, type SupportedLanguage } from "@/lib/validation";
 import type { ChatMessageItem } from "@/types/airPlan";
 import UploadedImage from "./UploadedImage";
 
@@ -7,13 +8,16 @@ interface ChatMessageBubbleProps {
   msg: ChatMessageItem;
   planningAssistMode: boolean;
   onOpenPlanningAssist: () => void;
+  language?: SupportedLanguage;
 }
 
 export default function ChatMessageBubble({
   msg,
   planningAssistMode,
   onOpenPlanningAssist,
+  language,
 }: ChatMessageBubbleProps) {
+  const aiLang = msg.sender === "ai" ? getContentLangAttr(language) : undefined;
   return (
     <div
       className={`flex items-start gap-2.5 max-w-[88%] ${
@@ -30,6 +34,7 @@ export default function ChatMessageBubble({
       )}
       <div className="flex flex-col gap-1">
         <div
+          lang={aiLang}
           className={`px-4 py-3 text-xs leading-relaxed whitespace-pre-line flex flex-col gap-2 ${
             msg.sender === "user"
               ? "bg-primary-container text-on-primary rounded-[20px] rounded-br-[6px] shadow-xs"

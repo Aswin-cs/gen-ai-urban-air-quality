@@ -6,6 +6,7 @@ import type { ChatAction, ChatState } from "@/hooks/chatReducer";
 import type { useAirQuality } from "@/hooks/useAirQuality";
 import type { useDashboardUi } from "@/hooks/useDashboardUi";
 import type { usePlan } from "@/hooks/usePlan";
+import { getContentLangAttr } from "@/lib/validation";
 import DailyPlanTab from "./DailyPlanTab";
 import DashboardEmptyState from "./DashboardEmptyState";
 import HeroStatusBanner from "./HeroStatusBanner";
@@ -82,6 +83,7 @@ export default function DashboardMainContent({
           plan.setOpenTripPlanId(null);
           plan.setTripPlanError(null);
         }}
+        language={plan.language}
       />
     );
   }
@@ -103,11 +105,15 @@ export default function DashboardMainContent({
           status={plan.aiPlan.status}
           doThisNow={plan.aiPlan.do_this_now}
           dataConfidence={plan.aiPlan.data_confidence}
+          language={plan.language}
         />
       )}
       <ActiveDashboardTab ui={ui} plan={plan} aq={aq} />
       {plan.aiPlan.safety_note && ui.activeTab !== "daily-plan" && (
-        <div className="p-4 rounded-2xl bg-error-container/40 border border-error/20 flex items-start gap-3 text-xs text-on-surface">
+        <div
+          lang={getContentLangAttr(plan.language)}
+          className="p-4 rounded-2xl bg-error-container/40 border border-error/20 flex items-start gap-3 text-xs text-on-surface"
+        >
           <span
             aria-hidden="true"
             className="material-symbols-outlined text-error text-xl shrink-0"
@@ -146,6 +152,7 @@ function ActiveDashboardTab({
           isLoadingTimeline={aq.isLoadingTimeline}
           onNavigateTab={ui.setActiveTab}
           vulnerabilities={plan.userProfile.householdProfile?.vulnerabilities}
+          language={plan.language}
         />
       );
     case "roadmap":
@@ -165,6 +172,7 @@ function ActiveDashboardTab({
           progressSaved={plan.progressSaved}
           hasUnsavedProgress={plan.hasUnsavedProgress}
           onSaveProgress={() => void plan.handleSaveProgress()}
+          language={plan.language}
         />
       );
     case "indoor-air-lab":
@@ -181,6 +189,7 @@ function ActiveDashboardTab({
           progressSaved={plan.progressSaved}
           hasUnsavedProgress={plan.hasUnsavedProgress}
           onSaveProgress={() => void plan.handleSaveProgress()}
+          language={plan.language}
         />
       );
     case "sustainable-swaps":
@@ -191,6 +200,7 @@ function ActiveDashboardTab({
           hourlyTimeline={aq.hourlyTimeline}
           copiedNotice={ui.copiedNotice}
           onCopyCommunityNote={ui.copyCommunityNote}
+          language={plan.language}
         />
       );
     default:

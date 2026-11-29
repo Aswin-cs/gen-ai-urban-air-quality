@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  formatAqiScaleLabel,
   getAqiMeta,
   getHeroRiskMeta,
   formatTimeTo12Hour,
@@ -136,13 +137,13 @@ test("fetchCurrentOpenMeteoAq deduplicates concurrent in-flight requests", async
   }
 });
 
-test("fetchCurrentOpenMeteoAq returns undefined for missing us_aqi and european_aqi instead of fake defaults", async () => {
+test("fetchCurrentOpenMeteoAq returns undefined for missing fields instead of fake defaults", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async () =>
     ({
       ok: true,
       json: async () => ({
-        current: { pm2_5: 42.3, pm10: 88.1, us_aqi: null, european_aqi: undefined },
+        current: { pm2_5: 42.3, us_aqi: null, european_aqi: undefined },
       }),
     }) as unknown as Response) as typeof fetch;
 
@@ -152,6 +153,11 @@ test("fetchCurrentOpenMeteoAq returns undefined for missing us_aqi and european_
     assert.equal(res.usAqi, undefined);
     assert.equal(res.europeanAqi, undefined);
     assert.equal(res.pm25, 42.3);
+    assert.equal(res.pm10, undefined);
+    assert.equal(res.no2, undefined);
+    assert.equal(res.ozone, undefined);
+    assert.equal(res.co, undefined);
+    assert.equal(res.so2, undefined);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -229,4 +235,42 @@ test("formatTimeTo12Hour converts 24-hour times and ranges to AM/PM", () => {
   assert.equal(formatTimeTo12Hour("12:00"), "12:00 PM");
   assert.equal(formatTimeTo12Hour("06:00 - 11:59"), "6:00 AM - 11:59 AM");
   assert.equal(formatTimeTo12Hour("1:30 PM"), "1:30 PM");
+});
+
+test("getAqiMeta and getHeroRiskMeta select NAQI vs US_AQI band tables by scale (150 comparison)", () => {
+  assert.equal(formatAqiScaleLabel("NAQI"), "NAQI");
+  assert.equal(formatAqiScaleLabel("US_AQI"), "US AQI");
+  assert.equal(formatAqiScaleLabel(undefined), "US AQI");
+
+  // Same numeric reading (150) has different meaning under CPCB NAQI vs US AQI
+  const naqi150 = getAqiMeta(150, "NAQI");
+  assert.equal(naqi150.shortLabel, "Moderate");
+  assert.equal(naqi150.label, "Moderate");
+  const naqi150Hero = getHeroRiskMeta(undefined, 150, "NAQI");
+  assert.equal(naqi150Hero.level, "moderate");
+  assert.equal(naqi150Hero.label, "Moderate Risk");
+
+  const us150 = getAqiMeta(150, "US_AQI");
+  assert.equal(us150.shortLabel, "Sensitive");
+  assert.equal(us150.label, "Unhealthy for Sensitive Groups");
+  const us150Hero = getHeroRiskMeta(undefined, 150, "US_AQI");
+  assert.equal(us150Hero.level, "high");
+  assert.equal(us150Hero.label, "High Risk");
+
+  // Verify full CPCB NAQI band thresholds
+  assert.equal(getAqiMeta(50, "NAQI").shortLabel, "Good");
+  assert.equal(getAqiMeta(51, "NAQI").shortLabel, "Satisfactory");
+  assert.equal(getAqiMeta(100, "NAQI").shortLabel, "Satisfactory");
+  assert.equal(getAqiMeta(101, "NAQI").shortLabel, "Moderate");
+  assert.equal(getAqiMeta(200, "NAQI").shortLabel, "Moderate");
+  assert.equal(getAqiMeta(201, "NAQI").shortLabel, "Poor");
+  assert.equal(getAqiMeta(300, "NAQI").shortLabel, "Poor");
+  assert.equal(getAqiMeta(301, "NAQI").shortLabel, "Very Poor");
+  assert.equal(getAqiMeta(400, "NAQI").shortLabel, "Very Poor");
+  assert.equal(getAqiMeta(401, "NAQI").shortLabel, "Severe");
+
+  assert.equal(getHeroRiskMeta(undefined, 100, "NAQI").level, "low");
+  assert.equal(getHeroRiskMeta(undefined, 200, "NAQI").level, "moderate");
+  assert.equal(getHeroRiskMeta(undefined, 300, "NAQI").level, "high");
+  assert.equal(getHeroRiskMeta(undefined, 301, "NAQI").level, "severe");
 });

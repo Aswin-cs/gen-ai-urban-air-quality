@@ -1,6 +1,7 @@
 "use client";
 
 import { MaterialCircularProgress } from "@/components/MaterialLoader";
+import type { SupportedLanguage } from "@/lib/validation";
 import type { ChatMessageItem } from "@/types/airPlan";
 import ChatMessageBubble from "./ChatMessageBubble";
 
@@ -12,6 +13,7 @@ interface ChatMessageListProps {
   isGeneratingTripPlan: boolean;
   selectedChatTripPlaces?: string;
   locationName?: string;
+  language?: SupportedLanguage;
 }
 
 export default function ChatMessageList({
@@ -22,6 +24,7 @@ export default function ChatMessageList({
   isGeneratingTripPlan,
   selectedChatTripPlaces,
   locationName,
+  language,
 }: ChatMessageListProps) {
   const statusText = isGeneratingTripPlan
     ? "Building your Trip & Outdoor Air Plan..."
@@ -43,6 +46,7 @@ export default function ChatMessageList({
           msg={msg}
           planningAssistMode={planningAssistMode}
           onOpenPlanningAssist={onOpenPlanningAssist}
+          language={language}
         />
       ))}
 

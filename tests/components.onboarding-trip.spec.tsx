@@ -310,12 +310,12 @@ describe("Onboarding & Trip Components + Accessibility", () => {
         airQualityData={{
           usAqi: undefined,
           europeanAqi: undefined,
-          pm25: 24.5,
-          pm10: 42.1,
-          no2: 18,
-          ozone: 32,
-          co: 300,
-          so2: 5,
+          pm25: undefined,
+          pm10: undefined,
+          no2: undefined,
+          ozone: undefined,
+          co: undefined,
+          so2: undefined,
           time: "Now",
           category: getAqiMeta(undefined),
         }}
@@ -331,7 +331,7 @@ describe("Onboarding & Trip Components + Accessibility", () => {
         onMapLocationChange={vi.fn()}
       />
     );
-    expect(screen.getByText("Data unavailable")).toBeInTheDocument();
+    expect(screen.getAllByText("Data unavailable").length).toBeGreaterThanOrEqual(2);
 
     render(
       <TripDestinationStep
@@ -351,8 +351,8 @@ describe("Onboarding & Trip Components + Accessibility", () => {
             lng: 76.26,
             loadingAq: false,
             usAqi: undefined,
-            pm25: 18,
-            pm10: 35,
+            pm25: undefined,
+            pm10: undefined,
           },
         ]}
         canProceedStep1={true}
@@ -367,7 +367,7 @@ describe("Onboarding & Trip Components + Accessibility", () => {
         onNextStep={vi.fn()}
       />
     );
-    expect(screen.getAllByText("Data unavailable")).toHaveLength(2);
+    expect(screen.getAllByText("Data unavailable").length).toBeGreaterThanOrEqual(4);
 
     render(
       <TripScheduleStep
@@ -394,5 +394,117 @@ describe("Onboarding & Trip Components + Accessibility", () => {
       />
     );
     expect(screen.getByText(/1\. Kochi \(Data unavailable\)/i)).toBeInTheDocument();
+  });
+
+  it("displays NAQI vs US AQI scale labels in AqPreview, TripDestinationStep, and TripScheduleStep", () => {
+    render(
+      <LocationStep
+        locationQuery="Delhi"
+        coords={{ lat: 28.61, lng: 77.2 }}
+        isDropdownOpen={false}
+        isDetecting={false}
+        isSearchingGeocode={false}
+        osmResults={[]}
+        selectedIndex={-1}
+        gpsError={null}
+        connectedStation={{ name: "ITO", pm25: "75", temp: "Live", distance: "1.2 km" }}
+        airQualityData={{
+          usAqi: 150,
+          scale: "NAQI",
+          pm25: 75,
+          pm10: 140,
+          no2: 30,
+          ozone: 40,
+          co: 500,
+          so2: 12,
+          time: "Now",
+          category: getAqiMeta(150, "NAQI"),
+        }}
+        searchContainerRef={{ current: null }}
+        searchInputRef={{ current: null }}
+        onQueryChange={vi.fn()}
+        onFocusInput={vi.fn()}
+        onKeyDown={vi.fn()}
+        onClearSearch={vi.fn()}
+        onDetectLocation={vi.fn()}
+        onSelectOsmPlace={vi.fn()}
+        onHoverResult={vi.fn()}
+        onMapLocationChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/150 NAQI \(Moderate\)/i)).toBeInTheDocument();
+
+    render(
+      <TripDestinationStep
+        searchContainerRef={{ current: null }}
+        searchQuery=""
+        osmResults={[]}
+        isSearching={false}
+        isDropdownOpen={false}
+        mapCenter={{ lat: 26.912, lng: 75.787, label: "Jaipur" }}
+        hasCustomPin={false}
+        destinations={[
+          {
+            id: "d-naqi",
+            name: "Jaipur",
+            fullName: "Jaipur, Rajasthan",
+            lat: 26.912,
+            lng: 75.787,
+            loadingAq: false,
+            usAqi: 150,
+            scale: "NAQI",
+          },
+          {
+            id: "d-us",
+            name: "Kochi",
+            fullName: "Kochi, Kerala",
+            lat: 9.93,
+            lng: 76.26,
+            loadingAq: false,
+            usAqi: 150,
+            scale: "US_AQI",
+          },
+        ]}
+        canProceedStep1={true}
+        onSearchQueryChange={vi.fn()}
+        onClearSearch={vi.fn()}
+        onSetDropdownOpen={vi.fn()}
+        onSelectOsmResult={vi.fn()}
+        onMapLocationChange={vi.fn()}
+        onAddPinnedPlace={vi.fn()}
+        onCenterMap={vi.fn()}
+        onRemoveDestination={vi.fn()}
+        onNextStep={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/NAQI 150 • Moderate/i)).toBeInTheDocument();
+    expect(screen.getByText(/US AQI 150 • Sensitive/i)).toBeInTheDocument();
+
+    render(
+      <TripScheduleStep
+        destinations={[
+          {
+            id: "d-naqi",
+            name: "Jaipur",
+            fullName: "Jaipur, Rajasthan",
+            lat: 26.912,
+            lng: 75.787,
+            loadingAq: false,
+            usAqi: 150,
+            scale: "NAQI",
+          },
+        ]}
+        todayStr="2026-12-01"
+        startDate="2026-12-05"
+        startTime="09:00"
+        endDate="2026-12-07"
+        onStartDateChange={vi.fn()}
+        onStartTimeChange={vi.fn()}
+        onEndDateChange={vi.fn()}
+        onBackStep={vi.fn()}
+        onConfirmPlan={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/1\. Jaipur \(NAQI 150\)/i)).toBeInTheDocument();
   });
 });

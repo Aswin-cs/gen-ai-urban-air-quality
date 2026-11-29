@@ -1,6 +1,7 @@
 "use client";
 
 import { MaterialCircularProgress } from "@/components/MaterialLoader";
+import { formatAqiScaleLabel } from "@/lib/airQuality";
 import type { HourlyTimelinePoint, RiskLevel } from "@/types/airPlan";
 import {
   computeForecastGeometry,
@@ -27,7 +28,12 @@ function ForecastSummaryBar({
   riskLevel?: RiskLevel;
 }) {
   const { activePoint, bestHour, peakHour, ptRisk } = geometry;
-  const dotBg = getTimelinePointColor(activePoint.pt.aqi, riskLevel, activePoint.pt.isNow);
+  const pt = activePoint.pt;
+  const dotBg = getTimelinePointColor(pt.aqi, riskLevel, pt.isNow, pt.scale);
+  const summaryMetrics = [
+    Number.isFinite(pt.pm25) ? `PM2.5: ${pt.pm25} µg/m³` : null,
+    Number.isFinite(pt.pm10) ? `PM10: ${pt.pm10} µg/m³` : null,
+  ].filter(Boolean);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
@@ -46,19 +52,17 @@ function ForecastSummaryBar({
         <span aria-hidden="true" className="text-on-surface-variant">
           •
         </span>
-        <span className="font-semibold text-primary">AQI {activePoint.pt.aqi}</span>
-        <span aria-hidden="true" className="text-on-surface-variant">
-          •
+        <span className="font-semibold text-primary">
+          {formatAqiScaleLabel(activePoint.pt.scale)} {activePoint.pt.aqi}
         </span>
-        <span className="text-on-surface-variant font-medium">
-          PM2.5: {activePoint.pt.pm25} µg/m³
-        </span>
-        <span aria-hidden="true" className="text-on-surface-variant hidden sm:inline">
-          •
-        </span>
-        <span className="text-on-surface-variant font-medium hidden sm:inline">
-          PM10: {activePoint.pt.pm10} µg/m³
-        </span>
+        {summaryMetrics.map((text) => (
+          <span key={text} className="text-on-surface-variant font-medium">
+            <span aria-hidden="true" className="mr-2">
+              •
+            </span>
+            {text}
+          </span>
+        ))}
       </div>
       <div className="flex items-center gap-2 text-xs">
         <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-semibold">
@@ -72,15 +76,7 @@ function ForecastSummaryBar({
   );
 }
 
-function ForecastPointMarker({
-  point,
-  idx,
-  isHovered,
-  dotColor,
-  padY,
-  height,
-  onHoverHour,
-}: {
+function ForecastPointMarker(props: {
   point: ForecastChartGeometry["coords"][number];
   idx: number;
   isHovered: boolean;
@@ -89,6 +85,7 @@ function ForecastPointMarker({
   height: number;
   onHoverHour: (idx: number | null) => void;
 }) {
+  const { point, idx, isHovered, dotColor, padY, height, onHoverHour } = props;
   return (
     <g
       className="cursor-pointer"
@@ -129,33 +126,15 @@ function ForecastPointMarker({
   );
 }
 
-function ForecastSvgCanvas({
-  geometry,
-  shortLocation,
-  riskLevel,
-  hoveredHourIdx,
-  onHoverHour,
-}: {
+function ForecastSvgCanvas(props: {
   geometry: ForecastChartGeometry;
   shortLocation: string;
   riskLevel?: RiskLevel;
   hoveredHourIdx: number | null;
   onHoverHour: (idx: number | null) => void;
 }) {
-  const {
-    width,
-    height,
-    padX,
-    padY,
-    chartH,
-    maxVal,
-    range,
-    coords,
-    linePath,
-    areaPath,
-    bestHour,
-    peakHour,
-  } = geometry;
+  const { geometry, shortLocation, riskLevel, hoveredHourIdx, onHoverHour } = props;
+  const { width, height, padX, padY, chartH, maxVal, range, coords, bestHour, peakHour } = geometry;
 
   return (
     <div className="w-full overflow-hidden">
@@ -197,9 +176,9 @@ function ForecastSvgCanvas({
           );
         })}
 
-        <path d={areaPath} fill="url(#aqTimelineGradient)" />
+        <path d={geometry.areaPath} fill="url(#aqTimelineGradient)" />
         <path
-          d={linePath}
+          d={geometry.linePath}
           fill="none"
           stroke="var(--color-primary)"
           strokeWidth="2.5"
@@ -212,28 +191,43 @@ function ForecastSvgCanvas({
             point={c}
             idx={idx}
             isHovered={hoveredHourIdx === idx}
-            dotColor={getTimelinePointColor(c.pt.aqi, riskLevel, c.pt.isNow)}
+            dotColor={getTimelinePointColor(c.pt.aqi, riskLevel, c.pt.isNow, c.pt.scale)}
             padY={padY}
             height={height}
             onHoverHour={onHoverHour}
           />
         ))}
       </svg>
+
+      <table className="sr-only">
+        <caption>Hourly air quality forecast for {shortLocation}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Time</th>
+            <th scope="col">AQI</th>
+            <th scope="col">PM2.5</th>
+          </tr>
+        </thead>
+        <tbody>
+          {coords.map(({ pt }, idx) => (
+            <tr key={`${pt.time}-${idx}`}>
+              <td>{pt.label}</td>
+              <td>
+                {Number.isFinite(pt.aqi)
+                  ? `${formatAqiScaleLabel(pt.scale)} ${pt.aqi}`
+                  : "Data unavailable"}
+              </td>
+              <td>{Number.isFinite(pt.pm25) ? `${pt.pm25} µg/m³` : "Data unavailable"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-export default function HourlyForecastChart({
-  locationName,
-  riskLevel,
-  hourlyTimeline,
-  timelineMetric,
-  onChangeMetric,
-  hoveredHourIdx,
-  onHoverHour,
-  isLoading,
-}: HourlyForecastChartProps) {
-  const shortLocation = locationName ? locationName.split(",")[0] : "your location";
+export default function HourlyForecastChart(props: HourlyForecastChartProps) {
+  const shortLocation = props.locationName ? props.locationName.split(",")[0] : "your location";
 
   return (
     <div className="flex flex-col gap-3 pt-2 border-t border-outline-variant">
@@ -255,10 +249,10 @@ export default function HourlyForecastChart({
             <button
               key={metric}
               type="button"
-              aria-pressed={timelineMetric === metric}
-              onClick={() => onChangeMetric(metric)}
+              aria-pressed={props.timelineMetric === metric}
+              onClick={() => props.onChangeMetric(metric)}
               className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                timelineMetric === metric
+                props.timelineMetric === metric
                   ? "bg-surface-container-lowest text-primary shadow-2xs"
                   : "text-on-surface-variant hover:text-on-surface"
               }`}
@@ -269,36 +263,39 @@ export default function HourlyForecastChart({
         </div>
       </div>
 
-      {isLoading && hourlyTimeline.length === 0 ? (
+      {props.isLoading && props.hourlyTimeline.length === 0 ? (
         <div className="h-44 rounded-2xl bg-surface-container-low flex items-center justify-center gap-2 text-xs text-on-surface-variant">
           <MaterialCircularProgress size={18} strokeWidth={5} />
           <span>Loading 12-hour forecast...</span>
         </div>
-      ) : hourlyTimeline.length > 0 ? (
+      ) : (
         (() => {
           const geometry = computeForecastGeometry(
-            hourlyTimeline,
-            timelineMetric,
-            hoveredHourIdx,
-            riskLevel
+            props.hourlyTimeline,
+            props.timelineMetric,
+            props.hoveredHourIdx,
+            props.riskLevel
           );
+          if (!geometry) {
+            return (
+              <div className="h-32 rounded-2xl bg-surface-container-low flex items-center justify-center text-xs text-on-surface-variant">
+                12-hour forecast unavailable right now.
+              </div>
+            );
+          }
           return (
             <div className="bg-surface-container-low rounded-2xl p-3.5 border border-outline-variant/70 flex flex-col gap-2">
-              <ForecastSummaryBar geometry={geometry} riskLevel={riskLevel} />
+              <ForecastSummaryBar geometry={geometry} riskLevel={props.riskLevel} />
               <ForecastSvgCanvas
                 geometry={geometry}
                 shortLocation={shortLocation}
-                riskLevel={riskLevel}
-                hoveredHourIdx={hoveredHourIdx}
-                onHoverHour={onHoverHour}
+                riskLevel={props.riskLevel}
+                hoveredHourIdx={props.hoveredHourIdx}
+                onHoverHour={props.onHoverHour}
               />
             </div>
           );
         })()
-      ) : (
-        <div className="h-32 rounded-2xl bg-surface-container-low flex items-center justify-center text-xs text-on-surface-variant">
-          12-hour forecast unavailable right now.
-        </div>
       )}
     </div>
   );

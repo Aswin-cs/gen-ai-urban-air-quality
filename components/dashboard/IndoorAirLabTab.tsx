@@ -1,6 +1,7 @@
 "use client";
 
 import { formatTimeTo12Hour } from "@/lib/airQuality";
+import { getContentLangAttr, type SupportedLanguage } from "@/lib/validation";
 import type { AirPlan } from "@/types/airPlan";
 
 interface IndoorAirLabTabProps {
@@ -11,6 +12,7 @@ interface IndoorAirLabTabProps {
   progressSaved: boolean;
   hasUnsavedProgress: boolean;
   onSaveProgress: () => void;
+  language?: SupportedLanguage;
 }
 
 function getSaveButtonMeta(isSaving: boolean, isSaved: boolean, hasUnsaved: boolean) {
@@ -124,10 +126,13 @@ function IndoorChecklistCard({
 }
 
 export default function IndoorAirLabTab(props: IndoorAirLabTabProps) {
-  const { aiPlan } = props;
+  const { aiPlan, language } = props;
 
   return (
-    <section className="flex flex-col gap-6 w-full animate-fade-in">
+    <section
+      lang={getContentLangAttr(language)}
+      className="flex flex-col gap-6 w-full animate-fade-in"
+    >
       <IndoorChecklistCard {...props} />
 
       {aiPlan?.member_guidance && aiPlan.member_guidance.length > 0 && (

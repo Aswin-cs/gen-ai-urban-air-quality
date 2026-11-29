@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
-import { getHeroRiskMeta } from "@/lib/airQuality";
+import { formatAqiScaleLabel, getHeroRiskMeta } from "@/lib/airQuality";
 import { normalizeLanguage, SUPPORTED_LANGUAGES, type SupportedLanguage } from "@/lib/validation";
 import type { AirPlan, UserProfileState } from "@/types/airPlan";
 
@@ -25,7 +25,11 @@ function HeaderTelemetryPill({
   aiPlan: AirPlan | null;
 }) {
   if (userProfile.aqi == null) return null;
-  const heroRisk = getHeroRiskMeta(aiPlan?.status?.risk_level, userProfile.aqi);
+  const heroRisk = getHeroRiskMeta(
+    aiPlan?.status?.risk_level,
+    userProfile.aqi,
+    userProfile.aqiScale
+  );
 
   return (
     <div className="hidden md:flex items-center gap-3 bg-surface-container-low border border-outline-variant rounded-full px-4 py-1.5 text-xs shadow-inner">
@@ -36,7 +40,9 @@ function HeaderTelemetryPill({
           />
           <span className={`relative inline-flex rounded-full h-2 w-2 ${heroRisk.dotBg}`} />
         </span>
-        <span className="text-on-surface-variant font-medium">AQI</span>
+        <span className="text-on-surface-variant font-medium">
+          {formatAqiScaleLabel(userProfile.aqiScale)}
+        </span>
         <span className="font-bold text-on-surface text-sm">{userProfile.aqi}</span>
         <span
           className={`font-semibold px-2 py-0.5 rounded-full text-xs border ${heroRisk.badgeBg} ${heroRisk.badgeText} ${heroRisk.badgeBorder}`}

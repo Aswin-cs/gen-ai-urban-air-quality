@@ -1,17 +1,20 @@
 "use client";
 
+import { getContentLangAttr, type SupportedLanguage } from "@/lib/validation";
 import type { AirPlan } from "@/types/airPlan";
 
 interface HeroStatusBannerProps {
   status: NonNullable<AirPlan["status"]>;
   doThisNow?: AirPlan["do_this_now"];
   dataConfidence?: AirPlan["data_confidence"];
+  language?: SupportedLanguage;
 }
 
 export default function HeroStatusBanner({
   status,
   doThisNow,
   dataConfidence,
+  language,
 }: HeroStatusBannerProps) {
   const bannerSurface =
     status.risk_level === "severe"
@@ -31,6 +34,7 @@ export default function HeroStatusBanner({
 
   return (
     <div
+      lang={getContentLangAttr(language)}
       className={`rounded-3xl p-6 border shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-5 items-center animate-fade-in ${bannerSurface}`}
     >
       <div className="lg:col-span-7 flex flex-col gap-2.5">
@@ -48,7 +52,10 @@ export default function HeroStatusBanner({
           </span>
         </div>
 
-        <h1 className="text-xl md:text-2xl font-bold text-on-surface font-headline tracking-tight">
+        <h1
+          tabIndex={-1}
+          className="text-xl md:text-2xl font-bold text-on-surface font-headline tracking-tight"
+        >
           {status.headline}
         </h1>
         <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">

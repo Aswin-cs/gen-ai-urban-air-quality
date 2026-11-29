@@ -1,4 +1,4 @@
-import type { AqiMeta, OsmSearchResult } from "@/lib/airQuality";
+import type { AqiMeta, AqiScale, OsmSearchResult } from "@/lib/airQuality";
 import { DEFAULT_COORDS } from "@/lib/constants";
 
 export type VulnerabilityKey = "children" | "seniors" | "respiratory" | "adult";
@@ -8,12 +8,13 @@ export type IndoorSetupKey = "purifier" | "natural";
 export interface OpenMeteoAirQuality {
   usAqi?: number;
   europeanAqi?: number;
-  pm25: number;
-  pm10: number;
-  no2: number;
-  ozone: number;
-  co: number;
-  so2: number;
+  scale?: AqiScale;
+  pm25?: number;
+  pm10?: number;
+  no2?: number;
+  ozone?: number;
+  co?: number;
+  so2?: number;
   time: string;
   category: AqiMeta;
 }

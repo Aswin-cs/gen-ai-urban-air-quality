@@ -26,8 +26,23 @@ export const TRANSPORT_EMISSION_FACTORS_KG_PER_KM: Record<TransportMode, number>
   walk: 0,
 };
 
+/**
+ * Conservative real-world residential portable HEPA purifier PM2.5 reduction fraction (50%).
+ * Source: U.S. EPA, "Residential Air Cleaners: A Technical Summary" (EPA 402-F-09-002),
+ * reflecting typical room air-changes-per-hour and envelope infiltration vs. outdoor air.
+ */
+export const PURIFIER_REMOVAL_FRACTION = 0.5;
+
+/** Typical overnight sleep duration (hours) spent indoors with purifier running. */
+export const NIGHT_EXPOSURE_HOURS = 8;
+
+/** Representative daily round-trip commute distance (km) used for mode-shift CO2e estimates. */
+export const DEFAULT_COMMUTE_KM = 10;
+
+/** Representative daily outdoor activity window (hours) shifted to the cleanest forecast hours. */
+export const OUTDOOR_SHIFT_HOURS = 2;
+
 const DEFAULT_EXPOSURE_HOURS = 8;
-const DEFAULT_COMMUTE_KM = 10;
 
 function roundClean(value: number): number {
   return Math.round(value * 1e9) / 1e9;
@@ -80,73 +95,216 @@ export function reductionPct(before: number, after: number): number {
   return roundClean(Math.min(100, Math.max(0, raw)));
 }
 
+export interface SafeWindowRange {
+  available?: boolean;
+  start?: string;
+  end?: string;
+}
+
 export interface DailyImpactSummaryInput {
-  currentPm25?: number;
-  hourlyPm25?: number[];
-  reductionPercentage?: number;
+  hourlyPm25?: Array<number | undefined | null>;
+  hourlyTimes?: Array<string | undefined>;
+  safeOutdoorWindow?: SafeWindowRange | null;
   commuteMode?: string;
   vulnerabilities?: string[];
 }
 
 export interface DailyImpactSummaryResult {
+  hasForecast: boolean;
+  computedReductionPct: number;
   cigarettesAvoided: number;
   pm25NotInhaledUg: number;
   co2eSavedKg: number;
 }
 
-function resolveBaselinePm25(currentPm25?: number, hourlyPm25?: number[]): number {
-  const validHourly = (hourlyPm25 ?? []).filter((v) => Number.isFinite(v) && v >= 0);
-  const hourlyAvg =
-    validHourly.length > 0 ? validHourly.reduce((a, b) => a + b, 0) / validHourly.length : null;
-  const currentValid =
-    typeof currentPm25 === "number" && Number.isFinite(currentPm25) && currentPm25 >= 0
-      ? currentPm25
-      : null;
-
-  if (currentValid !== null && hourlyAvg !== null) return (currentValid + hourlyAvg) / 2;
-  return currentValid ?? hourlyAvg ?? 0;
+interface ForecastPoint {
+  pm25: number;
+  time?: string;
 }
 
-function resolveHouseholdMember(vulnerabilities?: string[]): ImpactMember {
+function collectValidForecastPoints(
+  hourlyPm25?: Array<number | undefined | null>,
+  hourlyTimes?: Array<string | undefined>
+): ForecastPoint[] {
+  if (!hourlyPm25 || hourlyPm25.length === 0) return [];
+  const points: ForecastPoint[] = [];
+  for (let i = 0; i < hourlyPm25.length; i++) {
+    const val = hourlyPm25[i];
+    if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
+      points.push({ pm25: val, time: hourlyTimes?.[i] });
+    }
+  }
+  return points;
+}
+
+function parseWindowClockHours(token?: string): number | null {
+  if (!token) return null;
+  const match = token.trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  return Number(match[1]) + Number(match[2]) / 60;
+}
+
+function parseForecastPointHour(timeStr?: string): number | null {
+  if (!timeStr) return null;
+  const match = timeStr.match(/T(\d{2}):(\d{2})/);
+  if (match) return Number(match[1]) + Number(match[2]) / 60;
+  const parsed = new Date(timeStr);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.getHours() + parsed.getMinutes() / 60;
+}
+
+function averageSafeWindowPm25(
+  points: ForecastPoint[],
+  safeWindow?: SafeWindowRange | null
+): number | null {
+  if (!safeWindow || safeWindow.available === false) return null;
+  const startHr = parseWindowClockHours(safeWindow.start);
+  const endHr = parseWindowClockHours(safeWindow.end);
+  if (startHr === null || endHr === null || endHr <= startHr) return null;
+
+  const inside = points.filter((p) => {
+    const hr = parseForecastPointHour(p.time);
+    return hr !== null && hr >= Math.floor(startHr) && hr <= endHr;
+  });
+  if (inside.length === 0) return null;
+  return inside.reduce((acc, p) => acc + p.pm25, 0) / inside.length;
+}
+
+function lowestTwoHourWindowAvg(points: ForecastPoint[]): number {
+  if (points.length === 1) return points[0].pm25;
+  let minAvg = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < points.length - 1; i++) {
+    const avg = (points[i].pm25 + points[i + 1].pm25) / 2;
+    if (avg < minAvg) minAvg = avg;
+  }
+  return minAvg;
+}
+
+export function resolveHouseholdMember(vulnerabilities?: string[]): ImpactMember {
   if (vulnerabilities?.includes("children")) return "child";
   if (vulnerabilities?.includes("seniors")) return "senior";
   return "adult";
 }
 
-function resolveCommuteSwapModes(commuteMode?: string): [TransportMode, TransportMode] | null {
-  switch (commuteMode) {
-    case "car":
-      return ["car", "metro"];
-    case "bus":
-      return ["bus", "metro"];
-    case "two_wheeler":
-      return ["two_wheeler", "metro"];
-    case "metro":
-      return ["metro", "walk"];
-    default:
-      return null;
-  }
+export interface ForecastPm25Range {
+  before: number;
+  after: number;
 }
 
 /**
- * Derives daily impact estimates from live PM2.5, hourly forecast, household vulnerabilities,
- * household commute mode, and the plan's estimated exposure reduction percentage.
+ * Computes baseline (`before`) mean forecast PM2.5 and cleanest-window (`after`) PM2.5
+ * from `safe_outdoor_window` (or lowest contiguous 2-hour forecast window). Returns `null`
+ * when no valid forecast points are provided.
+ */
+export function resolveForecastPm25Range(
+  hourlyPm25?: Array<number | undefined | null>,
+  hourlyTimes?: Array<string | undefined>,
+  safeWindow?: SafeWindowRange | null
+): ForecastPm25Range | null {
+  const points = collectValidForecastPoints(hourlyPm25, hourlyTimes);
+  if (points.length === 0) return null;
+  const before = points.reduce((acc, p) => acc + p.pm25, 0) / points.length;
+  const after = averageSafeWindowPm25(points, safeWindow) ?? lowestTwoHourWindowAvg(points);
+  return { before, after };
+}
+
+/**
+ * Derives daily impact estimates strictly from hourly forecast PM2.5, `safe_outdoor_window`
+ * (falling back to the lowest 2-hour forecast window), `reductionPct(before, after)`,
+ * and household vulnerabilities. Baseline `co2eSavedKg` remains `0` until a commute swap toggle is enabled.
  */
 export function computeDailyImpactSummary(
   input: DailyImpactSummaryInput
 ): DailyImpactSummaryResult {
-  const baselinePm25 = resolveBaselinePm25(input.currentPm25, input.hourlyPm25);
-  const pct =
-    typeof input.reductionPercentage === "number" && Number.isFinite(input.reductionPercentage)
-      ? Math.min(100, Math.max(0, input.reductionPercentage))
-      : 0;
-  const avoidedPm25 = baselinePm25 * (pct / 100);
+  const range = resolveForecastPm25Range(
+    input.hourlyPm25,
+    input.hourlyTimes,
+    input.safeOutdoorWindow
+  );
+  if (!range) {
+    return {
+      hasForecast: false,
+      computedReductionPct: 0,
+      cigarettesAvoided: 0,
+      pm25NotInhaledUg: 0,
+      co2eSavedKg: 0,
+    };
+  }
+
+  const pct = reductionPct(range.before, range.after);
+  const avoidedPm25 = range.before * (pct / 100);
   const member = resolveHouseholdMember(input.vulnerabilities);
-  const swapModes = resolveCommuteSwapModes(input.commuteMode);
 
   return {
+    hasForecast: true,
+    computedReductionPct: roundClean(pct),
     cigarettesAvoided: cigarettesEquivalent(avoidedPm25),
     pm25NotInhaledUg: pm25InhaledUg(avoidedPm25, DEFAULT_EXPOSURE_HOURS, member),
-    co2eSavedKg: swapModes ? co2eSavedKg(DEFAULT_COMMUTE_KM, swapModes[0], swapModes[1]) : 0,
+    co2eSavedKg: 0,
+  };
+}
+
+export interface WhatIfToggles {
+  purifier: boolean;
+  cleanWindow: boolean;
+  metro: boolean;
+}
+
+function resolveMetroSwapSource(commuteMode?: string): TransportMode | null {
+  if (commuteMode === "car" || commuteMode === "two_wheeler" || commuteMode === "bus") {
+    return commuteMode;
+  }
+  return null;
+}
+
+function computeWindowDoseDelta(
+  beforePm25: number,
+  afterPm25: number,
+  hours: number,
+  member: ImpactMember
+) {
+  const pct = reductionPct(beforePm25, afterPm25);
+  const avoidedConc = beforePm25 * (pct / 100);
+  return {
+    ug: pm25InhaledUg(avoidedConc, hours, member),
+    cigs: cigarettesEquivalent(avoidedConc * (hours / 24)),
+  };
+}
+
+/**
+ * Recomputes daily impact totals from active What-If toggles (`purifier`, `cleanWindow`, `metro`)
+ * without magic additive percentages. Baseline CO2e starts at `0` until `metro` is toggled on.
+ */
+export function computeWhatIfImpact(
+  baseInput: DailyImpactSummaryInput,
+  baseline: DailyImpactSummaryResult,
+  toggles: WhatIfToggles
+): DailyImpactSummaryResult {
+  const range = resolveForecastPm25Range(
+    baseInput.hourlyPm25,
+    baseInput.hourlyTimes,
+    baseInput.safeOutdoorWindow
+  );
+  if (!baseline.hasForecast || !range) return baseline;
+
+  const member = resolveHouseholdMember(baseInput.vulnerabilities);
+  const purifierDelta = toggles.purifier
+    ? computeWindowDoseDelta(
+        range.before,
+        range.before * (1 - PURIFIER_REMOVAL_FRACTION),
+        NIGHT_EXPOSURE_HOURS,
+        member
+      )
+    : { ug: 0, cigs: 0 };
+  const windowDelta = toggles.cleanWindow
+    ? computeWindowDoseDelta(range.before, range.after, OUTDOOR_SHIFT_HOURS, member)
+    : { ug: 0, cigs: 0 };
+  const metroSource = toggles.metro ? resolveMetroSwapSource(baseInput.commuteMode) : null;
+  const co2e = metroSource ? co2eSavedKg(DEFAULT_COMMUTE_KM, metroSource, "metro") : 0;
+
+  return {
+    ...baseline,
+    cigarettesAvoided: baseline.cigarettesAvoided + purifierDelta.cigs + windowDelta.cigs,
+    pm25NotInhaledUg: baseline.pm25NotInhaledUg + purifierDelta.ug + windowDelta.ug,
+    co2eSavedKg: co2e,
   };
 }

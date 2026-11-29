@@ -84,6 +84,7 @@ async function replaceOnboardingEvaluation(params: {
     location: locationData,
     telemetry: {
       aqi: aq?.usAqi,
+      scale: aq?.scale,
       pm25: aq?.pm25,
       pm10: aq?.pm10,
       no2: aq?.no2,

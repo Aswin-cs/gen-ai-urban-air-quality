@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Info } from "lucide-react";
+import { formatAqiScaleLabel } from "@/lib/airQuality";
 import type { ConnectedStationState, OpenMeteoAirQuality } from "@/hooks/onboardingReducer";
 
 interface AqPreviewProps {
@@ -22,7 +23,11 @@ export default function AqPreview({ connectedStation, airQualityData }: AqPrevie
               <span>
                 Current PM2.5:{" "}
                 <strong className="font-semibold text-on-surface">
-                  {airQualityData ? `${airQualityData.pm25} µg/m³` : "Measuring..."}
+                  {airQualityData
+                    ? airQualityData.pm25 !== undefined
+                      ? `${airQualityData.pm25} µg/m³`
+                      : "Data unavailable"
+                    : "Measuring..."}
                 </strong>
               </span>
               <span aria-hidden="true">•</span>
@@ -31,7 +36,7 @@ export default function AqPreview({ connectedStation, airQualityData }: AqPrevie
                 <strong className="font-semibold text-on-surface">
                   {airQualityData
                     ? airQualityData.usAqi !== undefined
-                      ? `${airQualityData.usAqi} (${airQualityData.category.label.split(" ")[0]})`
+                      ? `${airQualityData.usAqi} ${formatAqiScaleLabel(airQualityData.scale)} (${airQualityData.category.label.split(" ")[0]})`
                       : "Data unavailable"
                     : "Calculating..."}
                 </strong>

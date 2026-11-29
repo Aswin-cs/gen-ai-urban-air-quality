@@ -5,6 +5,7 @@ import PlanningAssistWizard, { type TripPlanPayload } from "@/components/Plannin
 import TripPlanSection from "@/components/TripPlanSection";
 import type { SavedTripPlanRecord } from "@/lib/api";
 import { DEFAULT_COORDS } from "@/lib/constants";
+import type { SupportedLanguage } from "@/lib/validation";
 import type { UserProfileState } from "@/types/airPlan";
 
 interface PlanningAssistTabProps {
@@ -28,6 +29,7 @@ interface PlanningAssistTabProps {
   ) => void;
   onEditTrip: () => void;
   onCloseTripSection: () => void;
+  language?: SupportedLanguage;
 }
 
 function SavedTripsList({
@@ -136,6 +138,7 @@ function PlanningResultPanel({
   openTripPlanId,
   isGeneratingTripPlan,
   tripPlanError,
+  language,
   onProgressSaved,
   onEditTrip,
   onCloseTripSection,
@@ -146,6 +149,7 @@ function PlanningResultPanel({
   | "openTripPlanId"
   | "isGeneratingTripPlan"
   | "tripPlanError"
+  | "language"
   | "onProgressSaved"
   | "onEditTrip"
   | "onCloseTripSection"
@@ -162,6 +166,7 @@ function PlanningResultPanel({
       initialProgress={openTrip?.progress ?? null}
       isLoading={isGeneratingTripPlan}
       error={tripPlanError}
+      language={language}
       onProgressSaved={onProgressSaved}
       onEditTrip={onEditTrip}
       onClose={onCloseTripSection}
@@ -187,7 +192,10 @@ export default function PlanningAssistTab(props: PlanningAssistTabProps) {
       <div className="rounded-3xl bg-surface-container-lowest border border-outline-variant p-5 flex flex-col gap-4 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-lg font-bold text-on-surface font-headline flex items-center gap-2">
+            <h1
+              tabIndex={-1}
+              className="text-lg font-bold text-on-surface font-headline flex items-center gap-2"
+            >
               <span aria-hidden="true" className="material-symbols-outlined text-primary text-2xl">
                 travel_explore
               </span>

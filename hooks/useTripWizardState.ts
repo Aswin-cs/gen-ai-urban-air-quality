@@ -15,32 +15,38 @@ import {
   getAqiMeta,
   reverseGeocodeOsm,
   searchOsmPlaces,
+  type AqiScale,
   type OsmSearchResult,
 } from "@/lib/airQuality";
 
 async function lookupDestinationAq(lat: number, lng: number) {
   const aq = await fetchCurrentOpenMeteoAq(lat, lng);
   if (aq) {
+    const scale: AqiScale = aq.scale ?? (aq.usAqi !== undefined ? "US_AQI" : "US_AQI");
     return {
       loadingAq: false,
       usAqi: aq.usAqi,
+      scale,
       pm25: aq.pm25,
       pm10: aq.pm10,
       no2: aq.no2,
       ozone: aq.ozone,
-      categoryLabel: aq.usAqi !== undefined ? getAqiMeta(aq.usAqi).shortLabel : "Data unavailable",
+      categoryLabel:
+        aq.usAqi !== undefined ? getAqiMeta(aq.usAqi, scale).shortLabel : "Data unavailable",
     };
   }
   const fallbackAqi = lat > 26 ? 156 : lat > 18 ? 98 : 52;
   const fallbackPm25 = lat > 26 ? 78.4 : lat > 18 ? 42.1 : 19.5;
+  const fallbackScale: AqiScale = "US_AQI";
   return {
     loadingAq: false,
     usAqi: fallbackAqi,
+    scale: fallbackScale,
     pm25: fallbackPm25,
     pm10: Number((fallbackPm25 * 1.5).toFixed(1)),
     no2: 28.0,
     ozone: 34.0,
-    categoryLabel: getAqiMeta(fallbackAqi).shortLabel,
+    categoryLabel: getAqiMeta(fallbackAqi, fallbackScale).shortLabel,
   };
 }
 
