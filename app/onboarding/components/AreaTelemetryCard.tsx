@@ -98,7 +98,7 @@ function TelemetryMetricsGrid({
         <div className="flex items-center gap-4">
           <div className="flex flex-col">
             <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
-              Real-Time Air Index
+              Latest Air Index
             </span>
             <div className="flex items-baseline gap-1.5">
               <span className="text-3xl font-extrabold text-on-surface leading-none">
@@ -142,9 +142,7 @@ function TelemetryMetricsGrid({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant pt-1">
         <span className="flex items-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
-          <span>
-            Real-time values calibrated for selected OpenStreetMap area • Sync {airQualityData.time}
-          </span>
+          <span>Latest values for selected OpenStreetMap area • Sync {airQualityData.time}</span>
         </span>
         <button
           type="button"

@@ -94,7 +94,7 @@ export function useAirQualityPreview(
                 ...getAqiMeta(undefined, scale),
                 label: "Data unavailable",
                 shortLabel: "Data unavailable",
-                description: "Real-time air index is currently unavailable.",
+                description: "Latest air index is currently unavailable.",
               };
         const aqResult: OpenMeteoAirQuality = {
           ...aq,

@@ -56,7 +56,7 @@ export default function ChatHeader({
           <span className="text-xs text-on-surface-variant truncate">
             {userProfile.location
               ? `${shortLoc} • PM2.5 ${userProfile.pollutants?.pm25 ?? "--"} µg/m³`
-              : "Grounded in live telemetry"}
+              : "Grounded in the latest air-quality data"}
           </span>
         </div>
       </div>

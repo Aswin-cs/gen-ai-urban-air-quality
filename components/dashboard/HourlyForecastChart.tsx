@@ -239,7 +239,7 @@ export default function HourlyForecastChart(props: HourlyForecastChartProps) {
           <div>
             <h3 className="text-xs font-bold text-on-surface">12-Hour Air Quality Timeline</h3>
             <p className="text-xs text-on-surface-variant">
-              Live hourly forecast for {shortLocation}
+              Hourly forecast for {shortLocation} (Open-Meteo modelled estimate)
             </p>
           </div>
         </div>

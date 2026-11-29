@@ -22,7 +22,7 @@ export default function GoogleAuthGate() {
             Your Personal Air-Quality Health Coach
           </h1>
           <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Turn live air-quality telemetry into a simple, personalised protection plan for your
+            Turn the latest air-quality data into a simple, personalised protection plan for your
             family, commute, and home.
           </p>
         </div>
@@ -35,9 +35,7 @@ export default function GoogleAuthGate() {
               </span>
             </div>
             <div className="flex flex-col">
-              <span className="text-xs font-semibold text-on-surface">
-                Live 12-Hour Air Timeline
-              </span>
+              <span className="text-xs font-semibold text-on-surface">12-Hour Air Timeline</span>
               <span className="text-xs text-on-surface-variant">
                 Track hourly AQI &amp; find the safest outdoor window
               </span>

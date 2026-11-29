@@ -74,7 +74,7 @@ export function MaterialLinearProgress() {
 
 export default function MaterialLoader({
   title = "VayuPulse",
-  subtitle = "Syncing real-time air telemetry & AI strategy...",
+  subtitle = "Syncing the latest air-quality data & AI strategy...",
   steps,
   compact = false,
 }: MaterialLoaderProps) {

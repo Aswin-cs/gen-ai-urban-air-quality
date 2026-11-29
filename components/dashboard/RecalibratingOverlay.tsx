@@ -40,7 +40,7 @@ export default function RecalibratingOverlay({
       ) : (
         <MaterialLoader
           title="Recalibrating Air Quality Plan"
-          subtitle={`Rechecking live Open-Meteo telemetry for ${shortLocation} and generating your updated Gemini AI strategy...`}
+          subtitle={`Rechecking the latest air-quality data for ${shortLocation} and generating your updated Gemini AI strategy...`}
           compact
         />
       )}

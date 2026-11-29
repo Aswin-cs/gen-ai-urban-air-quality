@@ -5,7 +5,7 @@ export default function Loading() {
     <div className="min-h-screen w-full bg-surface-bright flex items-center justify-center p-6 animate-fade-in">
       <MaterialLoader
         title="VayuPulse"
-        subtitle="Syncing real-time air telemetry & AI strategy..."
+        subtitle="Syncing the latest air-quality data & AI strategy..."
         compact
       />
     </div>

@@ -19,9 +19,9 @@ export default function DashboardEmptyState({
       <div className="flex flex-col items-center justify-center py-16 animate-fade-in">
         <MaterialLoader
           title="Calibrating VayuPulse AI"
-          subtitle="Checking live atmospheric telemetry and synchronizing your household air protection strategy..."
+          subtitle="Checking the latest air-quality data and synchronizing your household air protection strategy..."
           steps={[
-            { label: "Fetching real-time AQI & PM2.5 telemetry", done: true },
+            { label: "Fetching the latest AQI & PM2.5 data", done: true },
             { label: "Evaluating boundary layer & safe windows", active: true },
             { label: "Loading personalized routine & IAQ checklist" },
           ]}

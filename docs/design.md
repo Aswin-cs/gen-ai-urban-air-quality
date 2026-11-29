@@ -202,7 +202,7 @@ The palette grounds the interface in trusted civic blue while leveraging nature-
 
 The type system balances the friendly, open geometric terminals of Plus Jakarta Sans for titles and metrics with the supreme utility and multi-lingual adaptability of Roboto Flex for density, tabular AQI numbers, and multilingual Indian localized text.
 
-- **Numerics & AQI Badges:** Display and Headline roles use Plus Jakarta Sans with tabular figures enabled for immediate real-time metric updates.
+- **Numerics & AQI Badges:** Display and Headline roles use Plus Jakarta Sans with tabular figures enabled for immediate metric updates.
 - **Editorial & Advisory Body:** Roboto Flex provides high legibility at dense body sizes for health advisories, medical notes, and community alerts.
 - **Iconography Standard:** Pair exclusively with Google Material Symbols Outlined, aligning stroke weight to font weight (`wght 400` or `500`).
 
@@ -255,7 +255,7 @@ The shape hierarchy follows M3 expressiveness, mixing high-curvature elements wi
 
 ### Cards
 
-- **Overview Card:** Pure white `#FFFFFF` surface, border-radius `24px`, 1px outline `#E0E3E1`, padding `24px`. Features a top-level headline, real-time sync timestamp, and an embedded tonal container (`#F0F4F9`) housing the dominant AQI gauge.
+- **Overview Card:** Pure white `#FFFFFF` surface, border-radius `24px`, 1px outline `#E0E3E1`, padding `24px`. Features a top-level headline, latest sync timestamp, and an embedded tonal container (`#F0F4F9`) housing the dominant AQI gauge.
 - **Advisory Card:** Background `#F0F4F9`, border-radius `24px`, padding `20px`. Contains health action tips paired with a botanical green icon.
 
 ### Form Inputs & Station Search
