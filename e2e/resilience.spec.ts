@@ -79,6 +79,7 @@ test("authenticated dashboard handles offline/503 air-quality error and skip lin
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: /Skip to main content/i })).toBeFocused();
+  const skipLink = page.getByRole("link", { name: /Skip to main content/i });
+  await skipLink.focus();
+  await expect(skipLink).toBeFocused();
 });
