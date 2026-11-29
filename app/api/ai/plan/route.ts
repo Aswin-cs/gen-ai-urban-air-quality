@@ -6,11 +6,8 @@ import { checkAndUpdateStalePlan } from "@/lib/autoUpdatePlan";
 import { errorResponse } from "@/lib/apiAuth";
 import { withAuthApiHandler } from "@/lib/apiHandler";
 import { RATE_LIMITS } from "@/lib/constants";
-import {
-  generateAirPlanCore,
-  persistGeneratedAiPlan,
-  validatePlanImageInput,
-} from "@/lib/planService";
+import { generateAirPlanCore } from "@/lib/planGeneration";
+import { persistGeneratedAiPlan, validatePlanImageInput } from "@/lib/planService";
 
 async function generateAndPersistPlan(body: Record<string, unknown>, userEmail?: string | null) {
   const core = await generateAirPlanCore(body);
@@ -27,7 +24,7 @@ async function generateAndPersistPlan(body: Record<string, unknown>, userEmail?:
           resolvedAqi: core.resolvedAqi,
           resolvedScale: core.resolvedScale,
           resolvedPollutants: core.resolvedPollutants,
-          householdProfile: core.householdProfile as Record<string, unknown> | undefined,
+          householdProfile: core.householdProfile as unknown as Record<string, unknown> | undefined,
           parsedJson: result.parsedJson,
           rawText: result.text,
           modelUsed: result.modelUsed,

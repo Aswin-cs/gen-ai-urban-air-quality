@@ -105,6 +105,7 @@ export default function DashboardMainContent({
           status={plan.aiPlan.status}
           doThisNow={plan.aiPlan.do_this_now}
           dataConfidence={plan.aiPlan.data_confidence}
+          source={plan.aiPlan.source}
           language={plan.language}
         />
       )}

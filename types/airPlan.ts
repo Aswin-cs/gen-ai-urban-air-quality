@@ -47,6 +47,7 @@ export interface ChatMessageItem {
 }
 
 export interface AirPlan {
+  source?: "ai" | "rule-based";
   status?: {
     risk_level: RiskLevel;
     headline: string;

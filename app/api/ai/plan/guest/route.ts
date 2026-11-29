@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/apiAuth";
 import { withPublicApiHandler } from "@/lib/apiHandler";
 import { MAX_GUEST_PLAN_BODY_BYTES, RATE_LIMITS } from "@/lib/constants";
-import { generateAirPlanCore, validatePlanImageInput } from "@/lib/planService";
+import { generateAirPlanCore } from "@/lib/planGeneration";
+import { validatePlanImageInput } from "@/lib/planService";
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);

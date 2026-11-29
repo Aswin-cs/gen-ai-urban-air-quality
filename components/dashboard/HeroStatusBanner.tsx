@@ -7,6 +7,7 @@ interface HeroStatusBannerProps {
   status: NonNullable<AirPlan["status"]>;
   doThisNow?: AirPlan["do_this_now"];
   dataConfidence?: AirPlan["data_confidence"];
+  source?: AirPlan["source"];
   language?: SupportedLanguage;
 }
 
@@ -14,6 +15,7 @@ export default function HeroStatusBanner({
   status,
   doThisNow,
   dataConfidence,
+  source,
   language,
 }: HeroStatusBannerProps) {
   const bannerSurface =
@@ -50,6 +52,11 @@ export default function HeroStatusBanner({
           <span className="px-2.5 py-0.5 rounded-full bg-surface-container-lowest/80 text-xs font-medium text-on-surface-variant capitalize">
             Data Confidence: {dataConfidence || "medium"}
           </span>
+          {source === "rule-based" && (
+            <span className="px-2.5 py-0.5 rounded-full bg-surface-container-lowest/90 border border-outline-variant text-xs font-medium text-on-surface-variant">
+              Rule-based guidance: AI is unavailable
+            </span>
+          )}
         </div>
 
         <h1

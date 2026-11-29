@@ -22,6 +22,7 @@ const COSTS = new Set(["free", "low", "medium"]);
 const EFFORTS = new Set(["easy", "medium", "hard"]);
 const PHASES = new Set(["now", "today", "this_week", "this_month"]);
 const CONFIDENCES = new Set(["high", "medium", "low"]);
+const PLAN_SOURCES = new Set(["ai", "rule-based"]);
 
 function validateIndoorStepItem(s: unknown): ValidationOutcome<Record<string, unknown>> {
   if (!isPlainObject(s)) return { ok: false, error: "Invalid indoor_air_plan step." };
@@ -230,10 +231,15 @@ export function validateAiPlanPayload(
   if (!opt.ok) return opt;
   const act = validateActionableSections(input);
   if (!act.ok) return act;
+  const source = input.source === undefined ? undefined : readEnum(input.source, 20, PLAN_SOURCES);
+  if (input.source !== undefined && !source) {
+    return { ok: false, error: "Invalid aiPlan.source." };
+  }
 
   return {
     ok: true,
     plan: {
+      ...(source ? { source } : {}),
       ...core.data,
       ...(opt.data.review ? { outdoor_window_review: opt.data.review } : {}),
       ...(opt.data.indoor ? { indoor_air_plan: opt.data.indoor } : {}),

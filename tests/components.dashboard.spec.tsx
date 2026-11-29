@@ -1562,4 +1562,17 @@ describe("Dashboard Components & Accessibility", () => {
     expect(signInMock).toHaveBeenCalledWith("google", { callbackUrl: "/auth-check" });
     expect((await axe(container)).violations).toEqual([]);
   });
+
+  it("HeroStatusBanner shows rule-based fallback label when source is rule-based", async () => {
+    const { container } = render(
+      <HeroStatusBanner
+        status={SAMPLE_PLAN.status!}
+        doThisNow={SAMPLE_PLAN.do_this_now}
+        dataConfidence="medium"
+        source="rule-based"
+      />
+    );
+    expect(screen.getByText("Rule-based guidance: AI is unavailable")).toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+  });
 });
