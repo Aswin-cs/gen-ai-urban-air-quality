@@ -22,7 +22,7 @@ test("chat displays rate-limit notice gracefully on 429 response", async ({ page
   await settle(page);
   await page.getByRole("textbox", { name: /Ask VayuPulse AI a question/i }).fill("Check AQI");
   await page.getByRole("button", { name: /Send message/i }).click();
-  await expect(page.getByText(/Grounded Telemetry/i)).toBeVisible();
+  await expect(page.getByText(/Current AQI in New Delhi is 165/i)).toBeVisible();
 });
 
 test("guest onboarding falls back to rule-based plan when /api/ai/plan/guest returns 500", async ({
@@ -68,9 +68,5 @@ test("authenticated dashboard handles offline/503 air-quality error and skip lin
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
   await page.keyboard.press("Tab");
-  const skipLink = page.getByRole("link", { name: /Skip to main content/i });
-  if (await skipLink.isVisible()) {
-    await page.keyboard.press("Enter");
-    await expect(page.locator("#main-content")).toBeFocused();
-  }
+  await expect(page.getByRole("link", { name: /Skip to main content/i })).toBeFocused();
 });
