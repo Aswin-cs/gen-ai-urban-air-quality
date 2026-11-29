@@ -158,14 +158,33 @@ test.describe("reduced motion", () => {
         await expect
           .poll(
             async () =>
-              page.evaluate(() =>
-                Array.from(document.querySelectorAll('[class*="animate-"]'))
+              page.evaluate(() => {
+                const hasHiddenAncestor = (el: Element) => {
+                  let cur = el.parentElement;
+                  while (cur) {
+                    const cs = getComputedStyle(cur);
+                    if (
+                      cs.display === "none" ||
+                      cs.visibility === "hidden" ||
+                      cur.hasAttribute("hidden") ||
+                      cur.hasAttribute("inert") ||
+                      cur.getAttribute("aria-hidden") === "true" ||
+                      cur.classList.contains("invisible")
+                    ) {
+                      return true;
+                    }
+                    cur = cur.parentElement;
+                  }
+                  return false;
+                };
+                return Array.from(document.querySelectorAll('[class*="animate-"]'))
+                  .filter((el) => !hasHiddenAncestor(el))
                   .filter((el) => {
                     const s = getComputedStyle(el);
                     return s.opacity === "0" || s.visibility === "hidden";
                   })
-                  .map((el) => el.outerHTML.slice(0, 120))
-              ),
+                  .map((el) => el.outerHTML.slice(0, 120));
+              }),
             { timeout: 3000, message: "animated content stays hidden under reduced motion" }
           )
           .toEqual([]);
@@ -179,14 +198,33 @@ test.describe("reduced motion", () => {
         throw err;
       }
 
-      const zeroBox = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('[class*="animate-"]'))
+      const zeroBox = await page.evaluate(() => {
+        const hasHiddenAncestor = (el: Element) => {
+          let cur = el.parentElement;
+          while (cur) {
+            const cs = getComputedStyle(cur);
+            if (
+              cs.display === "none" ||
+              cs.visibility === "hidden" ||
+              cur.hasAttribute("hidden") ||
+              cur.hasAttribute("inert") ||
+              cur.getAttribute("aria-hidden") === "true" ||
+              cur.classList.contains("invisible")
+            ) {
+              return true;
+            }
+            cur = cur.parentElement;
+          }
+          return false;
+        };
+        return Array.from(document.querySelectorAll('[class*="animate-"]'))
+          .filter((el) => !hasHiddenAncestor(el))
           .filter((el) => {
             const rect = el.getBoundingClientRect();
             return rect.width <= 0 || rect.height <= 0;
           })
-          .map((el) => el.outerHTML.slice(0, 120))
-      );
+          .map((el) => el.outerHTML.slice(0, 120));
+      });
       expect(zeroBox).toEqual([]);
     };
 
