@@ -91,15 +91,30 @@ test.describe("reduced motion", () => {
 
   test("reduced motion never hides content", async ({ page }) => {
     const assertAnimatedVisible = async () => {
-      const hidden = await page.evaluate(() =>
+      await expect
+        .poll(
+          async () =>
+            page.evaluate(() =>
+              Array.from(document.querySelectorAll('[class*="animate-"]'))
+                .filter((el) => {
+                  const s = getComputedStyle(el);
+                  return s.opacity === "0" || s.visibility === "hidden";
+                })
+                .map((el) => el.outerHTML.slice(0, 120))
+            ),
+          { timeout: 3000, message: "animated content stays hidden under reduced motion" }
+        )
+        .toEqual([]);
+
+      const zeroBox = await page.evaluate(() =>
         Array.from(document.querySelectorAll('[class*="animate-"]'))
           .filter((el) => {
-            const s = getComputedStyle(el);
-            return s.opacity === "0" || s.visibility === "hidden";
+            const rect = el.getBoundingClientRect();
+            return rect.width <= 0 || rect.height <= 0;
           })
           .map((el) => el.outerHTML.slice(0, 120))
       );
-      expect(hidden).toEqual([]);
+      expect(zeroBox).toEqual([]);
     };
 
     // Guest dashboard
@@ -112,6 +127,7 @@ test.describe("reduced motion", () => {
     await page.getByRole("button", { name: /Generate/i }).click();
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("main")).toContainText(/AQI/i);
     await settle(page);
     await assertAnimatedVisible();
 
@@ -119,6 +135,7 @@ test.describe("reduced motion", () => {
     await installApiMocks(page, { authenticated: true });
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("main")).toContainText(/AQI/i);
     await settle(page);
     await assertAnimatedVisible();
   });
