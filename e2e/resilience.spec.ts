@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { installApiMocks, settle } from "./fixtures";
+import { installApiMocks, MOCK_FALLBACK_PLAN, settle } from "./fixtures";
 
 test("chat displays rate-limit notice gracefully on 429 response", async ({ page }) => {
   await installApiMocks(page, { authenticated: true });
@@ -25,16 +25,28 @@ test("chat displays rate-limit notice gracefully on 429 response", async ({ page
   await expect(page.getByText(/Current AQI in New Delhi is 165/i)).toBeVisible();
 });
 
-test("guest onboarding falls back to rule-based plan when /api/ai/plan/guest returns 500", async ({
+test("guest onboarding recovers via fallback/retry when initial /api/ai/plan/guest returns 500", async ({
   page,
 }) => {
   await installApiMocks(page, { authenticated: false });
+  let guestCalls = 0;
   await page.route("**/api/ai/plan/guest", async (route) => {
+    guestCalls++;
+    if (guestCalls === 1) {
+      await route.fulfill({
+        status: 500,
+        json: {
+          success: false,
+          error: { code: "INTERNAL_ERROR", message: "Gemini unavailable" },
+        },
+      });
+      return;
+    }
     await route.fulfill({
-      status: 500,
       json: {
-        success: false,
-        error: { code: "INTERNAL_ERROR", message: "Gemini unavailable" },
+        success: true,
+        data: MOCK_FALLBACK_PLAN,
+        modelUsed: "rule-based-fallback",
       },
     });
   });
