@@ -19,7 +19,7 @@ test("buildVayuPulsePrompt normalizes household vulnerabilities, setup, and cust
 
   assert.ok(prompt.startsWith("INPUT JSON:"));
   const parsed = JSON.parse(prompt.replace("INPUT JSON:\n", ""));
-  assert.equal(parsed.location, "Indiranagar, Bengaluru");
+  assert.equal(parsed.location, "<user_data>Indiranagar, Bengaluru</user_data>");
   assert.equal(parsed.language, "kn");
   assert.equal(parsed.current_air_quality.us_aqi, 142);
   assert.equal(parsed.current_air_quality.pm25, 55.2);
@@ -32,8 +32,12 @@ test("buildVayuPulsePrompt normalizes household vulnerabilities, setup, and cust
     "senior_citizens",
     "asthma_respiratory",
   ]);
-  assert.ok(parsed.household_profile.typical_outdoor_windows.includes("Afternoon school pickup"));
-  assert.equal(parsed.custom_question, "Is a 20-minute evening walk okay?");
+  assert.ok(
+    parsed.household_profile.typical_outdoor_windows.includes(
+      "<user_data>Afternoon school pickup</user_data>"
+    )
+  );
+  assert.equal(parsed.custom_question, "<user_data>Is a 20-minute evening walk okay?</user_data>");
 });
 
 test("buildVayuPulsePrompt defaults to working_adult and natural_ventilation when empty", () => {

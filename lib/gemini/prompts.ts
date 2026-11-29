@@ -1,3 +1,4 @@
+import { PROMPT_INJECTION_GUARD_INSTRUCTION, wrapUserData } from "../promptSecurity";
 import type { SupportedLanguage } from "../validation";
 
 export const DEFAULT_SYSTEM_INSTRUCTION = `You are VayuPulse, an air-quality health coach for families and communities in India, especially Kerala.
@@ -33,7 +34,9 @@ Build the "roadmap" as an ordered, checkable plan:
 - "this_week": 3-4 habit changes
 - "this_month": 2-3 bigger or community-level steps
 Each step must be one clear action a person can tick off. Order by impact first, then ease.
-Total steps: 8 to 14. Do not repeat the same advice in several places.`;
+Total steps: 8 to 14. Do not repeat the same advice in several places.
+
+${PROMPT_INJECTION_GUARD_INSTRUCTION}`;
 
 export interface VayuPulsePromptInput {
   location?: string;
@@ -100,8 +103,10 @@ function collectTypicalWindows(
   if (windows.morning) list.push("Morning outdoor walk/commute (6:30 AM - 9:00 AM)");
   if (windows.commute) list.push("Daytime commute / errands");
   if (windows.evening) list.push("Evening outdoor play / walk (5:30 PM - 7:30 PM)");
-  if (windows.custom) list.push(windows.custom);
-  if (Array.isArray(windows.customList)) list.push(...windows.customList);
+  if (windows.custom) list.push(wrapUserData(windows.custom, 120));
+  if (Array.isArray(windows.customList)) {
+    list.push(...windows.customList.map((item) => wrapUserData(item, 120)));
+  }
   return list;
 }
 
@@ -130,17 +135,17 @@ function buildCurrentAirQualityPayload(input: VayuPulsePromptInput) {
 export function buildVayuPulsePrompt(input: VayuPulsePromptInput): string {
   const hp = input.householdProfile ?? {};
   const inputJson = {
-    location: input.location || "Kerala / India",
+    location: wrapUserData(input.location || "Kerala / India", 200),
     language: input.language || "en",
     current_air_quality: buildCurrentAirQualityPayload(input),
     hourly_forecast: input.hourlyForecast || [],
     household_profile: {
       members: mapHouseholdMembers(hp.vulnerabilities),
-      commute_mode: hp.commute || "two_wheeler",
+      commute_mode: wrapUserData(hp.commute || "two_wheeler", 40),
       indoor_setup: resolveIndoorSetup(hp.indoorSetup),
       typical_outdoor_windows: collectTypicalWindows(hp.windows),
     },
-    ...(input.customPrompt ? { custom_question: input.customPrompt } : {}),
+    ...(input.customPrompt ? { custom_question: wrapUserData(input.customPrompt, 1500) } : {}),
   };
 
   return `INPUT JSON:\n${JSON.stringify(inputJson, null, 2)}`;

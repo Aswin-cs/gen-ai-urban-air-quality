@@ -8,6 +8,7 @@ import {
   DEFAULT_SYSTEM_INSTRUCTION,
   buildVayuPulsePrompt,
 } from "@/lib/gemini";
+import { validateAiPlanPayload } from "@/lib/aiPlanValidation";
 import { DEFAULT_COORDS, PLAN_FORCE_COOLDOWN_MS, PLAN_STALE_THRESHOLD_MS } from "@/lib/constants";
 import { enforceDoNoHarmOnPlan } from "@/lib/doNoHarm";
 import { fetchLiveTelemetry, type TelemetryData } from "@/lib/liveTelemetry";
@@ -227,8 +228,8 @@ export async function checkAndUpdateStalePlan(
     systemInstruction: DEFAULT_SYSTEM_INSTRUCTION,
     responseSchema: AIR_PLAN_RESPONSE_SCHEMA,
   });
-  if (!result.parsedJson) {
-    return { updated: false, reason: "Gemini did not return structured plan" };
+  if (!result.parsedJson || !validateAiPlanPayload(result.parsedJson).ok) {
+    return { updated: false, reason: "Gemini returned off-schema plan output" };
   }
 
   const rawVulns = householdProfile?.vulnerabilities;

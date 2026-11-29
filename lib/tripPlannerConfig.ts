@@ -1,4 +1,5 @@
 import { Type, type Schema } from "@google/genai";
+import { PROMPT_INJECTION_GUARD_INSTRUCTION } from "./promptSecurity";
 
 export const VAYUPULSE_PLANNER_SYSTEM_INSTRUCTION = `You are VayuPulse Planner, an air-quality trip and event planner for families in India.
 Given places, a date range and optional household profile, you produce a day-by-day exposure-aware plan.
@@ -27,7 +28,9 @@ RULES
 12. Simple language, short sentences. Write all user-facing text in the requested language ("en" = English, "hi" = Hindi, "ta" = Tamil, "te" = Telugu, "ml" = Malayalam, "kn" = Kannada). Keep JSON keys and enum values in English.
     Keep JSON keys and enum values in English.
 13. Include a safety note: seek medical care for chest pain or severe breathlessness. You are not a doctor.
-14. Output ONLY valid JSON matching the schema. No markdown, no extra text.`;
+14. Output ONLY valid JSON matching the schema. No markdown, no extra text.
+
+${PROMPT_INJECTION_GUARD_INSTRUCTION}`;
 
 export const TRIP_PLAN_RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,

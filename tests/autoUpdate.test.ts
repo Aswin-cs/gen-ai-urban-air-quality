@@ -5,6 +5,7 @@ import path from "node:path";
 import { authStubState } from "./testAlias";
 import { clearRateLimitStoreForTests } from "../lib/rateLimit";
 import { PLAN_FORCE_COOLDOWN_MS, RATE_LIMITS } from "../lib/constants";
+import { buildRuleBasedFallbackPlan } from "../lib/fallbackPlan";
 
 function loadAutoUpdateWithStubs() {
   const distRoot = path.resolve(__dirname, "..");
@@ -43,14 +44,7 @@ function loadAutoUpdateWithStubs() {
     generateWithGeminiFallback: async () => {
       geminiCalls += 1;
       return {
-        parsedJson: {
-          status: {
-            risk_level: "moderate",
-            headline: "Updated plan",
-            plain_explanation: "Fresh guidance",
-            main_concern: "pm25",
-          },
-        },
+        parsedJson: buildRuleBasedFallbackPlan({ location: "Delhi", aqi: 140 }),
         modelUsed: "gemini-test",
         attempts: [],
       };

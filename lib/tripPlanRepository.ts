@@ -3,6 +3,7 @@ import connectToDatabase from "@/lib/mongodb";
 import TripPlan, { type ITripPlanOutput } from "@/models/TripPlan";
 import User from "@/models/User";
 import { generateWithGeminiFallback } from "./gemini";
+import { wrapUserData } from "./promptSecurity";
 import { logger } from "./logger";
 import { fetchPlaceForecast, sanitizeTripJsonText } from "./tripPlanService";
 import {
@@ -89,7 +90,7 @@ function buildTripPromptInput(params: {
   const datesWithoutForecast = params.dates.filter((d) => !datesWithForecast.includes(d));
   const p = params.resolvedProfile;
   return {
-    places: params.destinations.map((d) => d.name),
+    places: params.destinations.map((d) => wrapUserData(d.name, 160)),
     start_date: params.startDate,
     start_time: params.startTime,
     end_date: params.endDate,
@@ -98,7 +99,7 @@ function buildTripPromptInput(params: {
     household_profile: p
       ? {
           vulnerabilities: p.vulnerabilities || [],
-          travel_mode: p.commute || null,
+          travel_mode: p.commute ? wrapUserData(p.commute, 40) : null,
           indoor_setup: p.indoorSetup || null,
           routine_windows: p.windows || null,
         }

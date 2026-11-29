@@ -11,6 +11,7 @@ import {
   type HourlyForecastEntry,
   type TripDestinationSummary,
 } from "./chatService";
+import { wrapUserData } from "./promptSecurity";
 import {
   MAX_CHAT_MESSAGE_LENGTH,
   isAllowedImageMime,
@@ -145,7 +146,7 @@ function buildPlanningInstruction(
     const destLines = tripPlan.destinations
       .map(
         (d, idx) =>
-          `${idx + 1}. ${d.name}: US AQI ${d.usAqi ?? "--"} (${d.categoryLabel || "Live"}), PM2.5 ${d.pm25 ?? "--"} µg/m³, PM10 ${d.pm10 ?? "--"} µg/m³, NO2 ${d.no2 ?? "--"} µg/m³, Ozone ${d.ozone ?? "--"} µg/m³`
+          `${idx + 1}. ${wrapUserData(d.name, 160)}: US AQI ${d.usAqi ?? "--"} (${d.categoryLabel || "Live"}), PM2.5 ${d.pm25 ?? "--"} µg/m³, PM10 ${d.pm10 ?? "--"} µg/m³, NO2 ${d.no2 ?? "--"} µg/m³, Ozone ${d.ozone ?? "--"} µg/m³`
       )
       .join("\n  ");
     return `\nTRIP & OUTDOOR PLANNING ASSIST MODE ACTIVE:
@@ -172,7 +173,7 @@ function describeSafeWindow(win: ChatRequestPayload["safeOutdoorWindow"]): strin
     return "Afternoon window (approx. 1:30 PM to 4:00 PM when solar heating disperses nocturnal inversion)";
   }
   const pmNote = win.lowestEstimatedPm25 ?? "moderately lower";
-  const reasonNote = win.reasoning || "Solar heating boundary layer mixing";
+  const reasonNote = wrapUserData(win.reasoning || "Solar heating boundary layer mixing", 200);
   return `${win.startTime} to ${win.endTime} (Estimated lowest PM2.5: ${pmNote} µg/m³; Reason: ${reasonNote})`;
 }
 
@@ -237,7 +238,10 @@ export async function buildChatExecutionContext(params: {
     body.tripPlan,
     forecastSummary
   );
-  const prompt = `${sanitizeChatHistory(body.history)}RESIDENT QUERY: "${queryText}"${imageNote}${planningInstruction}${savedTripContextText}\n\nProvide a direct, scientifically grounded, actionable answer based on the ambient air quality in ${location}:`;
+  const safeHistory = sanitizeChatHistory(body.history);
+  const wrappedHistory = safeHistory ? `${wrapUserData(safeHistory, 2500)}\n` : "";
+  const wrappedQuery = wrapUserData(queryText, MAX_CHAT_MESSAGE_LENGTH);
+  const prompt = `${wrappedHistory}RESIDENT QUERY: ${wrappedQuery}${imageNote}${planningInstruction}${savedTripContextText}\n\nProvide a direct, scientifically grounded, actionable answer based on the ambient air quality in ${wrapUserData(location, 160)}:`;
 
   return {
     location,

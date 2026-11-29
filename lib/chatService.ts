@@ -7,6 +7,7 @@ import connectToDatabase from "@/lib/mongodb";
 import TripPlan from "@/models/TripPlan";
 import { fetchCurrentOpenMeteoAq } from "./airQuality";
 import { logger } from "./logger";
+import { PROMPT_INJECTION_GUARD_INSTRUCTION, wrapUserData } from "./promptSecurity";
 
 export interface HourlyForecastEntry {
   label?: string;
@@ -93,7 +94,7 @@ function formatLivePlaceLine(
     p.liveOzone !== undefined ? `Ozone ${p.liveOzone}` : null,
   ].filter(Boolean);
   const metrics = parts.length > 0 ? parts.join(", ") : "Telemetry unavailable";
-  return `  ${index + 1}. ${p.name} [${status}]: ${metrics}`;
+  return `  ${index + 1}. ${wrapUserData(p.name, 160)} [${status}]: ${metrics}`;
 }
 
 function formatSavedTripContext(
@@ -104,17 +105,20 @@ function formatSavedTripContext(
   const plan = dbTrip.plan ?? {};
   const summary = plan.trip_summary ?? {};
   const daysText = (plan.days ?? [])
-    .map((d) => `${d.date} (${d.place}): ${d.risk_level} risk - ${d.headline}`)
+    .map(
+      (d) =>
+        `${d.date} (${wrapUserData(d.place, 120)}): ${d.risk_level} risk - ${wrapUserData(d.headline, 200)}`
+    )
     .join(" | ");
   const title = summary.title || dbTrip.destinations?.[0]?.name || "Saved Plan";
 
   return {
     savedTripTag: `Trip: ${title} • Live AQI`,
     savedTripContextText: `\nSAVED TRIP PLAN FROM DATABASE (User is asking specifically about this trip):
-- Trip Title: ${summary.title || "Trip Plan"}
+- Trip Title: ${wrapUserData(summary.title || "Trip Plan", 160)}
 - Schedule: ${dbTrip.startDate} ${dbTrip.startTime} to ${dbTrip.endDate}
 - Overall Plan Risk: ${summary.overall_risk || "moderate"}
-- Plan Headline: ${summary.headline || ""}
+- Plan Headline: ${wrapUserData(summary.headline || "", 240)}
 - CURRENT LIVE AIR QUALITY FOR PLACES IN THIS PLAN (just fetched):
 ${liveSummary}
 - Saved Plan Days Summary: ${daysText}
@@ -174,9 +178,9 @@ export function buildChatSystemInstruction(params: {
   } = params;
 
   return `You are VayuPulse AI, an expert Indian Urban Air Quality and Environmental Health Assistant.
-You are conversing directly with a resident of ${location}.
+You are conversing directly with a resident of ${wrapUserData(location, 160)}.
 
-REAL-TIME AIR QUALITY TELEMETRY FOR ${location.toUpperCase()}:
+REAL-TIME AIR QUALITY TELEMETRY FOR ${wrapUserData(location.toUpperCase(), 160)}:
 - Current AQI: ${currentAqi} (${aqiCategory})
 - PM2.5: ${pm25} µg/m³ (WHO 24h safe limit is 15 µg/m³, Indian NAAQS 24h limit is 60 µg/m³)
 - PM10: ${pm10} µg/m³
@@ -185,9 +189,11 @@ REAL-TIME AIR QUALITY TELEMETRY FOR ${location.toUpperCase()}:
 - Next 12-Hour Forecast: ${forecastSummary}
 
 HOUSEHOLD SPECIFICS:
-- Vulnerable members: ${vulnerabilities}
-- Commute mode: ${commute}
+- Vulnerable members: ${wrapUserData(vulnerabilities, 200)}
+- Commute mode: ${wrapUserData(commute, 60)}
 - Air Purifier present: ${hasPurifier ? "Yes" : "No"}
+
+${PROMPT_INJECTION_GUARD_INSTRUCTION}
 
 CORE RESPONSE RULES:
 1. Ground your advice STRICTLY in the provided real-time AQI (${currentAqi}), PM2.5 (${pm25} µg/m³), and forecast data. NEVER invent numbers.
