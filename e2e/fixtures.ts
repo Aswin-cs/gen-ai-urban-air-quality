@@ -25,7 +25,18 @@ const settledStylePages = new WeakSet<Page>();
 
 export async function settle(page: Page) {
   await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => {
+            const t = a.effect?.getComputedTiming();
+            return t && Number.isFinite(t.iterations);
+          })
+          .map((a) => a.finished.catch(() => { }))
+      ),
+      new Promise<void>((r) => setTimeout(r, 2000)),
+    ])
   );
   await page.evaluate(
     () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))

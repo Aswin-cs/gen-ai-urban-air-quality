@@ -85,3 +85,41 @@ test("authenticated dashboard handles offline/503 air-quality error and skip lin
   await skipLink.focus();
   await expect(skipLink).toBeFocused();
 });
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("reduced motion never hides content", async ({ page }) => {
+    const assertAnimatedVisible = async () => {
+      const hidden = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('[class*="animate-"]'))
+          .filter((el) => {
+            const s = getComputedStyle(el);
+            return s.opacity === "0" || s.visibility === "hidden";
+          })
+          .map((el) => el.outerHTML.slice(0, 120))
+      );
+      expect(hidden).toEqual([]);
+    };
+
+    // Guest dashboard
+    await installApiMocks(page, { authenticated: false });
+    await page.goto("/");
+    await page.getByRole("link", { name: /Try it without signing in/i }).click();
+    await page.getByRole("combobox").fill("New Delhi");
+    await page.getByRole("option").first().click();
+    await page.getByRole("button", { name: /Next/i }).click();
+    await page.getByRole("button", { name: /Generate/i }).click();
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await settle(page);
+    await assertAnimatedVisible();
+
+    // Authenticated dashboard
+    await installApiMocks(page, { authenticated: true });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await settle(page);
+    await assertAnimatedVisible();
+  });
+});
