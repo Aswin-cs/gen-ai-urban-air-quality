@@ -1,5 +1,5 @@
 import { CPCB_MAX_STATION_DISTANCE_KM } from "./constants";
-import { computeCpcbNaqi } from "./naqi";
+import { computeNaqiWithDetails, type NaqiPollutantKey } from "./naqi";
 
 const CPCB_RESOURCE_ID = "3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69";
 const CPCB_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
@@ -21,6 +21,8 @@ interface CpcbRawRecord {
 export interface CpcbStationReading {
   aqi: number;
   scale: "NAQI";
+  dominantPollutant?: NaqiPollutantKey | null;
+  isApproximation?: boolean;
   pm25?: number;
   pm10?: number;
   no2?: number;
@@ -176,15 +178,22 @@ export async function fetchNearestCpcbAq(
   );
   if (!best) return null;
 
-  const aqi = computeCpcbNaqi({
+  const naqi = computeNaqiWithDetails({
     pm25: best.subIndices["PM2.5"],
     pm10: best.subIndices["PM10"],
+    no2: best.subIndices["NO2"],
+    so2: best.subIndices["SO2"],
+    o3: best.subIndices["OZONE"],
+    co: best.subIndices["CO"],
+    isInstantaneous: true,
   });
-  if (aqi === null) return null;
+  if (naqi.aqi === null) return null;
 
   return {
-    aqi,
+    aqi: naqi.aqi,
     scale: "NAQI",
+    dominantPollutant: naqi.dominantPollutant,
+    isApproximation: naqi.isApproximation,
     pm25: best.subIndices["PM2.5"],
     pm10: best.subIndices["PM10"],
     no2: best.subIndices["NO2"],

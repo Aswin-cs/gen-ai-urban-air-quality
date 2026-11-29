@@ -75,6 +75,14 @@ function HeaderTelemetryPill({
         <span className="text-on-surface-variant font-medium">
           {formatAqiScaleLabel(userProfile.aqiScale)}
         </span>
+        {userProfile.aqiScale === "NAQI" && (
+          <span
+            title="Approximated from instantaneous station readings"
+            className="text-on-surface-variant"
+          >
+            (approx.)
+          </span>
+        )}
         <span className="font-bold text-on-surface text-sm">{userProfile.aqi}</span>
         <span
           className={`font-semibold px-2 py-0.5 rounded-full text-xs border ${heroRisk.badgeBg} ${heroRisk.badgeText} ${heroRisk.badgeBorder}`}

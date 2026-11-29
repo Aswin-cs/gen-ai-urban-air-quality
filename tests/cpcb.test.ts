@@ -121,6 +121,13 @@ test("fetchNearestCpcbAq computes PM2.5/PM10 NAQI (not raw avg_value) and return
             pollutant_id: "PM10",
             avg_value: "125",
           },
+          {
+            station: "Kiul Station",
+            latitude: "28.6150",
+            longitude: "77.2100",
+            pollutant_id: "NO2",
+            avg_value: "40",
+          },
         ],
       }),
       { status: 200, headers: { "Content-Type": "application/json" } }
@@ -198,6 +205,13 @@ test("fetchNearestCpcbAq computes PM2.5/PM10 NAQI (not raw avg_value) and return
             longitude: "77.2100",
             pollutant_id: "PM10",
             avg_value: "125",
+          },
+          {
+            station: "Kiul Station",
+            latitude: "28.6150",
+            longitude: "77.2100",
+            pollutant_id: "NO2",
+            avg_value: "40",
           },
         ],
       }),
