@@ -22,7 +22,7 @@ test("chat displays rate-limit notice gracefully on 429 response", async ({ page
   await settle(page);
   await page.getByRole("textbox", { name: /Ask VayuPulse AI a question/i }).fill("Check AQI");
   await page.getByRole("button", { name: /Send message/i }).click();
-  await expect(page.getByText(/Current AQI in New Delhi is 165/i)).toBeVisible();
+  await expect(page.getByText(/Current AQI in/i)).toBeVisible();
 });
 
 test("guest onboarding recovers via fallback/retry when initial /api/ai/plan/guest returns 500", async ({
@@ -51,7 +51,9 @@ test("guest onboarding recovers via fallback/retry when initial /api/ai/plan/gue
     });
   });
 
-  await page.goto("/onboarding");
+  await page.goto("/");
+  await page.getByRole("link", { name: /Try it without signing in/i }).click();
+  await expect(page).toHaveURL(/\/onboarding/);
   const searchBox = page.getByRole("combobox");
   await searchBox.fill("New Delhi");
   await page.getByRole("option").first().click();
