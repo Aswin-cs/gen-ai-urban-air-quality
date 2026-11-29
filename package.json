@@ -18,6 +18,7 @@
     "test:coverage": "node -e \"require('fs').rmSync('.test-dist',{recursive:true,force:true})\" && tsc -p tsconfig.test.json && node --test --experimental-test-coverage --test-coverage-exclude=\".test-dist/tests/**\" --test-coverage-exclude=\".test-dist/e2e/**\" --test-coverage-lines=90 --test-coverage-functions=88 --test-coverage-branches=82 \".test-dist/tests/**/*.test.js\"",
     "test:components": "vitest run",
     "test:components:coverage": "vitest run --coverage",
+    "test:all": "npm run test:coverage && npm run test:components:coverage",
     "test:e2e": "playwright test",
     "icons": "node scripts/collect-icons.mjs && node scripts/build-icon-font.mjs"
   },

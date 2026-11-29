@@ -36,17 +36,29 @@ jobs:
           node -e "const sz = require('fs').statSync('app/fonts/material-symbols-subset.woff2').size; console.log('Subset font bytes:', sz); if (sz > 153600) { console.error('Subset font exceeds 150 KB'); process.exit(1); }"
 
       - name: Run unit and API tests with coverage
-        run: npm run test:coverage
+        run: |
+          npm run test:coverage | tee node-coverage.txt
+          echo "## Node Test Coverage" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -A 120 "# start of coverage report" node-coverage.txt | head -n 125 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run component, hook, and accessibility tests with coverage
-        run: npm run test:components:coverage
+        run: |
+          npm run test:components:coverage | tee vitest-coverage.txt
+          echo "## Vitest Component Coverage" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -A 10 "Coverage summary" vitest-coverage.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vitest-coverage-report
-          path: coverage/
+          name: coverage-reports
+          path: |
+            coverage/
+            node-coverage.txt
 
       - name: Build production bundle
         run: npm run build
