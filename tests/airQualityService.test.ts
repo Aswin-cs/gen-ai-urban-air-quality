@@ -1,0 +1,137 @@
+import "./testAlias";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { clearCache, fetchCombinedAirQuality } from "../lib/airQualityService";
+
+function makeOpenMeteoResponse(aqi = 110) {
+  return new Response(
+    JSON.stringify({
+      current: {
+        us_aqi: aqi,
+        european_aqi: 55,
+        pm2_5: 38.4,
+        pm10: 62.1,
+        nitrogen_dioxide: 19.2,
+        ozone: 41.0,
+        carbon_monoxide: 420.5,
+        sulphur_dioxide: 7.3,
+        time: "2026-12-05T10:00",
+      },
+      hourly: {
+        time: ["2026-12-05T10:00"],
+        us_aqi: [aqi],
+        pm2_5: [38.4],
+        pm10: [62.1],
+      },
+    }),
+    { status: 200, headers: { "Content-Type": "application/json" } }
+  );
+}
+
+test("fetchCombinedAirQuality caches successful results within TTL and makes no second fetch", async () => {
+  clearCache();
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    return makeOpenMeteoResponse(115);
+  }) as typeof fetch;
+
+  try {
+    const first = await fetchCombinedAirQuality(28.613, 77.209);
+    const second = await fetchCombinedAirQuality(28.611, 77.206); // rounds to same 28.61,77.21 key
+
+    assert.equal(fetchCalls, 1);
+    assert.equal(first?.current.usAqi, 115);
+    assert.equal(second?.current.usAqi, 115);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearCache();
+  }
+});
+
+test("fetchCombinedAirQuality refetches after the 10-minute TTL expires", async () => {
+  clearCache();
+  const originalFetch = globalThis.fetch;
+  const originalNow = Date.now;
+  let nowMs = 1_700_000_000_000;
+  let fetchCalls = 0;
+
+  Date.now = () => nowMs;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    return makeOpenMeteoResponse(fetchCalls === 1 ? 105 : 145);
+  }) as typeof fetch;
+
+  try {
+    const first = await fetchCombinedAirQuality(12.97, 77.59);
+    assert.equal(first?.current.usAqi, 105);
+    assert.equal(fetchCalls, 1);
+
+    nowMs += 10 * 60 * 1000 + 1;
+
+    const second = await fetchCombinedAirQuality(12.97, 77.59);
+    assert.equal(second?.current.usAqi, 145);
+    assert.equal(fetchCalls, 2);
+  } finally {
+    Date.now = originalNow;
+    globalThis.fetch = originalFetch;
+    clearCache();
+  }
+});
+
+test("fetchCombinedAirQuality deduplicates concurrent calls for the same key into one fetch", async () => {
+  clearCache();
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    return makeOpenMeteoResponse(132);
+  }) as typeof fetch;
+
+  try {
+    const [a, b, c] = await Promise.all([
+      fetchCombinedAirQuality(19.071, 72.877),
+      fetchCombinedAirQuality(19.074, 72.881),
+      fetchCombinedAirQuality(19.07, 72.88),
+    ]);
+
+    assert.equal(fetchCalls, 1);
+    assert.equal(a?.current.usAqi, 132);
+    assert.equal(b?.current.usAqi, 132);
+    assert.equal(c?.current.usAqi, 132);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearCache();
+  }
+});
+
+test("fetchCombinedAirQuality does not cache failed upstream responses", async () => {
+  clearCache();
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    if (fetchCalls === 1) {
+      return new Response("Upstream error", { status: 502 });
+    }
+    return makeOpenMeteoResponse(98);
+  }) as typeof fetch;
+
+  try {
+    const failed = await fetchCombinedAirQuality(13.08, 80.27);
+    assert.equal(failed, null);
+    assert.equal(fetchCalls, 1);
+
+    const recovered = await fetchCombinedAirQuality(13.08, 80.27);
+    assert.equal(recovered?.current.usAqi, 98);
+    assert.equal(fetchCalls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearCache();
+  }
+});

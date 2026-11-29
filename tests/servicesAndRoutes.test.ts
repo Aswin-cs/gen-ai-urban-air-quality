@@ -103,6 +103,10 @@ test("GET /api/air-quality enforces coordinate validation and IP rate limits", a
       })
     );
     assert.equal(okRes.status, 200);
+    assert.equal(
+      okRes.headers.get("Cache-Control"),
+      "public, s-maxage=300, stale-while-revalidate=600"
+    );
     const okJson = await okRes.json();
     assert.equal(okJson.success, true);
     assert.equal(okJson.current.usAqi, 92);

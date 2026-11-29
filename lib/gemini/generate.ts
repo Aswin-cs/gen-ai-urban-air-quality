@@ -22,6 +22,7 @@ export interface GeminiGenerateParams {
   maxOutputTokens?: number;
   models?: GeminiModel[] | string;
   apiKey?: string;
+  client?: ReturnType<typeof getGeminiClient>;
 }
 
 export interface GeminiGenerateResult<T = Record<string, unknown>> {
@@ -46,9 +47,84 @@ function parseJsonResponse<T>(text: string): T | null {
   }
 }
 
-function resolveCandidateModels(models?: GeminiModel[] | string): GeminiModel[] {
+const DEFAULT_COOLDOWN_MS = 60 * 1000;
+const skippedModels = new Map<string, number>();
+
+/** Clears the module-level model circuit breaker map (for tests). */
+export function clearModelCircuitBreaker(): void {
+  skippedModels.clear();
+}
+
+function isCircuitBreakerError(error: unknown, errorMsg: string): boolean {
+  const errObj = error as { status?: unknown; statusCode?: unknown; code?: unknown } | null;
+  const status = Number(errObj?.status ?? errObj?.statusCode ?? errObj?.code);
+  if (status === 429 || status === 404 || status === 403) return true;
+  return /\b(429|404|403)\b|invalid[-_\s]?model|model\s+not\s+found|resource_exhausted/i.test(
+    errorMsg
+  );
+}
+
+function readRetryAfterHeader(error: unknown): unknown {
+  const errObj = error as {
+    retryAfter?: unknown;
+    headers?: { get?: (name: string) => string | null; [key: string]: unknown };
+    response?: { headers?: { get?: (name: string) => string | null; [key: string]: unknown } };
+  } | null;
+  if (!errObj) return undefined;
+  if (errObj.retryAfter !== undefined) return errObj.retryAfter;
+  const headers = errObj.headers ?? errObj.response?.headers;
+  if (!headers) return undefined;
+  return typeof headers.get === "function"
+    ? headers.get("retry-after")
+    : (headers["retry-after"] ?? headers["Retry-After"]);
+}
+
+function parseRetryAfterMs(error: unknown, errorMsg: string, now: number): number {
+  const rawHeader = readRetryAfterHeader(error);
+  if (rawHeader !== undefined && rawHeader !== null) {
+    const asNumber = Number(rawHeader);
+    if (Number.isFinite(asNumber) && asNumber > 0) {
+      return asNumber * 1000;
+    }
+    const asDate = Date.parse(String(rawHeader));
+    if (Number.isFinite(asDate) && asDate > now) {
+      return asDate - now;
+    }
+  }
+  const msgMatch = errorMsg.match(/retry-after[:\s]+(\d+)/i);
+  if (msgMatch) {
+    const seconds = Number(msgMatch[1]);
+    if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
+  }
+  return DEFAULT_COOLDOWN_MS;
+}
+
+export function resolveCandidateModels(models?: GeminiModel[] | string): GeminiModel[] {
   const raw = models ? (Array.isArray(models) ? models : [models]) : [...GEMINI_FREE_TIER_MODELS];
-  return Array.from(new Set(raw)) as GeminiModel[];
+  const uniqueModels = Array.from(new Set(raw)) as GeminiModel[];
+  if (uniqueModels.length === 0) return uniqueModels;
+
+  const now = Date.now();
+  const available: GeminiModel[] = [];
+  for (const model of uniqueModels) {
+    const retryAfter = skippedModels.get(model);
+    if (retryAfter === undefined || retryAfter <= now) {
+      skippedModels.delete(model);
+      available.push(model);
+    }
+  }
+  if (available.length > 0) return available;
+
+  let earliestModel = uniqueModels[0];
+  let earliestExpiry = skippedModels.get(earliestModel) ?? Infinity;
+  for (const model of uniqueModels.slice(1)) {
+    const expiry = skippedModels.get(model) ?? Infinity;
+    if (expiry < earliestExpiry) {
+      earliestExpiry = expiry;
+      earliestModel = model;
+    }
+  }
+  return [earliestModel];
 }
 
 function buildGeminiConfig(params: GeminiGenerateParams, responseMimeType: string) {
@@ -89,7 +165,7 @@ export async function generateWithGeminiFallback<T = Record<string, unknown>>(
   params: GeminiGenerateParams
 ): Promise<GeminiGenerateResult<T>> {
   const candidateModels = resolveCandidateModels(params.models);
-  const client = getGeminiClient(params.apiKey);
+  const client = params.client ?? getGeminiClient(params.apiKey);
   const contents: Array<string | ReturnType<typeof formatImagePart>> = [params.prompt];
   if (params.image) contents.push(formatImagePart(params.image));
 
@@ -109,6 +185,7 @@ export async function generateWithGeminiFallback<T = Record<string, unknown>>(
         config,
         expectJson,
       });
+      skippedModels.delete(model);
       logger.info(
         `[GeminiFallback] AI evaluation complete using model: "${model}" (Attempt ${i + 1}/${candidateModels.length})`
       );
@@ -125,6 +202,10 @@ export async function generateWithGeminiFallback<T = Record<string, unknown>>(
         `[GeminiFallback] Model "${model}" failed (Attempt ${i + 1}/${candidateModels.length}): ${errorMsg}`
       );
       fallbackErrors.push({ model, error: errorMsg });
+      if (isCircuitBreakerError(error, errorMsg)) {
+        const now = Date.now();
+        skippedModels.set(model, now + parseRetryAfterMs(error, errorMsg, now));
+      }
       if (i === candidateModels.length - 1) {
         throw new Error(
           `All Gemini fallback models exhausted (${candidateModels.join(" -> ")}). Last error: ${errorMsg}`

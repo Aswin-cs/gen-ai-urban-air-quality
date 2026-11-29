@@ -69,11 +69,7 @@ function buildCurrentAqSnapshot(
   };
 }
 
-/**
- * Combines nearest CPCB ground station readings (when within range and configured) with
- * Open-Meteo current & 48-hour forecast data so pollution telemetry remains resilient.
- */
-export async function fetchCombinedAirQuality(lat: number, lng: number) {
+async function fetchCombinedAirQualityUncached(lat: number, lng: number) {
   const [cpcb, omData] = await Promise.all([
     fetchNearestCpcbAq(lat, lng).catch(() => null),
     fetchOpenMeteoSnapshot(lat, lng),
@@ -87,4 +83,58 @@ export async function fetchCombinedAirQuality(lat: number, lng: number) {
     current: buildCurrentAqSnapshot(cpcb, omData?.current ?? {}),
     hourly: omData?.hourly ?? {},
   };
+}
+
+type CombinedAirQualityResult = NonNullable<
+  Awaited<ReturnType<typeof fetchCombinedAirQualityUncached>>
+>;
+
+const AQ_CACHE_TTL_MS = 10 * 60 * 1000;
+const AQ_CACHE_MAX_ENTRIES = 200;
+const aqCache = new Map<string, { value: CombinedAirQualityResult; expiresAt: number }>();
+const inFlightRequests = new Map<string, Promise<CombinedAirQualityResult | null>>();
+
+/** Clears the in-memory air quality cache and in-flight map (for tests). */
+export function clearCache(): void {
+  aqCache.clear();
+  inFlightRequests.clear();
+}
+
+/**
+ * Combines nearest CPCB ground station readings (when within range and configured) with
+ * Open-Meteo current & 48-hour forecast data so pollution telemetry remains resilient.
+ * Caches successful results in memory for 10 minutes and deduplicates concurrent requests.
+ */
+export async function fetchCombinedAirQuality(lat: number, lng: number) {
+  const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const cached = aqCache.get(key);
+  if (cached) {
+    if (cached.expiresAt > Date.now()) {
+      return cached.value;
+    }
+    aqCache.delete(key);
+  }
+
+  const pending = inFlightRequests.get(key);
+  if (pending) return pending;
+
+  const promise = fetchCombinedAirQualityUncached(lat, lng)
+    .then((result) => {
+      if (result) {
+        if (aqCache.size >= AQ_CACHE_MAX_ENTRIES && !aqCache.has(key)) {
+          const oldestKey = aqCache.keys().next().value;
+          if (oldestKey !== undefined) {
+            aqCache.delete(oldestKey);
+          }
+        }
+        aqCache.set(key, { value: result, expiresAt: Date.now() + AQ_CACHE_TTL_MS });
+      }
+      return result;
+    })
+    .finally(() => {
+      inFlightRequests.delete(key);
+    });
+
+  inFlightRequests.set(key, promise);
+  return promise;
 }

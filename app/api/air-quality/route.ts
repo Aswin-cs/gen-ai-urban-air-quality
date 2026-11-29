@@ -35,6 +35,8 @@ export const GET = withPublicApiHandler(
       return errorResponse("UPSTREAM_ERROR", "Unable to fetch air quality telemetry.", 502);
     }
 
-    return NextResponse.json(payload, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(payload, {
+      headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" },
+    });
   }
 );
