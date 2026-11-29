@@ -1611,4 +1611,92 @@ describe("Dashboard Components & Accessibility", () => {
     expect(screen.getByText(/Do-no-harm guard/i)).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
   });
+
+  it("DashboardSidebar profile menu supports Download my data and accessible Delete my data dialog", async () => {
+    signOutMock.mockClear();
+    const user = userEvent.setup();
+    const origFetch = globalThis.fetch;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/user/export")) {
+        return new Response(JSON.stringify({ user: { email: "u@example.com" } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, deleted: true }), { status: 200 });
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const origCreateObjectUrl = URL.createObjectURL;
+    const origRevokeObjectUrl = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => "blob:mock-export");
+    URL.revokeObjectURL = vi.fn();
+
+    localStorage.setItem("vayupulse_active_plan", "1");
+    localStorage.setItem("vayupulse_user_profile", "2");
+    localStorage.setItem("vayupulse_progress", "3");
+
+    try {
+      function SidebarHarness() {
+        const [menuOpen, setMenuOpen] = React.useState(false);
+        return (
+          <DashboardSidebar
+            activeTab="daily-plan"
+            onSelectTab={vi.fn()}
+            mobileNavOpen={false}
+            onCloseMobileNav={vi.fn()}
+            userMenuOpen={menuOpen}
+            onToggleUserMenu={() => setMenuOpen((p) => !p)}
+            onCloseUserMenu={() => setMenuOpen(false)}
+            isRecalibrating={false}
+            onRecalibrate={vi.fn()}
+            userProfile={{ location: "Delhi" }}
+            session={{ user: { name: "Test User", email: "u@example.com" }, expires: "2099-01-01" }}
+          />
+        );
+      }
+
+      const { container } = render(<SidebarHarness />);
+      const menuTrigger = screen.getByRole("button", { name: /Account menu/i });
+
+      await user.click(menuTrigger);
+      await user.click(screen.getByRole("menuitem", { name: /Download my data/i }));
+      expect(fetchMock).toHaveBeenCalledWith("/api/user/export", { cache: "no-store" });
+
+      await user.click(menuTrigger);
+      await user.click(screen.getByRole("menuitem", { name: /Delete my data/i }));
+
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveAttribute("aria-modal", "true");
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Cancel$/i }));
+      expect((await axe(container)).violations).toEqual([]);
+
+      // Focus trap wraps Tab and Shift+Tab
+      await user.tab();
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: /^Delete my data$/i })
+      );
+      await user.tab();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Cancel$/i }));
+
+      // Escape closes dialog and returns focus to trigger
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(menuTrigger);
+
+      // Re-open and confirm deletion
+      await user.click(menuTrigger);
+      await user.click(screen.getByRole("menuitem", { name: /Delete my data/i }));
+      await user.click(screen.getByRole("button", { name: /^Delete my data$/i }));
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/user/account",
+        expect.objectContaining({ method: "DELETE" })
+      );
+      expect(localStorage.getItem("vayupulse_active_plan")).toBeNull();
+      expect(signOutMock).toHaveBeenCalledWith({ callbackUrl: "/" });
+    } finally {
+      globalThis.fetch = origFetch;
+      URL.createObjectURL = origCreateObjectUrl;
+      URL.revokeObjectURL = origRevokeObjectUrl;
+      localStorage.clear();
+    }
+  });
 });

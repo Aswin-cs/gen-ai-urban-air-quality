@@ -15,6 +15,8 @@ export const RATE_LIMITS = {
   tripProgress: { limit: 60, windowMs: 60_000 },
   onboarding: { limit: 15, windowMs: 10 * 60_000 },
   userStatus: { limit: 60, windowMs: 60_000 },
+  userAccountDelete: { limit: 3, windowMs: 60 * 60_000 },
+  userExport: { limit: 10, windowMs: 60 * 60_000 },
   airQuality: { limit: 60, windowMs: 60_000 },
 } as const;
 
